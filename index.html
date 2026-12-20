@@ -2989,7 +2989,8 @@
     // LOGIN COM GOOGLE + SINCRONIZAÇÃO AUTOMÁTICA GOOGLE DRIVE (appDataFolder)
     // =========================================================================
     (function () {
-      const DEFAULT_GOOGLE_CLIENT_ID = "480791572199-9kj2fptc7dr803sq61opf9gq58rtemp7.apps.googleusercontent.com";
+      const DEFAULT_GOOGLE_CLIENT_ID = "431915081949-v17jrkrplcf9u5bfi4shh2o4d8bm50op.apps.googleusercontent.com";
+      const PREVIOUS_SHARED_GOOGLE_CLIENT_ID = "480791572199-9kj2fptc7dr803sq61opf9gq58rtemp7.apps.googleusercontent.com";
       const GITHUB_PAGES_URL = "https://rjnegreiros.github.io/Year-Review-Project/";
 
       const DRIVE_CLIENT_ID_KEY = "nexus_retrospectiva_google_oauth_client_id_v1";
@@ -3045,22 +3046,29 @@
           const session = JSON.parse(raw);
           const token = session && typeof session.accessToken === "string" ? session.accessToken : "";
           const expiresAt = Number(session && session.expiresAt);
-          if (!token || !Number.isFinite(expiresAt) || expiresAt <= Date.now() + TOKEN_EXPIRY_MARGIN_MS) {
+          const activeClientId = getActiveClientId();
+          if (
+            !token ||
+            !Number.isFinite(expiresAt) ||
+            expiresAt <= Date.now() + TOKEN_EXPIRY_MARGIN_MS ||
+            session.clientId !== activeClientId
+          ) {
             localStorage.removeItem(GOOGLE_SESSION_KEY);
             return null;
           }
-          return { accessToken: token, expiresAt: expiresAt };
+          return { accessToken: token, expiresAt: expiresAt, clientId: session.clientId };
         } catch (_) {
           try { localStorage.removeItem(GOOGLE_SESSION_KEY); } catch (__) {}
           return null;
         }
       }
 
-      function persistGoogleSession() {
+      function persistGoogleSession(clientId) {
         try {
           localStorage.setItem(GOOGLE_SESSION_KEY, JSON.stringify({
             accessToken: accessToken,
-            expiresAt: accessTokenExpiresAt
+            expiresAt: accessTokenExpiresAt,
+            clientId: clientId
           }));
         } catch (err) {
           console.warn("Não foi possível persistir a sessão Google localmente:", err);
@@ -3090,6 +3098,12 @@
             const legacy = JSON.parse(localStorage.getItem(LEGACY_CLOUD_CFG_KEY) || "{}");
             saved = (legacy.googleClientId || "").trim();
           } catch (_) {}
+        }
+        // Quem usou a versão anterior deve passar automaticamente para a
+        // credencial dedicada do Retrospectiva, sem perder Client IDs customizados.
+        if (saved === PREVIOUS_SHARED_GOOGLE_CLIENT_ID) {
+          saved = DEFAULT_GOOGLE_CLIENT_ID.trim();
+          try { localStorage.setItem(DRIVE_CLIENT_ID_KEY, saved); } catch (_) {}
         }
         if (saved) return saved;
         if (DEFAULT_GOOGLE_CLIENT_ID && !DEFAULT_GOOGLE_CLIENT_ID.startsWith("COLE_SEU_")) {
@@ -3417,7 +3431,7 @@
             accessToken = tokenResponse.access_token;
             accessTokenExpiresAt = Date.now() + (Math.max(60, Number(tokenResponse.expires_in) || 3600) * 1000);
             driveFileId = null;
-            persistGoogleSession();
+            persistGoogleSession(clientId);
             await onGoogleAuthenticated(silentMode);
           }
         });
@@ -3495,8 +3509,13 @@
           showToast("⚠️ Insira um Client ID válido (*.apps.googleusercontent.com)");
           return;
         }
+        const previousClientId = getActiveClientId();
         localStorage.setItem(DRIVE_CLIENT_ID_KEY, val);
         tokenClient = null;
+        if (previousClientId !== val) {
+          invalidateAccessToken();
+          if (currentUser) updateGoogleAuthUI("expired", "⚠️ Reconecte com o novo Client ID");
+        }
         closeDriveConfigModal();
         handleGoogleAuthAction();
       };
