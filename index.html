@@ -1057,6 +1057,78 @@
       #posterModal { position: static !important; display: block !important; background: transparent !important; padding: 0 !important; }
       #posterModal .modal { width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
     }
+
+  /* NUVEM DE CAPAS NO HERO */
+  .cover-cloud {
+    width: 100%;
+    min-height: 250px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    align-content: center;
+    gap: 8px;
+    padding: 12px 6px;
+  }
+
+  .cloud-cover-item {
+    position: relative;
+    width: 68px;
+    height: 98px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    background: var(--bg-elevated);
+    cursor: pointer;
+    transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px));
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.25s ease,
+                box-shadow 0.25s ease,
+                border-color 0.25s ease,
+                z-index 0s;
+    z-index: 1;
+  }
+
+  .cloud-cover-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cloud-cover-item .cloud-cap {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 18px 5px 5px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .cover-cloud:hover .cloud-cover-item {
+    opacity: 0.55;
+    transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px)) scale(0.94);
+  }
+
+  .cover-cloud .cloud-cover-item:hover {
+    opacity: 1 !important;
+    z-index: 20;
+    transform: rotate(0deg) translateY(-8px) scale(1.42) !important;
+    border-color: var(--accent-alt);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 22px color-mix(in srgb, var(--accent-alt) 45%, transparent);
+  }
+
+  .cover-cloud .cloud-cover-item:hover .cloud-cap {
+    opacity: 1;
+  }
   </style>
 </head>
 <body>
@@ -1149,10 +1221,10 @@
         <div class="hero-kpis" id="heroKpis"></div>
       </div>
 
-      <div class="hero-right">
-        <div class="radar-title">Radar de Atributos (8 Eixos)</div>
-        <svg id="radarSvg" viewBox="0 0 320 300" role="img" aria-label="Gráfico radar de 8 eixos"></svg>
-      </div>
+    <div class="hero-right">
+      <div class="radar-title">Nuvem de Capas • Hover para destacar</div>
+      <div class="cover-cloud" id="coverCloud" aria-label="Nuvem interativa de capas"></div>
+    </div>
     </section>
 
     <!-- CONTROLS BAR -->
@@ -1869,35 +1941,39 @@
       };
     }
 
-    function renderRadarSvg(scores) {
-      const svg = document.getElementById("radarSvg");
-      if (!svg) return;
-      const cx = 160, cy = 150, R = 102, n = scores.length;
-      const pt = (i, r) => {
-        const a = (Math.PI * 2 * i) / n - Math.PI / 2;
-        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-      };
-      let out = `<defs><linearGradient id="radFill" x1="0" y1="0" x2="1" y2="1">` +
-        `<stop offset="0%" stop-color="#7c3aed" stop-opacity="0.62"/>` +
-        `<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.52"/>` +
-        `</linearGradient></defs>`;
-      [0.25, 0.5, 0.75, 1].forEach((lvl) => {
-        const pts = scores.map((_, i) => pt(i, R * lvl).join(",")).join(" ");
-        out += `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,${lvl === 1 ? 0.22 : 0.1})" stroke-width="1"/>`;
+    function renderCoverCloud(y) {
+      const host = document.getElementById("coverCloud");
+      if (!host) return;
+
+      const books = (y.books && Array.isArray(y.books.items)) ? y.books.items : [];
+      if (!books.length) {
+        host.innerHTML = `<div class="help-txt">Importe seus livros do Skoob para preencher a nuvem de capas.</div>`;
+        return;
+      }
+
+      const rotations = [-6, 4, -3, 6, -5, 3, -4, 5];
+      const offsets = [4, -6, 8, -4, 6, -8, 2, -5];
+
+      host.innerHTML = books.slice(0, 12).map((b, i) => {
+        const src = resolveBookCover(b);
+        const fallback = svgDataUri(b.title || "Livro", b.author || "Skoob", b.color || "#7c3f1d", "#1e293b", "📚");
+        const rot = rotations[i % rotations.length];
+        const ty = offsets[i % offsets.length];
+        return `
+          <button type="button" class="cloud-cover-item" data-open-cat="books"
+            style="--rot:${rot}deg; --ty:${ty}px;"
+            title="${esc(b.title)} — ${esc(b.author || "")}">
+            <img src="${esc(src)}" data-fallback="${esc(fallback)}" alt="${esc(b.title)}"
+              referrerpolicy="no-referrer"
+              onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fallback;}" />
+            <span class="cloud-cap">${esc(b.title)}</span>
+          </button>
+        `;
+      }).join("");
+
+      host.querySelectorAll("[data-open-cat]").forEach((el) => {
+        el.addEventListener("click", () => openDetailModal(el.dataset.openCat));
       });
-      scores.forEach((_, i) => {
-        const [x, y] = pt(i, R);
-        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
-      });
-      const poly = scores.map((s, i) => pt(i, (R * s.val) / 100).join(",")).join(" ");
-      out += `<polygon points="${poly}" fill="url(#radFill)" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>`;
-      scores.forEach((s, i) => {
-        const [px, py] = pt(i, (R * s.val) / 100);
-        const [lx, ly] = pt(i, R + 22);
-        out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="#fff" stroke="#7c3aed" stroke-width="2"/>`;
-        out += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" font-size="11" font-weight="600" fill="#cbd5e1" text-anchor="middle" font-family="Inter,system-ui,sans-serif">${esc(s.label)}</text>`;
-      });
-      svg.innerHTML = out;
     }
 
     /* =====================================================================
