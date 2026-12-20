@@ -1345,6 +1345,30 @@
         .replace(/'/g, "&#39;");
     }
 
+    let coversMapCache = null;
+
+    async function loadCoversMap() {
+      if (coversMapCache) return coversMapCache;
+      try {
+        const res = await fetch("./covers-map.json", { cache: "no-store" });
+        if (!res.ok) { coversMapCache = {}; return coversMapCache; }
+        const data = await res.json();
+        coversMapCache = (data && typeof data === "object") ? data : {};
+      } catch (_) {
+        coversMapCache = {};
+      }
+      return coversMapCache;
+    }
+
+    function resolveBookCover(book) {
+      const id = String(book?.skoobId || "").trim();
+      const driveId = id && coversMapCache ? coversMapCache[id] : "";
+      if (driveId && /^[a-zA-Z0-9_-]{10,}$/.test(String(driveId))) {
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w400`;
+      }
+      return safeUrl(book?.cover) || svgDataUri(book?.title || "Livro", book?.author || "Skoob", book?.color || "#7c3f1d", "#1e293b", "📚");
+    }
+
     function safeUrl(url) {
       if (!url || typeof url !== "string") return "";
       const t = url.trim();
@@ -2246,6 +2270,20 @@
             ${(y.books.items || []).map((b, i) => `
               <div class="rank-item">
                 <div class="rank-num" style="background:${esc(b.color || "#c27d28")};color:#fff;">${i + 1}</div>
+                ${(y.books.items || []).map((b, i) => {
+                  const coverSrc = resolveBookCover(b);
+                  const fallbackSrc = svgDataUri(b.title || "Livro", b.author || "Skoob", b.color || "#7c3f1d", "#1e293b", "📚");
+                  return `
+                    <div class="rank-item">
+                      <div class="rank-num" style="background:${esc(b.color || "#c27d28")};color:#fff;">${i + 1}</div>
+                      <img src="${esc(coverSrc)}" data-fallback="${esc(fallbackSrc)}" alt="${esc(b.title)}" referrerpolicy="no-referrer"
+                        style="width:36px;height:52px;object-fit:cover;border-radius:5px;flex-shrink:0;"
+                        onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fallback;}" />
+                      <div class="rank-main"><strong>${esc(b.title)}</strong><span>${esc(b.author || "Autor não informado")}</span></div>
+                      <div class="rank-right">${fmtNum(b.pages)} p. • ★ ${esc(b.rating)}</div>
+                    </div>
+                  `;
+                }).join("")}
                 <div class="rank-main"><strong>${esc(b.title)}</strong><span>${esc(b.author)}</span></div>
                 <div class="rank-right">${fmtNum(b.pages)} p. • ★ ${esc(b.rating)}</div>
               </div>
@@ -3703,6 +3741,23 @@
                 showToast(`Livros do Skoob (${targetYear}) importados!`);
                 return;
               }
+            if (!parsed.years && parsed.books && Array.isArray(parsed.books.items)) {
+              const targetYear = String(parsed.year || appState.activeYear || "2026");
+              const baseYear = JSON.parse(JSON.stringify(getYearData()));
+              appState.years[targetYear] = migrateYearData(
+                Object.assign({}, baseYear, {
+                  books: Object.assign({}, baseYear.books, parsed.books)
+                }),
+                targetYear
+              );
+              appState.activeYear = targetYear;
+              persistLocalState(true);
+              cmsDraftYear = JSON.parse(JSON.stringify(getYearData()));
+              renderAll();
+              renderCms();
+              showToast(`Livros do Skoob (${targetYear}) importados!`);
+              return;
+            }
             appState = normalizeState(parsed);
             persistLocalState(true);
             cmsDraftYear = JSON.parse(JSON.stringify(getYearData()));
@@ -3798,6 +3853,7 @@
     applyTheme(prefs.theme);
     bindEvents();
     renderAll();
+    loadCoversMap().then(() => renderAll());
   })();
   </script>
 </body>
