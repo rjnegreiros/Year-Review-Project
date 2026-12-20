@@ -1,0 +1,3751 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="cyber-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS 2026 // Retrospectiva Geek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #07090f;
+      --bg-elevated: #0e1320;
+      --bg-card: rgba(16, 22, 38, 0.78);
+      --bg-card-solid: #101626;
+      --bg-glass: rgba(255, 255, 255, 0.04);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-main: #7c3aed;
+      --accent-alt: #06b6d4;
+      --ambient-color: rgba(124, 58, 237, 0.22);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.42);
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --cat-books: #e09f3e;
+      --cat-movies: #e63946;
+      --cat-anime: #9d4edd;
+      --cat-manga: #00b4d8;
+      --cat-steam: #66c0f4;
+      --cat-xbox: #22c55e;
+      --cat-music: #ff0033;
+      --cat-photos: #34a853;
+    }
+
+    [data-theme="retro-cozy"] {
+      --bg-base: #191512;
+      --bg-elevated: #241e19;
+      --bg-card: rgba(41, 34, 28, 0.86);
+      --bg-card-solid: #29221c;
+      --bg-glass: rgba(255, 238, 214, 0.05);
+      --border-subtle: rgba(244, 211, 166, 0.14);
+      --border-strong: rgba(244, 211, 166, 0.28);
+      --text-primary: #fdf6e9;
+      --text-secondary: #d4bfa4;
+      --text-muted: #9f8a70;
+      --accent-main: #d97706;
+      --accent-alt: #f59e0b;
+      --ambient-color: rgba(217, 119, 6, 0.20);
+      --shadow-card: 0 16px 38px rgba(10, 6, 3, 0.5);
+    }
+
+    [data-theme="arcade-neon"] {
+      --bg-base: #06010f;
+      --bg-elevated: #120526;
+      --bg-card: rgba(23, 8, 48, 0.82);
+      --bg-card-solid: #170830;
+      --bg-glass: rgba(255, 0, 128, 0.07);
+      --border-subtle: rgba(0, 240, 255, 0.22);
+      --border-strong: rgba(255, 0, 170, 0.42);
+      --text-primary: #ffffff;
+      --text-secondary: #e2b8ff;
+      --text-muted: #9b6ec9;
+      --accent-main: #ff0099;
+      --accent-alt: #00f0ff;
+      --ambient-color: rgba(255, 0, 153, 0.26);
+      --shadow-card: 0 0 32px rgba(0, 240, 255, 0.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; scroll-behavior: smooth; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 15% 15%, var(--ambient-color), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(255, 0, 51, 0.08), transparent 45%);
+      transition: background 0.5s ease;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
+    }
+
+    body.konami-crt::after {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(0, 255, 136, 0.06) 0px,
+        rgba(0, 255, 136, 0.06) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      background-size: 100% 3px;
+      mask-image: none;
+      z-index: 90;
+      opacity: 0.55;
+    }
+
+    a { color: inherit; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .mono { font-family: var(--font-mono); }
+    .hidden { display: none !important; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px 64px; }
+
+    /* HEADER */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: color-mix(in srgb, var(--bg-base) 80%, transparent);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-main), var(--accent-alt));
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent-main) 45%, transparent);
+    }
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.09); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-main), var(--accent-alt));
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent-main) 35%, transparent);
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, var(--accent-main), var(--accent-alt)); }
+    .btn-danger { border-color: rgba(239,68,68,0.4); color: #fca5a5; background: rgba(239,68,68,0.1); }
+    .btn-danger:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.65); }
+
+    select.select-pill {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* GOOGLE CLOUD SYNC DROPDOWN */
+    .cloud-wrapper { position: relative; }
+    .cloud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      font-size: 12px;
+      font-weight: 600;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .cloud-btn:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.08); }
+    .cloud-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 0 8px rgba(148,163,184,0.45);
+      flex-shrink: 0;
+    }
+    .cloud-dot.synced { background: #22c55e; box-shadow: 0 0 10px rgba(34,197,94,0.7); }
+    .cloud-dot.syncing { background: #38bdf8; animation: pulseDot 1s infinite ease-in-out; }
+    .cloud-dot.pending { background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.65); }
+    .cloud-dot.error { background: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.65); }
+    .cloud-avatar {
+      width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.3);
+      display: none;
+    }
+    .cloud-avatar.visible { display: block; }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.6; } }
+
+    .cloud-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 290px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 22px 55px rgba(0,0,0,0.6);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cloud-dropdown.open { display: flex; }
+    .cloud-profile-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 10px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-subtle);
+    }
+    .cloud-profile-box img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+    .cloud-profile-fallback {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #4285f4, #34a853);
+      display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0;
+    }
+    .cloud-meta { font-size: 12px; min-width: 0; flex: 1; }
+    .cloud-meta strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cloud-meta span { color: var(--text-muted); font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cloud-status-line {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .cloud-dd-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 0 12px;
+      height: 34px;
+      font-size: 12.5px;
+    }
+
+    /* HERO RPG PROFILE */
+    .hero {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 20px;
+      padding: 26px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--bg-card), color-mix(in srgb, var(--accent-main) 10%, var(--bg-card)));
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 80% 30%, color-mix(in srgb, var(--accent-alt) 16%, transparent), transparent 55%);
+    }
+    .hero-left { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+    .hero-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-secondary);
+    }
+    .pill-accent {
+      background: color-mix(in srgb, var(--accent-main) 22%, transparent);
+      border-color: color-mix(in srgb, var(--accent-main) 50%, transparent);
+      color: #f5f3ff;
+    }
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+    .hero-title .grad {
+      background: linear-gradient(120deg, #fff 0%, var(--accent-alt) 52%, var(--accent-main) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-bio { margin: 8px 0 0; color: var(--text-secondary); font-size: 15px; max-width: 600px; }
+
+    .xp-card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .xp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .xp-level { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+    .xp-archetype { color: var(--accent-alt); font-size: 13px; font-weight: 600; }
+    .xp-bar { width: 100%; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .xp-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-main), var(--accent-alt), #22c55e);
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-subtle);
+    }
+    .kpi-val { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.15; }
+    .kpi-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .hero-right {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .radar-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    #radarSvg { width: 100%; max-width: 310px; height: auto; display: block; }
+
+    /* CONTROLS BAR */
+    .controls-bar {
+      margin: 22px 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .filter-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .filter-pill {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.18s ease;
+    }
+    .filter-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .filter-pill.active {
+      background: var(--text-primary);
+      color: var(--bg-base);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .view-group { display: flex; align-items: center; gap: 6px; }
+
+    /* BENTO GRID & CARDS */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .bento-grid.list-view { grid-template-columns: 1fr; }
+
+    .cat-card {
+      grid-column: span 4;
+      position: relative;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      --cat-accent: var(--accent-main);
+    }
+    .cat-card.span-6 { grid-column: span 6; }
+    .cat-card.span-4 { grid-column: span 4; }
+    .cat-card.span-8 { grid-column: span 8; }
+    .bento-grid.list-view .cat-card {
+      grid-column: span 1 !important;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .bento-grid.list-view .cat-card .card-visual { width: 260px; flex-shrink: 0; }
+    .bento-grid.list-view .cat-card .card-head { flex: 1; min-width: 240px; }
+
+    .cat-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--cat-accent) 22%, transparent), transparent 52%);
+      opacity: 0.7;
+      transition: opacity 0.25s ease;
+    }
+    .cat-card:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in srgb, var(--cat-accent) 62%, transparent);
+      box-shadow: 0 22px 48px rgba(0,0,0,0.52), 0 0 28px color-mix(in srgb, var(--cat-accent) 18%, transparent);
+    }
+    .cat-card:hover::before { opacity: 1; }
+
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; position: relative; z-index: 2; }
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cat-accent);
+      font-weight: 700;
+    }
+    .card-title { margin: 4px 0 0; font-family: var(--font-display); font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+    .card-big-stat { text-align: right; }
+    .card-big-stat strong { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--text-primary); }
+    .card-big-stat span { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+
+    .card-visual { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 124px; }
+    .card-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .card-footer .highlight { color: var(--text-primary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72%; }
+    .card-cta { color: var(--cat-accent); font-family: var(--font-mono); font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+    /* CATEGORY-SPECIFIC STYLES */
+    /* 1. Bookshelf */
+    .bookshelf {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 108px;
+      padding: 10px 10px 6px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.42));
+      border-bottom: 5px solid #5c3d22;
+    }
+    .book-spine {
+      flex: 1;
+      min-width: 24px;
+      border-radius: 4px 4px 2px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.92);
+      padding: 6px 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      box-shadow: inset -3px 0 0 rgba(0,0,0,0.22), 2px 0 8px rgba(0,0,0,0.3);
+      transition: transform 0.2s ease;
+    }
+    .cat-card:hover .book-spine:hover { transform: rotate(180deg) translateY(-8px); }
+
+    /* 2. Movies IMAX ticket */
+    .cat-card.card-movies {
+      background-image:
+        radial-gradient(circle at 0% 50%, var(--bg-base) 9px, transparent 10px),
+        radial-gradient(circle at 100% 50%, var(--bg-base) 9px, transparent 10px);
+    }
+    .ticket-box {
+      border: 1px dashed rgba(230, 57, 70, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(230, 57, 70, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .spoiler-blur {
+      filter: blur(5px);
+      user-select: none;
+      transition: filter 0.25s ease;
+      cursor: pointer;
+    }
+    .spoiler-blur.revealed { filter: none; user-select: text; }
+
+    /* 3. Anime Halftone & Equalizer */
+    .cat-card.card-anime::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(157, 78, 221, 0.16) 1.5px, transparent 1.5px);
+      background-size: 12px 12px;
+      mask-image: linear-gradient(135deg, transparent 35%, black 100%);
+    }
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      height: 36px;
+    }
+    .eq-bar {
+      width: 6px;
+      border-radius: 99px;
+      background: var(--cat-accent);
+      animation: eqBounce 1.1s ease-in-out infinite;
+    }
+    .eq-bar.paused { animation-play-state: paused; opacity: 0.45; }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; height: 70%; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; height: 95%; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; height: 55%; }
+    .eq-bar:nth-child(5) { animation-delay: 0.6s; height: 80%; }
+    .eq-bar:nth-child(6) { animation-delay: 0.2s; height: 65%; }
+    .eq-bar:nth-child(7) { animation-delay: 0.5s; height: 90%; }
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.32); }
+      50% { transform: scaleY(1); }
+    }
+
+    /* 4. Manga / Webtoon */
+    .manga-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .manga-panel {
+      border-radius: 8px;
+      padding: 8px;
+      border: 2px solid rgba(0, 180, 216, 0.35);
+      background: linear-gradient(160deg, rgba(0,180,216,0.16), rgba(0,0,0,0.35));
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 78px;
+    }
+    .webtoon-scroll-container {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #06080e;
+      border: 1px solid rgba(0,180,216,0.3);
+    }
+    .webtoon-frame {
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(0,180,216,0.22);
+      background: linear-gradient(180deg, rgba(0,180,216,0.12), rgba(16,22,38,0.9));
+      text-align: center;
+    }
+
+    /* 5. Steam heatmap */
+    .heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(26, 1fr); gap: 3px; min-width: 240px; }
+    .hm-cell { aspect-ratio: 1; border-radius: 2px; background: rgba(102,192,244,0.08); }
+    .hm-cell.l1 { background: rgba(102,192,244,0.25); }
+    .hm-cell.l2 { background: rgba(102,192,244,0.48); }
+    .hm-cell.l3 { background: rgba(102,192,244,0.74); }
+    .hm-cell.l4 { background: #66c0f4; box-shadow: 0 0 6px rgba(102,192,244,0.6); }
+
+    /* 6. Xbox Ring */
+    .xbox-row { display: flex; align-items: center; gap: 16px; }
+    .xbox-ring { width: 96px; height: 96px; flex-shrink: 0; }
+
+    /* 7. YouTube Music Vinyl */
+    .vinyl-stage { display: flex; align-items: center; gap: 16px; }
+    .vinyl-disc-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
+    .vinyl-disc {
+      width: 108px; height: 108px; border-radius: 50%;
+      background:
+        radial-gradient(circle at center, #0a0a0f 0 11%, #ff0033 11.5% 27%, #141418 27.5% 30%, repeating-radial-gradient(circle at center, #1b1b22 0 3px, #111116 3px 6px));
+      border: 2px solid rgba(255,255,255,0.14);
+      box-shadow: 0 10px 26px rgba(0,0,0,0.6);
+      position: relative;
+      display: grid;
+      place-items: center;
+      animation: vinylSpin 6s linear infinite;
+      animation-play-state: paused;
+    }
+    .vinyl-disc.playing { animation-play-state: running; }
+    .vinyl-label-txt {
+      position: absolute;
+      width: 30px; height: 30px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 7px; font-weight: 800; color: #fff; font-family: var(--font-mono);
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .vinyl-arm {
+      position: absolute;
+      top: -6px;
+      right: -2px;
+      width: 42px;
+      height: 6px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #94a3b8, #e2e8f0);
+      transform-origin: 90% 50%;
+      transform: rotate(-34deg);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+    .vinyl-arm.playing { transform: rotate(-12deg); }
+    @keyframes vinylSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .audio-ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .play-vinyl-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: #ff0033; color: #fff; font-size: 13px;
+      display: grid; place-items: center;
+      box-shadow: 0 4px 16px rgba(255,0,51,0.45);
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+    .play-vinyl-btn:hover { transform: scale(1.08); }
+
+    /* 8. Google Photos Polaroid */
+    .polaroid-layout { display: flex; align-items: center; gap: 16px; }
+    .polaroid-stack { position: relative; width: 136px; height: 122px; flex-shrink: 0; }
+    .polaroid-card {
+      position: absolute;
+      inset: 0;
+      padding: 6px 6px 18px;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #0f172a;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.45);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .polaroid-card img { width: 100%; height: 82px; object-fit: cover; border-radius: 3px; background: #cbd5e1; }
+    .polaroid-cap { font-size: 9.5px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+    .polaroid-card:nth-child(1) { transform: rotate(-6deg) translate(-4px, 4px); z-index: 1; opacity: 0.78; }
+    .polaroid-card:nth-child(2) { transform: rotate(5deg) translate(6px, 2px); z-index: 2; opacity: 0.9; }
+    .polaroid-card:nth-child(3) { transform: rotate(-1deg); z-index: 3; }
+    .polaroid-stack:hover .polaroid-card:nth-child(3) { transform: rotate(0deg) scale(1.04) translateY(-4px); }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(3, 5, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(860px, 100%);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      box-shadow: 0 30px 90px rgba(0,0,0,0.75);
+      overflow: hidden;
+      animation: modalIn 0.2s ease-out;
+    }
+    .modal.modal-wide { width: min(1020px, 100%); }
+    .modal.modal-narrow { width: min(560px, 100%); }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .modal-head {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-head h2 { margin: 0; font-family: var(--font-display); font-size: 20px; }
+    .modal-close {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-subtle);
+      background: var(--bg-glass); color: var(--text-primary); font-size: 18px; line-height: 1;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.12); }
+    .modal-body { padding: 20px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+    .modal-foot {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* TABS */
+    .tabs-bar { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; }
+    .tab-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      background: var(--accent-main);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* LIST ITEMS & TABLES */
+    .rank-list { display: flex; flex-direction: column; gap: 8px; }
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-subtle);
+    }
+    .rank-num {
+      width: 26px; height: 26px; border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      display: grid; place-items: center;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .rank-main { flex: 1; min-width: 0; }
+    .rank-main strong { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-main span { font-size: 11.5px; color: var(--text-muted); }
+    .rank-right { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); text-align: right; flex-shrink: 0; }
+
+    /* FORMS */
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .input, .textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(0,0,0,0.28);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+    .input:focus, .textarea:focus { outline: none; border-color: var(--accent-alt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-alt) 18%, transparent); }
+    .help-txt { font-size: 11.5px; color: var(--text-muted); }
+
+    /* YTM RECAP PALETTES */
+    .recap-card {
+      padding: 24px;
+      border-radius: 18px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+      min-height: 260px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .recap-p0 { background: linear-gradient(135deg, #2b0610 0%, #8f0020 55%, #ff0033 100%); }
+    .recap-p1 { background: linear-gradient(135deg, #120826 0%, #4c1d95 55%, #ec4899 100%); }
+    .recap-p2 { background: linear-gradient(135deg, #06282e 0%, #0f766e 55%, #22c55e 100%); }
+    .recap-p3 { background: linear-gradient(135deg, #1c1917 0%, #92400e 55%, #f59e0b 100%); }
+    .palette-swatches { display: flex; gap: 8px; align-items: center; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch.active { border-color: #fff; transform: scale(1.12); }
+
+    /* WRAPPED STORIES */
+    .stories-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #04050a;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .stories-overlay.open { display: flex; }
+    .story-phone {
+      width: min(440px, 100%);
+      height: min(760px, 94vh);
+      border-radius: 28px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px 24px;
+      background: linear-gradient(160deg, #111827, #05070e);
+    }
+    .story-bars { display: flex; gap: 4px; z-index: 5; position: relative; }
+    .story-bar { flex: 1; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+    .story-bar-fill { height: 100%; width: 0%; background: #fff; transition: width 0.08s linear; }
+    .story-topbar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; z-index: 5; position: relative; }
+    .story-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+      position: relative;
+      z-index: 4;
+      padding: 14px;
+    }
+    .story-tap-left, .story-tap-right {
+      position: absolute; top: 70px; bottom: 70px; width: 32%; z-index: 6; cursor: pointer;
+    }
+    .story-tap-left { left: 0; }
+    .story-tap-right { right: 0; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 120; }
+
+    /* PHOTO LIGHTBOX */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 110;
+      background: rgba(0,0,0,0.92);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: min(92vw, 900px); max-height: 75vh; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
+
+    /* POSTER */
+    .poster-sheet {
+      background: linear-gradient(155deg, #0b1020, #060913);
+      border: 2px solid var(--accent-main);
+      border-radius: 20px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .poster-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .poster-tile {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .poster-tile small { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .poster-tile strong { font-family: var(--font-display); font-size: 20px; }
+    .poster-tile span { font-size: 11.5px; color: #94a3b8; }
+
+    /* TOAST */
+    .toast-host { position: fixed; bottom: 20px; right: 20px; z-index: 150; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 13px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      animation: toastIn 0.22s ease;
+      max-width: 340px;
+    }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* CODE BOX */
+    .code-copy-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.42);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-alt);
+      word-break: break-all;
+    }
+
+    /* FOOTER */
+    .footer {
+      max-width: 1320px;
+      margin: 28px auto 0;
+      padding: 18px 20px 32px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1080px) {
+      .hero { grid-template-columns: 1fr; }
+      .cat-card, .cat-card.span-4, .cat-card.span-6, .cat-card.span-8 { grid-column: span 6; }
+      .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .cat-card, .cat-card.span-4, .cat-card.span-6, .cat-card.span-8 { grid-column: span 12; }
+      .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 10px 14px; }
+      .brand-sub { display: none; }
+      .poster-grid { grid-template-columns: 1fr; }
+    }
+
+    /* PRINT */
+    @media print {
+      body { background: #07090f !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .topbar, .controls-bar, .bento-grid, .hero, .footer, .modal-head, .modal-foot, .toast-host, #confettiCanvas { display: none !important; }
+      #posterModal { position: static !important; display: block !important; background: transparent !important; padding: 0 !important; }
+      #posterModal .modal { width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <div>
+          <div class="brand-title">NEXUS <span id="brandYear">2026</span></div>
+          <div class="brand-sub">// Retrospectiva Geek</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="yearSelect" class="select-pill" title="Selecionar ano"></select>
+        <select id="themeSelect" class="select-pill" title="Trocar tema visual">
+          <option value="cyber-dark">Cyber Dark</option>
+          <option value="retro-cozy">Retro Cozy</option>
+          <option value="arcade-neon">Arcade Neon</option>
+        </select>
+
+        <button class="btn btn-primary" id="btnStories" title="Abrir retrospectiva em formato Stories">
+          ▶ Stories
+        </button>
+        <button class="btn" id="btnPoster" title="Pôster colecionável para impressão">
+          ▣ Pôster
+        </button>
+        <button class="btn" id="btnCms" title="Editar dados e importar/exportar JSON">
+          ✎ Editar
+        </button>
+
+        <!-- GOOGLE LOGIN & CLOUD SYNC -->
+        <div class="cloud-wrapper">
+          <button class="cloud-btn" id="cloudToggleBtn" type="button" title="Login Google e sincronização na nuvem">
+            <img id="cloudAvatar" class="cloud-avatar" alt="Avatar Google" />
+            <span id="cloudDot" class="cloud-dot"></span>
+            <span id="cloudBtnLabel">Entrar Google</span>
+          </button>
+          <div id="cloudDropdown" class="cloud-dropdown">
+            <div class="cloud-profile-box">
+              <img id="ddAvatarImg" class="hidden" alt="Avatar" />
+              <div id="ddAvatarFallback" class="cloud-profile-fallback">G</div>
+              <div class="cloud-meta">
+                <strong id="ddUserName">Modo Local (Offline)</strong>
+                <span id="ddUserEmail">Conecte sua conta Google para sincronizar</span>
+              </div>
+            </div>
+            <div class="cloud-status-line">
+              <span id="ddStatusText">LocalStorage ativo</span>
+              <span id="ddEngineTag" style="color:var(--accent-alt);">DRIVE/FB</span>
+            </div>
+            <button class="btn cloud-dd-btn btn-primary" id="ddSignInBtn" type="button">🔑 Entrar com Google</button>
+            <button class="btn cloud-dd-btn hidden" id="ddSyncNowBtn" type="button">↻ Sincronizar agora</button>
+            <button class="btn cloud-dd-btn" id="ddConfigBtn" type="button">⚙ Configurar Nuvem (GitHub Pages)</button>
+            <button class="btn cloud-dd-btn btn-danger hidden" id="ddSignOutBtn" type="button">⎋ Sair da conta Google</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO RPG PROFILE -->
+    <section class="hero" aria-label="Perfil RPG da retrospectiva">
+      <div class="hero-left">
+        <div>
+          <div class="hero-badges">
+            <span class="pill pill-accent" id="heroYearPill">TEMPORADA 2026</span>
+            <span class="pill" id="heroHandle">@ricardo</span>
+            <span class="pill" id="heroKonamiBadge" style="display:none; color:#22c55e; border-color:rgba(34,197,94,0.45);">★ Mestre Konami</span>
+          </div>
+          <h1 class="hero-title"><span id="heroGreeting">Arquivo Geek de</span> <span class="grad" id="heroName">Ricardo</span></h1>
+          <p class="hero-bio" id="heroBio">Um único hub visual para livros, cinema, animes, webtoons, PC, Xbox, música e memórias.</p>
+        </div>
+
+        <div class="xp-card">
+          <div class="xp-row">
+            <div>
+              <span class="xp-level" id="xpLevelText">Nível 18</span>
+              <span style="color:var(--text-muted); font-size:12px; margin-left:8px;" id="xpValueText">0 XP</span>
+            </div>
+            <div class="xp-archetype" id="xpArchetype">Arquiteto Multiversal</div>
+          </div>
+          <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width: 65%;"></div></div>
+        </div>
+
+        <div class="hero-kpis" id="heroKpis"></div>
+      </div>
+
+      <div class="hero-right">
+        <div class="radar-title">Radar de Atributos (8 Eixos)</div>
+        <svg id="radarSvg" viewBox="0 0 320 300" role="img" aria-label="Gráfico radar de 8 eixos"></svg>
+      </div>
+    </section>
+
+    <!-- CONTROLS BAR -->
+    <div class="controls-bar">
+      <div class="filter-pills" id="filterBar">
+        <button class="filter-pill active" data-filter="all">Todos (8)</button>
+        <button class="filter-pill" data-filter="leitura">Leitura</button>
+        <button class="filter-pill" data-filter="telas">Telas</button>
+        <button class="filter-pill" data-filter="games">Games</button>
+        <button class="filter-pill" data-filter="musica">Música</button>
+        <button class="filter-pill" data-filter="memorias">Memórias</button>
+      </div>
+      <div class="view-group">
+        <button class="btn btn-sm" id="btnViewGrid" title="Grade Bento">▦ Grade</button>
+        <button class="btn btn-sm" id="btnViewList" title="Lista compacta">☰ Lista</button>
+      </div>
+    </div>
+
+    <!-- 8-CATEGORY BENTO GRID -->
+    <section class="bento-grid" id="bentoGrid" aria-label="Categorias da retrospectiva"></section>
+  </main>
+
+  <footer class="footer">
+    <div>NEXUS // Hub Pessoal de Retrospectivas — pronto para <strong>GitHub Pages</strong> com sincronização Google.</div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button class="btn btn-sm" id="btnExportFooter">⬇ Exportar JSON</button>
+      <button class="btn btn-sm" id="btnKonamiHint" title="Segredo arcade">?</button>
+    </div>
+  </footer>
+
+  <!-- DETAIL MODAL -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <div>
+          <div id="detailCatTag" class="card-tag">CATEGORIA</div>
+          <h2 id="detailTitle">Detalhes</h2>
+        </div>
+        <button class="modal-close" data-close="detailModal" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-foot">
+        <button class="btn" id="detailEditShortcut">✎ Editar esta categoria</button>
+        <button class="btn btn-primary" data-close="detailModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CMS EDITOR MODAL -->
+  <div class="modal-backdrop" id="cmsModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="card-tag" style="color:var(--accent-alt);">CMS LOCAL + BACKUP JSON</div>
+          <h2>Editar Retrospectiva (<span id="cmsYearLabel">2026</span>)</h2>
+        </div>
+        <button class="modal-close" data-close="cmsModal" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs-bar" id="cmsTabs"></div>
+        <div id="cmsContent"></div>
+      </div>
+      <div class="modal-foot" style="justify-content: space-between;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="cmsNewYearBtn">+ Novo Ano</button>
+          <button class="btn btn-sm" id="cmsImportBtn">⬆ Importar JSON</button>
+          <input type="file" id="cmsImportFile" accept=".json,application/json" class="hidden" />
+          <button class="btn btn-sm" id="cmsExportBtn">⬇ Exportar JSON</button>
+          <button class="btn btn-sm btn-danger" id="cmsResetBtn">↺ Restaurar Padrão</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" data-close="cmsModal">Cancelar</button>
+          <button class="btn btn-primary" id="cmsSaveBtn">💾 Salvar Alterações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD CONFIG MODAL (GITHUB PAGES) -->
+  <div class="modal-backdrop" id="cloudConfigModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="card-tag" style="color:#4285f4;">GOOGLE OAUTH 2.0 + PERSISTÊNCIA</div>
+          <h2>Configurar Nuvem para GitHub Pages</h2>
+        </div>
+        <button class="modal-close" data-close="cloudConfigModal" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-cloudtab="drive">Google Drive (AppData)</button>
+          <button class="tab-btn" data-cloudtab="firebase">Firebase (Auth + Firestore)</button>
+        </div>
+
+        <div id="cloudProtocolWarn" class="hidden" style="padding:10px 12px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); color:#fde68a; font-size:12.5px;">
+          ⚠ Você abriu este arquivo via <code>file://</code>. O Google OAuth exige um servidor HTTP/HTTPS (ex.: <code>http://localhost:8000</code> ou seu domínio no <strong>GitHub Pages</strong>).
+        </div>
+
+        <div id="cloudTabDrive" style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">
+              Origem atual detectada (cole em <strong>Origens JavaScript autorizadas</strong> no Google Cloud Console):
+            </label>
+            <div class="code-copy-box">
+              <span id="detectedOriginText">https://seu-usuario.github.io</span>
+              <button class="btn btn-sm" id="copyOriginBtn" type="button">Copiar</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="cfgGoogleClientId">Google OAuth Client ID (Web Application)</label>
+            <input id="cfgGoogleClientId" class="input mono" placeholder="1234567890-abcdef.apps.googleusercontent.com" />
+            <span class="help-txt">Salvo localmente no navegador. Você também pode colar no bloco <code>DEFAULT_CLOUD_CONFIG</code> no topo do script para publicar pronto no GitHub Pages.</span>
+          </div>
+
+          <div style="padding:12px 14px; border-radius:12px; background:var(--bg-glass); border:1px solid var(--border-subtle); font-size:12.5px; color:var(--text-secondary);">
+            <strong style="color:var(--text-primary); display:block; margin-bottom:6px;">Checklist rápido (sem backend e sem Client Secret):</strong>
+            <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+              <li>No <strong>Google Cloud Console</strong>, crie/selecione um projeto e ative a <strong>Google Drive API</strong>.</li>
+              <li>Em <em>Tela de permissão OAuth</em>, adicione os escopos <code>openid</code>, <code>email</code>, <code>profile</code> e <code>https://www.googleapis.com/auth/drive.appdata</code>.</li>
+              <li>Em <em>Credenciais → Criar ID do cliente OAuth → Aplicativo da Web</em>, cole a origem acima em <strong>Origens JavaScript autorizadas</strong>.</li>
+              <li>Copie o <strong>Client ID</strong>, cole aqui, salve e clique em <strong>Entrar com Google</strong>. Seus dados ficarão salvos em <code>nexus-retrospectiva-data.json</code> na pasta oculta AppData do seu próprio Drive.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div id="cloudTabFirebase" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="form-group">
+            <label for="cfgFirebaseJson">Firebase Web SDK Config (JSON)</label>
+            <textarea id="cfgFirebaseJson" class="textarea mono" style="min-height:140px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+            <span class="help-txt">Opcional: se preenchido, o Nexus usará <strong>Firebase Authentication (Google) + Cloud Firestore</strong> (coleção <code>nexus_backups</code>) automaticamente no lugar do Google Drive.</span>
+          </div>
+          <div class="form-group">
+            <label for="cfgActiveEngine">Motor de Sincronização Preferido</label>
+            <select id="cfgActiveEngine" class="select-pill">
+              <option value="auto">Automático (Firebase se configurado, senão Google Drive)</option>
+              <option value="drive">Google Drive AppData (GIS OAuth)</option>
+              <option value="firebase">Firebase Auth + Firestore</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn btn-sm btn-danger" id="cfgClearCloudBtn" type="button">Limpar Credenciais</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" data-close="cloudConfigModal" type="button">Fechar</button>
+          <button class="btn btn-primary" id="cfgSaveCloudBtn" type="button">Salvar Configuração</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFLICT RESOLUTION MODAL -->
+  <div class="modal-backdrop" id="conflictModal">
+    <div class="modal modal-narrow">
+      <div class="modal-head">
+        <div>
+          <div class="card-tag" style="color:#f59e0b;">CONFLITO DE VERSÕES</div>
+          <h2>Qual backup você quer manter?</h2>
+        </div>
+      </div>
+      <div class="modal-body" id="conflictBody"></div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn btn-sm" id="conflictBackupBtn" type="button">⬇ Baixar backup local antes</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="conflictKeepLocalBtn" type="button">Manter Local</button>
+          <button class="btn btn-primary" id="conflictUseCloudBtn" type="button">Usar Nuvem</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSTER MODAL -->
+  <div class="modal-backdrop" id="posterModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="card-tag" style="color:var(--accent-alt);">EDIÇÃO DE COLECIONADOR</div>
+          <h2>Pôster Resumo (<span id="posterYearTitle">2026</span>)</h2>
+        </div>
+        <button class="modal-close" data-close="posterModal" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="poster-sheet" id="posterSheet"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="copyPosterSummaryBtn">📋 Copiar resumo p/ WhatsApp</button>
+        <button class="btn btn-primary" id="printPosterBtn">🖨 Imprimir / Salvar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WRAPPED STORIES OVERLAY -->
+  <div class="stories-overlay" id="storiesOverlay">
+    <div class="story-phone" id="storyPhone">
+      <div class="story-bars" id="storyBars"></div>
+      <div class="story-topbar">
+        <span class="mono" style="font-size:11px; opacity:0.85;" id="storyBadge">NEXUS WRAPPED</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" id="storyPauseBtn" type="button">⏸</button>
+          <button class="btn btn-sm" id="storyCloseBtn" type="button">✕</button>
+        </div>
+      </div>
+      <div class="story-tap-left" id="storyPrevZone" title="Anterior"></div>
+      <div class="story-tap-right" id="storyNextZone" title="Próximo"></div>
+      <div class="story-content" id="storyContent"></div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; opacity:0.65; z-index:5; position:relative;" class="mono">
+        <span>← / → navegar</span>
+        <span id="storyCounter">1 / 11</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO LIGHTBOX -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="Foto ampliada" />
+    <div id="lightboxCaption" style="font-weight:600; font-size:15px;"></div>
+    <div id="lightboxMeta" style="color:var(--text-muted); font-size:12.5px;"></div>
+    <button class="btn btn-sm" id="lightboxCloseBtn" type="button">Fechar (Esc)</button>
+  </div>
+
+  <!-- TOAST HOST -->
+  <div class="toast-host" id="toastHost"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* =====================================================================
+       CONFIGURAÇÃO PADRÃO DE NUVEM (edite aqui para publicar no GitHub Pages)
+       ===================================================================== */
+    const DEFAULT_CLOUD_CONFIG = {
+      googleClientId: "",   // Cole seu OAuth 2.0 Client ID (Web App) aqui se desejar auto-config
+      firebaseConfig: null, // Opcional: objeto { apiKey, authDomain, projectId, appId, ... }
+      preferredEngine: "auto" // "auto" | "drive" | "firebase"
+    };
+
+    const STORAGE_KEY = "nexus_retrospectiva_v2_data";
+    const PREFS_KEY = "nexus_retrospectiva_v2_prefs";
+    const CLOUD_CFG_KEY = "nexus_retrospectiva_cloud_cfg";
+    const DRIVE_FILE_NAME = "nexus-retrospectiva-data.json";
+    const DRIVE_SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata";
+
+    /* =====================================================================
+       UTILITÁRIOS SEGUROS
+       ===================================================================== */
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeUrl(url) {
+      if (!url || typeof url !== "string") return "";
+      const t = url.trim();
+      if (/^https?:\/\//i.test(t) || /^data:image\/(png|jpeg|jpg|webp|svg\+xml);/i.test(t)) return t;
+      return "";
+    }
+
+    function num(v, fallback = 0) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function fmtNum(n) {
+      return num(n).toLocaleString("pt-BR");
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "—";
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      } catch (e) {
+        return "—";
+      }
+    }
+
+    function svgDataUri(title, subtitle, c1, c2, emoji) {
+      const safeT = String(title || "").replace(/[<>&'"]/g, "");
+      const safeS = String(subtitle || "").replace(/[<>&'"]/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280">` +
+        `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+        `<stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>` +
+        `</linearGradient></defs>` +
+        `<rect width="400" height="280" fill="url(#g)"/>` +
+        `<circle cx="320" cy="70" r="90" fill="rgba(255,255,255,0.12)"/>` +
+        `<circle cx="70" cy="240" r="110" fill="rgba(0,0,0,0.18)"/>` +
+        `<text x="200" y="118" font-size="54" text-anchor="middle" font-family="sans-serif">${emoji}</text>` +
+        `<text x="200" y="176" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle" font-family="system-ui,sans-serif">${safeT}</text>` +
+        `<text x="200" y="206" font-size="14" fill="rgba(255,255,255,0.84)" text-anchor="middle" font-family="monospace">${safeS}</text>` +
+        `</svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        s.defer = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error("Falha ao carregar script: " + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    function showToast(msg, ms = 3200) {
+      const host = document.getElementById("toastHost");
+      if (!host) return;
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, ms);
+    }
+
+    /* =====================================================================
+       DADOS INICIAIS (2026 & 2025) — 8 CATEGORIAS COMPLETAS
+       ===================================================================== */
+    function buildDefaultMusic() {
+      return {
+        minutes: 34280,
+        songsCount: 1284,
+        vibe: "Synthwave & Lo-Fi Noturno",
+        topArtist: "The Midnight",
+        topSong: "Sunset (Live)",
+        playlistUrl: "https://music.youtube.com/",
+        recapPalette: 0,
+        topSongs: [
+          { title: "Sunset", artist: "The Midnight", plays: 142 },
+          { title: "Blinding Lights", artist: "The Weeknd", plays: 118 },
+          { title: "Resonance", artist: "HOME", plays: 109 },
+          { title: "Midnight City", artist: "M83", plays: 94 },
+          { title: "Unravel (Acoustic)", artist: "TK", plays: 87 }
+        ],
+        topArtists: [
+          { name: "The Midnight", minutes: 4820, genre: "Synthwave" },
+          { name: "Daft Punk", minutes: 3610, genre: "Eletrônica" },
+          { name: "RADWIMPS", minutes: 2940, genre: "J-Rock / OST" },
+          { name: "Hans Zimmer", minutes: 2450, genre: "Trilha Sonora" },
+          { name: "M83", minutes: 2110, genre: "Dream Pop" }
+        ],
+        monthlyMinutes: [2200, 2410, 2790, 2540, 2980, 3120, 3400, 3180, 2890, 3050, 2920, 2800]
+      };
+    }
+
+    function buildDefaultYear2026() {
+      return {
+        profile: {
+          name: "Ricardo",
+          handle: "@ricardo",
+          bio: "Hub anual para livros, cinema, animes, webtoons, PC (Steam), Xbox, música no YouTube Music e memórias no Google Photos.",
+          tagline: "TEMPORADA 2026"
+        },
+        books: {
+          count: 18,
+          pages: 6420,
+          goal: 20,
+          topTitle: "Wool (Silo #1)",
+          quote: "Se a mentira mantém as pessoas vivas, quanto vale a verdade do lado de fora?",
+          items: [
+            { title: "Wool (Silo #1)", author: "Hugh Howey", pages: 594, rating: 5, color: "#c27d28" },
+            { title: "Shift (Silo #2)", author: "Hugh Howey", pages: 572, rating: 5, color: "#9c5221" },
+            { title: "Dust (Silo #3)", author: "Hugh Howey", pages: 458, rating: 4.8, color: "#7c3f1d" },
+            { title: "Verity", author: "Colleen Hoover", pages: 324, rating: 4.5, color: "#7b2cbf" },
+            { title: "Tales from the Shadowhunter Academy", author: "Cassandra Clare", pages: 656, rating: 4.4, color: "#1d4e89" },
+            { title: "Duna", author: "Frank Herbert", pages: 680, rating: 5, color: "#b5651d" }
+          ]
+        },
+        movies: {
+          moviesCount: 42,
+          seriesCount: 11,
+          hoursWatched: 168,
+          topTitle: "Avengers: Doomsday",
+          spoilerNote: "O confronto no multiverso encerra arcos clássicos de X-Men e conecta a nova fase com um gancho surreal pós-créditos.",
+          items: [
+            { title: "Avengers: Doomsday", type: "Filme", rating: 5, note: "Estreia épica de dezembro com clima nostálgico." },
+            { title: "Pluribus", type: "Série", rating: 4.9, note: "Atuação brilhante acompanhando a trajetória de Carol." },
+            { title: "Deadpool & Wolverine", type: "Filme", rating: 4.7, note: "Ritmo frenético e fan-service na medida certa." },
+            { title: "Duna: Parte 2", type: "Filme", rating: 5, note: "Cinematografia e som de arrepiar." },
+            { title: "Severance (T2)", type: "Série", rating: 4.8, note: "Suspense psicológico impecável." }
+          ]
+        },
+        anime: {
+          count: 14,
+          episodes: 268,
+          topTitle: "Frieren: Beyond Journey's End",
+          topOp: "Yuusha — YOASOBI",
+          seasons: { Inverno: 3, Primavera: 4, Verão: 3, Outono: 4 },
+          items: [
+            { title: "Frieren", episodes: 28, studio: "Madhouse", rating: 5 },
+            { title: "DanDaDan", episodes: 12, studio: "Science SARU", rating: 4.8 },
+            { title: "Solo Leveling", episodes: 25, studio: "A-1 Pictures", rating: 4.7 },
+            { title: "Dungeon Meshi", episodes: 24, studio: "Trigger", rating: 4.6 }
+          ]
+        },
+        manga: {
+          count: 9,
+          chapters: 540,
+          webtoonMode: true,
+          topTitle: "Solo Leveling: Ragnarok",
+          items: [
+            { title: "Solo Leveling: Ragnarok", format: "Webtoon", chapters: 112, status: "Lendo", panelNote: "Arte vertical incrível e ritmo de ação contínuo." },
+            { title: "Omniscient Reader", format: "Webtoon", chapters: 195, status: "Em dia", panelNote: "Reviravoltas metalinguísticas brilhantes." },
+            { title: "Tower of God", format: "Webtoon", chapters: 140, status: "Lendo", panelNote: "Construção de mundo gigante e misteriosa." },
+            { title: "Berserk (Vol. 1–12)", format: "Mangá", chapters: 93, status: "Coleção", panelNote: "Traço detalhado e narrativa densa." }
+          ]
+        },
+        steam: {
+          hours: 612,
+          gamesPlayed: 24,
+          completed: 6,
+          achievements: 318,
+          topGame: "Fields of Mistria",
+          inputSetup: "Teclado & Mouse",
+          heatmap: [
+            1,2,0,3,4,2,1,2,3,1,0,2,4,3,2,1,3,4,2,0,1,2,3,4,2,1,
+            0,1,2,3,3,4,2,1,2,4,3,1,2,3,4,2,1,0,2,3,4,4,3,2,1,2,
+            2,3,4,2,1,0,2,3,4,3,2,1,3,4,4,2,1,2,3,2,1,0,2,3,4,3,
+            1,0,1,2,3,4,3,2,1,2,3,4,2,1,2,3,4,3,2,1,3,4,3,2,1,2
+          ],
+          items: [
+            { title: "Fields of Mistria", hours: 186, achievements: 42, status: "100% Renown" },
+            { title: "Necesse", hours: 142, achievements: 61, status: "Incursions Endgame" },
+            { title: "The Sims 3", hours: 94, achievements: 18, status: "Clássico Eterno" },
+            { title: "Hades II", hours: 78, achievements: 39, status: "Em progresso" }
+          ]
+        },
+        xbox: {
+          gamerscoreYear: 8450,
+          gamerscoreGoal: 10000,
+          achievements: 214,
+          gamePassTried: 17,
+          topGame: "Forza Horizon 5",
+          rareAchievement: "Lenda do Horizonte (0,8% dos jogadores)",
+          items: [
+            { title: "Forza Horizon 5", gs: 2150, hours: 68, status: "Concluído" },
+            { title: "Indiana Jones and the Great Circle", gs: 1800, hours: 41, status: "Zerado" },
+            { title: "Hollow Knight", gs: 1450, hours: 55, status: "Em andamento" },
+            { title: "Starfield", gs: 1200, hours: 49, status: "Exploração" }
+          ]
+        },
+        music: buildDefaultMusic(),
+        photos: {
+          total: 2840,
+          topLocation: "Poços de Caldas, MG",
+          favoriteAlbum: "Noites de Inverno & Gatos",
+          monthly: [190, 215, 240, 205, 310, 260, 295, 230, 198, 225, 242, 230],
+          items: [
+            {
+              title: "Noite Cozy Gamer",
+              date: "2026-11-18",
+              location: "Setup Casa",
+              url: svgDataUri("Noite Cozy", "Setup + Luzes Neon", "#312e81", "#7c3aed", "🎮")
+            },
+            {
+              title: "Trilha & Fim de Tarde",
+              date: "2026-08-14",
+              location: "Minas Gerais",
+              url: svgDataUri("Pôr do Sol", "Trilha em MG", "#065f46", "#f59e0b", "🌄")
+            },
+            {
+              title: "Soneca dos Gatos",
+              date: "2026-07-03",
+              location: "Sofá Favorito",
+              url: svgDataUri("Momento Felino", "Paz no Domingo", "#1e3a8a", "#06b6d4", "🐾")
+            },
+            {
+              title: "Estreia no Cinema",
+              date: "2026-12-17",
+              location: "Sessão IMAX",
+              url: svgDataUri("Sessão Épica", "Dezembro 2026", "#7f1d1d", "#e63946", "🍿")
+            }
+          ]
+        }
+      };
+    }
+
+    function buildDefaultYear2025() {
+      const y = buildDefaultYear2026();
+      y.profile.tagline = "ARQUIVO 2025";
+      y.books.count = 13; y.books.pages = 4210; y.books.goal = 15;
+      y.movies.moviesCount = 34; y.movies.seriesCount = 8; y.movies.hoursWatched = 132;
+      y.anime.count = 10; y.anime.episodes = 192;
+      y.manga.count = 6; y.manga.chapters = 310;
+      y.steam.hours = 485; y.steam.gamesPlayed = 19; y.steam.completed = 4;
+      y.xbox.gamerscoreYear = 6120; y.xbox.achievements = 160;
+      y.music.minutes = 26940; y.music.songsCount = 980; y.music.topArtist = "Daft Punk"; y.music.topSong = "Instant Crush";
+      y.photos.total = 2190;
+      return y;
+    }
+
+    function buildDefaultState() {
+      return {
+        schemaVersion: 2,
+        updatedAt: new Date().toISOString(),
+        activeYear: "2026",
+        years: {
+          "2026": buildDefaultYear2026(),
+          "2025": buildDefaultYear2025()
+        }
+      };
+    }
+
+    function migrateYearData(yearObj, yearKey) {
+      const def = buildDefaultYear2026();
+      if (!yearObj || typeof yearObj !== "object") return def;
+      const merged = Object.assign({}, def, yearObj);
+      merged.profile = Object.assign({}, def.profile, yearObj.profile || { tagline: "TEMPORADA " + yearKey });
+      merged.books = Object.assign({}, def.books, yearObj.books || {});
+      if (!Array.isArray(merged.books.items)) merged.books.items = def.books.items;
+      merged.movies = Object.assign({}, def.movies, yearObj.movies || {});
+      if (!Array.isArray(merged.movies.items)) merged.movies.items = def.movies.items;
+      merged.anime = Object.assign({}, def.anime, yearObj.anime || {});
+      if (!Array.isArray(merged.anime.items)) merged.anime.items = def.anime.items;
+      merged.anime.seasons = Object.assign({}, def.anime.seasons, (yearObj.anime && yearObj.anime.seasons) || {});
+      merged.manga = Object.assign({}, def.manga, yearObj.manga || {});
+      if (!Array.isArray(merged.manga.items)) merged.manga.items = def.manga.items;
+      merged.steam = Object.assign({}, def.steam, yearObj.steam || {});
+      if (!Array.isArray(merged.steam.items)) merged.steam.items = def.steam.items;
+      if (!Array.isArray(merged.steam.heatmap) || merged.steam.heatmap.length < 52) merged.steam.heatmap = def.steam.heatmap;
+      merged.xbox = Object.assign({}, def.xbox, yearObj.xbox || {});
+      if (!Array.isArray(merged.xbox.items)) merged.xbox.items = def.xbox.items;
+      // Migração retrocompatível: backups antigos de 7 categorias ganham YouTube Music
+      merged.music = Object.assign({}, buildDefaultMusic(), yearObj.music || {});
+      if (!Array.isArray(merged.music.topSongs)) merged.music.topSongs = def.music.topSongs;
+      if (!Array.isArray(merged.music.topArtists)) merged.music.topArtists = def.music.topArtists;
+      if (!Array.isArray(merged.music.monthlyMinutes) || merged.music.monthlyMinutes.length !== 12) merged.music.monthlyMinutes = def.music.monthlyMinutes;
+      merged.photos = Object.assign({}, def.photos, yearObj.photos || {});
+      if (!Array.isArray(merged.photos.items)) merged.photos.items = def.photos.items;
+      if (!Array.isArray(merged.photos.monthly) || merged.photos.monthly.length !== 12) merged.photos.monthly = def.photos.monthly;
+      return merged;
+    }
+
+    function normalizeState(raw) {
+      if (!raw || typeof raw !== "object") return buildDefaultState();
+      // Suporta backup de ano único antigo ou envelope multi-ano
+      if (!raw.years && (raw.books || raw.movies || raw.steam)) {
+        const yk = String(raw.year || "2026");
+        return {
+          schemaVersion: 2,
+          updatedAt: raw.updatedAt || new Date().toISOString(),
+          activeYear: yk,
+          years: { [yk]: migrateYearData(raw, yk) }
+        };
+      }
+      const out = {
+        schemaVersion: 2,
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        activeYear: raw.activeYear || "2026",
+        years: {}
+      };
+      const keys = Object.keys(raw.years || {});
+      if (keys.length === 0) return buildDefaultState();
+      keys.forEach((k) => { out.years[k] = migrateYearData(raw.years[k], k); });
+      if (!out.years[out.activeYear]) out.activeYear = keys.sort().reverse()[0];
+      return out;
+    }
+
+    /* =====================================================================
+       PREFERÊNCIAS & ESTADO GLOBAL
+       ===================================================================== */
+    function loadPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+        return {
+          theme: p.theme || "cyber-dark",
+          viewMode: p.viewMode || "grid",
+          filter: p.filter || "all",
+          konamiUnlocked: Boolean(p.konamiUnlocked),
+          recapPalette: num(p.recapPalette, 0)
+        };
+      } catch (e) {
+        return { theme: "cyber-dark", viewMode: "grid", filter: "all", konamiUnlocked: false, recapPalette: 0 };
+      }
+    }
+
+    function savePrefs() {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDefaultState();
+        return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        return buildDefaultState();
+      }
+    }
+
+    let prefs = loadPrefs();
+    let appState = loadState();
+    let activeSpoilerRevealed = false;
+    let activePolaroidIndex = 0;
+    let currentDetailCat = null;
+    let activeCmsTab = "profile";
+    let cmsDraftYear = null;
+
+    function getYearData() {
+      return appState.years[appState.activeYear] || migrateYearData(null, appState.activeYear);
+    }
+
+    function persistLocalState(triggerCloud = true) {
+      appState.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast("Aviso: espaço de armazenamento local quase cheio.", 4000);
+      }
+      if (triggerCloud && window.NexusCloudSync) {
+        window.NexusCloudSync.schedulePush();
+      }
+    }
+
+    function countStateItems(st) {
+      if (!st || !st.years) return 0;
+      let total = 0;
+      Object.values(st.years).forEach((y) => {
+        total += (y.books?.items?.length || 0) + (y.movies?.items?.length || 0) +
+                 (y.anime?.items?.length || 0) + (y.manga?.items?.length || 0) +
+                 (y.steam?.items?.length || 0) + (y.xbox?.items?.length || 0) +
+                 (y.music?.topSongs?.length || 0) + (y.photos?.items?.length || 0);
+      });
+      return total;
+    }
+
+    /* =====================================================================
+       MOTOR DE ÁUDIO SYNTH OFFLINE (WEB AUDIO API) PARA YOUTUBE MUSIC
+       ===================================================================== */
+    const SynthPlayer = {
+      ctx: null,
+      gain: null,
+      timer: null,
+      step: 0,
+      playing: false,
+      chords: [
+        [220.0, 261.63, 329.63, 392.0], // Am7
+        [174.61, 220.0, 261.63, 329.63], // Fmaj7
+        [196.0, 246.94, 293.66, 392.0],  // G6
+        [164.81, 196.0, 246.94, 329.63]  // Em7
+      ],
+      playChord() {
+        if (!this.ctx || !this.playing) return;
+        const now = this.ctx.currentTime;
+        const freqs = this.chords[this.step % this.chords.length];
+        this.step++;
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const env = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f * (idx === 0 ? 0.5 : 1), now);
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(850, now);
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.exponentialRampToValueAtTime(idx === 0 ? 0.14 : 0.055, now + 0.35);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
+          osc.connect(filter);
+          filter.connect(env);
+          env.connect(this.gain);
+          osc.start(now);
+          osc.stop(now + 2.4);
+        });
+      },
+      toggle() {
+        try {
+          if (!this.playing) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) { showToast("Web Audio não suportado neste navegador."); return false; }
+            if (!this.ctx) {
+              this.ctx = new AudioCtx();
+              this.gain = this.ctx.createGain();
+              this.gain.gain.value = 0.55;
+              this.gain.connect(this.ctx.destination);
+            }
+            if (this.ctx.state === "suspended") this.ctx.resume();
+            this.playing = true;
+            this.playChord();
+            this.timer = setInterval(() => this.playChord(), 2200);
+          } else {
+            this.playing = false;
+            clearInterval(this.timer);
+            this.timer = null;
+          }
+          return this.playing;
+        } catch (e) {
+          this.playing = false;
+          showToast("Não foi possível iniciar o sintetizador local.");
+          return false;
+        }
+      },
+      stop() {
+        this.playing = false;
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+    };
+
+    /* =====================================================================
+       CÁLCULO DE RPG (NÍVEL, XP, ARQUÉTIPO & RADAR DE 8 EIXOS)
+       ===================================================================== */
+    function computeRpg(y) {
+      const scores = [
+        { label: "Livros", key: "books", val: clamp((num(y.books.count) / Math.max(1, num(y.books.goal, 20))) * 100, 10, 100) },
+        { label: "Filmes", key: "movies", val: clamp(((num(y.movies.moviesCount) + num(y.movies.seriesCount) * 2.5) / 80) * 100, 10, 100) },
+        { label: "Animes", key: "anime", val: clamp((num(y.anime.episodes) / 300) * 100, 10, 100) },
+        { label: "Mangás", key: "manga", val: clamp((num(y.manga.chapters) / 600) * 100, 10, 100) },
+        { label: "Steam", key: "steam", val: clamp((num(y.steam.hours) / 650) * 100, 10, 100) },
+        { label: "Xbox", key: "xbox", val: clamp((num(y.xbox.gamerscoreYear) / Math.max(1, num(y.xbox.gamerscoreGoal, 10000))) * 100, 10, 100) },
+        { label: "Música", key: "music", val: clamp((num(y.music.minutes) / 36000) * 100, 10, 100) },
+        { label: "Fotos", key: "photos", val: clamp((num(y.photos.total) / 3200) * 100, 10, 100) }
+      ];
+      const xp = Math.round(
+        num(y.books.pages) * 0.6 +
+        num(y.movies.hoursWatched) * 12 +
+        num(y.anime.episodes) * 14 +
+        num(y.manga.chapters) * 6 +
+        num(y.steam.hours) * 11 +
+        num(y.xbox.gamerscoreYear) * 0.7 +
+        num(y.music.minutes) * 0.28 +
+        num(y.photos.total) * 1.1
+      );
+      const level = Math.max(1, Math.floor(xp / 1800) + 1);
+      const pct = Math.round(((xp % 1800) / 1800) * 100);
+      const sorted = [...scores].sort((a, b) => b.val - a.val);
+      const archetypes = {
+        books: "Sábio das Páginas",
+        movies: "Cinéfilo Interdimensional",
+        anime: "Estrategista Shonen",
+        manga: "Guardador de Painéis",
+        steam: "Mestre do Backlog",
+        xbox: "Caçador de Gamerscore",
+        music: "Bardo Synthwave",
+        photos: "Guardião das Memórias"
+      };
+      return {
+        scores,
+        xp,
+        level,
+        pct,
+        archetype: archetypes[sorted[0].key] || "Arquiteto Multiversal"
+      };
+    }
+
+    function renderRadarSvg(scores) {
+      const svg = document.getElementById("radarSvg");
+      if (!svg) return;
+      const cx = 160, cy = 150, R = 102, n = scores.length;
+      const pt = (i, r) => {
+        const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+      };
+      let out = `<defs><linearGradient id="radFill" x1="0" y1="0" x2="1" y2="1">` +
+        `<stop offset="0%" stop-color="#7c3aed" stop-opacity="0.62"/>` +
+        `<stop offset="100%" stop-color="#06b6d4" stop-opacity="0.52"/>` +
+        `</linearGradient></defs>`;
+      [0.25, 0.5, 0.75, 1].forEach((lvl) => {
+        const pts = scores.map((_, i) => pt(i, R * lvl).join(",")).join(" ");
+        out += `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,${lvl === 1 ? 0.22 : 0.1})" stroke-width="1"/>`;
+      });
+      scores.forEach((_, i) => {
+        const [x, y] = pt(i, R);
+        out += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+      });
+      const poly = scores.map((s, i) => pt(i, (R * s.val) / 100).join(",")).join(" ");
+      out += `<polygon points="${poly}" fill="url(#radFill)" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>`;
+      scores.forEach((s, i) => {
+        const [px, py] = pt(i, (R * s.val) / 100);
+        const [lx, ly] = pt(i, R + 22);
+        out += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="#fff" stroke="#7c3aed" stroke-width="2"/>`;
+        out += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" font-size="11" font-weight="600" fill="#cbd5e1" text-anchor="middle" font-family="Inter,system-ui,sans-serif">${esc(s.label)}</text>`;
+      });
+      svg.innerHTML = out;
+    }
+
+    /* =====================================================================
+       RENDERIZAÇÃO DO HERO & GRADE BENTO (8 CATEGORIAS)
+       ===================================================================== */
+    function renderYearSelect() {
+      const sel = document.getElementById("yearSelect");
+      if (!sel) return;
+      const years = Object.keys(appState.years).sort().reverse();
+      sel.innerHTML = years.map((y) => `<option value="${esc(y)}"${y === appState.activeYear ? " selected" : ""}>${esc(y)}</option>`).join("");
+      const brandY = document.getElementById("brandYear");
+      if (brandY) brandY.textContent = appState.activeYear;
+    }
+
+    function renderHero() {
+      const y = getYearData();
+      const rpg = computeRpg(y);
+      document.getElementById("heroYearPill").textContent = y.profile.tagline || ("TEMPORADA " + appState.activeYear);
+      document.getElementById("heroHandle").textContent = y.profile.handle || "@geek";
+      document.getElementById("heroName").textContent = y.profile.name || "Explorador";
+      document.getElementById("heroBio").textContent = y.profile.bio || "";
+      document.getElementById("xpLevelText").textContent = "Nível " + rpg.level;
+      document.getElementById("xpValueText").textContent = fmtNum(rpg.xp) + " XP";
+      document.getElementById("xpArchetype").textContent = rpg.archetype;
+      document.getElementById("xpFill").style.width = rpg.pct + "%";
+      document.getElementById("heroKonamiBadge").style.display = prefs.konamiUnlocked ? "inline-flex" : "none";
+
+      const kpis = [
+        { val: fmtNum(num(y.steam.hours) + num(y.movies.hoursWatched)), lbl: "Horas em telas & PC" },
+        { val: fmtNum(y.music.minutes) + "m", lbl: "YouTube Music" },
+        { val: fmtNum(y.books.count) + " livros", lbl: fmtNum(y.books.pages) + " págs" },
+        { val: fmtNum(y.photos.total), lbl: "Fotos salvas" }
+      ];
+      document.getElementById("heroKpis").innerHTML = kpis.map((k) =>
+        `<div class="kpi"><div class="kpi-val">${esc(k.val)}</div><div class="kpi-lbl">${esc(k.lbl)}</div></div>`
+      ).join("");
+
+      renderRadarSvg(rpg.scores);
+    }
+
+    function buildSparklineSvg(values, color) {
+      const max = Math.max(...values, 1);
+      const w = 150, h = 42, pad = 4;
+      const pts = values.map((v, i) => {
+        const x = pad + (i * (w - pad * 2)) / Math.max(1, values.length - 1);
+        const y = h - pad - ((v / max) * (h - pad * 2));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:160px;height:42px;">` +
+        `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `</svg>`;
+    }
+
+    function renderGrid() {
+      const y = getYearData();
+      const grid = document.getElementById("bentoGrid");
+      grid.className = "bento-grid" + (prefs.viewMode === "list" ? " list-view" : "");
+
+      const f = prefs.filter;
+      const match = (group) => f === "all" || f === group;
+
+      const cards = [];
+
+      // 1. LIVROS
+      if (match("leitura")) {
+        const spines = (y.books.items || []).slice(0, 6).map((b, i) => {
+          const h = 68 + ((i * 11) % 28);
+          return `<div class="book-spine" title="${esc(b.title)}" style="height:${h}%;background:${esc(b.color || "#c27d28")};">${esc((b.title || "").slice(0, 14))}</div>`;
+        }).join("");
+        cards.push(`
+          <article class="cat-card span-4" data-cat="books" style="--cat-accent:var(--cat-books);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">📚 Livros</div>
+                <h3 class="card-title">Estante do Ano</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.books.count)}</strong><span>${fmtNum(y.books.pages)} págs</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="bookshelf">${spines}</div>
+              <div style="font-size:12px;color:var(--text-secondary);">Meta: <strong>${fmtNum(y.books.count)}/${fmtNum(y.books.goal)}</strong> • Destaque: ${esc(y.books.topTitle)}</div>
+            </div>
+            <div class="card-footer"><span class="highlight">“${esc((y.books.quote || "").slice(0, 48))}…”</span><span class="card-cta">ABRIR →</span></div>
+          </article>
+        `);
+      }
+
+      // 2. FILMES & SÉRIES
+      if (match("telas")) {
+        cards.push(`
+          <article class="cat-card card-movies span-4" data-cat="movies" style="--cat-accent:var(--cat-movies);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">🎬 Filmes & Séries</div>
+                <h3 class="card-title">Sessão IMAX</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.movies.moviesCount)}</strong><span>+${fmtNum(y.movies.seriesCount)} séries</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="ticket-box">
+                <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:#fca5a5;">
+                  <span>ADMIT ONE • VIP</span><span>${fmtNum(y.movies.hoursWatched)}h</span>
+                </div>
+                <div style="font-weight:700;font-size:15px;">${esc(y.movies.topTitle)}</div>
+                <div class="spoiler-blur ${activeSpoilerRevealed ? "revealed" : ""}" data-action="toggle-spoiler" style="font-size:11.5px;color:var(--text-secondary);" title="Clique para revelar spoiler">
+                  ${esc(y.movies.spoilerNote)}
+                </div>
+                <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${activeSpoilerRevealed ? "Spoiler visível (clique p/ ocultar)" : "⚠ Clique no texto borrado para revelar spoiler"}</span>
+              </div>
+            </div>
+            <div class="card-footer"><span class="highlight">${fmtNum(y.movies.hoursWatched)} horas de maratona</span><span class="card-cta">DETALHES →</span></div>
+          </article>
+        `);
+      }
+
+      // 3. ANIMES
+      if (match("telas")) {
+        const eqClass = SynthPlayer.playing ? "eq-bar" : "eq-bar paused";
+        cards.push(`
+          <article class="cat-card card-anime span-4" data-cat="anime" style="--cat-accent:var(--cat-anime);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">⚡ Animes</div>
+                <h3 class="card-title">Arco & Temporadas</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.anime.count)}</strong><span>${fmtNum(y.anime.episodes)} eps</span></div>
+            </div>
+            <div class="card-visual">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div class="eq-bars">${[1,2,3,4,5,6,7].map(() => `<span class="${eqClass}"></span>`).join("")}</div>
+                <div style="text-align:right;">
+                  <div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">OP FAVORITA</div>
+                  <div style="font-size:12.5px;font-weight:600;">${esc(y.anime.topOp)}</div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px;">
+                ${Object.entries(y.anime.seasons || {}).map(([s, v]) =>
+                  `<div style="padding:6px;border-radius:8px;background:rgba(157,78,221,0.12);border:1px solid rgba(157,78,221,0.28);text-align:center;">
+                    <div style="font-weight:700;font-size:14px;">${num(v)}</div>
+                    <div style="font-size:9.5px;color:var(--text-muted);">${esc(s.slice(0, 3))}</div>
+                  </div>`
+                ).join("")}
+              </div>
+            </div>
+            <div class="card-footer"><span class="highlight">Top: ${esc(y.anime.topTitle)}</span><span class="card-cta">VER →</span></div>
+          </article>
+        `);
+      }
+
+      // 4. MANGÁS & WEBTOONS
+      if (match("leitura")) {
+        const panels = (y.manga.items || []).slice(0, 3).map((m) =>
+          `<div class="manga-panel">
+            <span class="mono" style="font-size:9.5px;color:var(--cat-manga);">${esc(m.format)}</span>
+            <strong style="font-size:11.5px;line-height:1.2;">${esc(m.title)}</strong>
+            <span style="font-size:10px;color:var(--text-muted);">${fmtNum(m.chapters)} cap</span>
+          </div>`
+        ).join("");
+        cards.push(`
+          <article class="cat-card span-6" data-cat="manga" style="--cat-accent:var(--cat-manga);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">📖 Mangás & Webtoons</div>
+                <h3 class="card-title">Modo Scroll Vertical</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.manga.chapters)}</strong><span>capítulos</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="manga-strip">${panels}</div>
+              <div style="font-size:12px;color:var(--text-secondary);">Abra para alternar leitura em <strong>modo Webtoon vertical</strong>.</div>
+            </div>
+            <div class="card-footer"><span class="highlight">${fmtNum(y.manga.count)} obras • Top: ${esc(y.manga.topTitle)}</span><span class="card-cta">LER RESUMO →</span></div>
+          </article>
+        `);
+      }
+
+      // 5. STEAM
+      if (match("games")) {
+        const cells = (y.steam.heatmap || []).slice(0, 104).map((lvl) => `<div class="hm-cell l${clamp(num(lvl), 0, 4)}"></div>`).join("");
+        cards.push(`
+          <article class="cat-card span-6" data-cat="steam" style="--cat-accent:var(--cat-steam);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">🖥 Steam (PC)</div>
+                <h3 class="card-title">Mapa de Sessões</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.steam.hours)}h</strong><span>${fmtNum(y.steam.achievements)} conquistas</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="heatmap-wrap"><div class="heatmap-grid">${cells}</div></div>
+              <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);">
+                <span>${fmtNum(y.steam.gamesPlayed)} jogos • ${fmtNum(y.steam.completed)} finalizados</span>
+                <span class="mono">${esc(y.steam.inputSetup || "Teclado & Mouse")}</span>
+              </div>
+            </div>
+            <div class="card-footer"><span class="highlight">Mais jogado: ${esc(y.steam.topGame)}</span><span class="card-cta">BIBLIOTECA →</span></div>
+          </article>
+        `);
+      }
+
+      // 6. XBOX
+      if (match("games")) {
+        const pct = clamp((num(y.xbox.gamerscoreYear) / Math.max(1, num(y.xbox.gamerscoreGoal, 10000))) * 100, 0, 100);
+        const circ = 2 * Math.PI * 38;
+        const dash = circ - (pct / 100) * circ;
+        cards.push(`
+          <article class="cat-card span-4" data-cat="xbox" style="--cat-accent:var(--cat-xbox);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">🎮 Xbox</div>
+                <h3 class="card-title">Gamerscore</h3>
+              </div>
+              <div class="card-big-stat"><strong>+${fmtNum(y.xbox.gamerscoreYear)}</strong><span>${fmtNum(y.xbox.achievements)} conquistas</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="xbox-row">
+                <svg class="xbox-ring" viewBox="0 0 96 96">
+                  <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"/>
+                  <circle cx="48" cy="48" r="38" fill="none" stroke="#22c55e" stroke-width="9"
+                    stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"
+                    transform="rotate(-90 48 48)"/>
+                  <text x="48" y="52" text-anchor="middle" fill="#fff" font-size="14" font-weight="700" font-family="Space Grotesk,sans-serif">${Math.round(pct)}%</text>
+                </svg>
+                <div style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
+                  <div>Meta: <strong style="color:var(--text-primary);">${fmtNum(y.xbox.gamerscoreGoal)}G</strong></div>
+                  <div>Game Pass: <strong style="color:var(--text-primary);">${fmtNum(y.xbox.gamePassTried)} jogos</strong></div>
+                  <div style="color:#86efac;font-size:11px;">★ ${esc(y.xbox.rareAchievement)}</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer"><span class="highlight">Destaque: ${esc(y.xbox.topGame)}</span><span class="card-cta">PERFIL →</span></div>
+          </article>
+        `);
+      }
+
+      // 7. YOUTUBE MUSIC (DESTAQUE VINIL + WEB AUDIO SYNTH)
+      if (match("musica")) {
+        const playing = SynthPlayer.playing;
+        cards.push(`
+          <article class="cat-card span-4" data-cat="music" style="--cat-accent:var(--cat-music);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">🎵 YouTube Music</div>
+                <h3 class="card-title">Recap Sonoro</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.music.minutes)}</strong><span>minutos</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="vinyl-stage">
+                <div class="vinyl-disc-wrap">
+                  <div class="vinyl-disc ${playing ? "playing" : ""}" id="vinylDiscEl">
+                    <div class="vinyl-label-txt">YTM</div>
+                  </div>
+                  <div class="vinyl-arm ${playing ? "playing" : ""}" id="vinylArmEl"></div>
+                </div>
+                <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;">
+                  <span class="pill" style="align-self:flex-start;border-color:rgba(255,0,51,0.45);color:#fda4af;font-size:10px;">${esc(y.music.vibe)}</span>
+                  <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(y.music.topSong)}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);">${esc(y.music.topArtist)}</div>
+                  <div class="audio-ctrl-row">
+                    <button type="button" class="play-vinyl-btn" data-action="toggle-vinyl" title="${playing ? "Pausar trilha lo-fi" : "Tocar trilha synth/lo-fi offline"}">${playing ? "❚❚" : "▶"}</button>
+                    <div class="eq-bars" style="height:20px;">
+                      ${[1,2,3,4].map(() => `<span class="eq-bar ${playing ? "" : "paused"}" style="width:4px;"></span>`).join("")}
+                    </div>
+                    <span class="mono" style="font-size:9.5px;color:var(--text-muted);">${playing ? "Synth On" : "Synth Offline"}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer"><span class="highlight">${fmtNum(y.music.songsCount)} faixas no ano</span><span class="card-cta">RECAP →</span></div>
+          </article>
+        `);
+      }
+
+      // 8. GOOGLE PHOTOS
+      if (match("memorias")) {
+        const photos = y.photos.items || [];
+        const safeIdx = photos.length ? (activePolaroidIndex % photos.length) : 0;
+        const pOrder = photos.length ? [
+          photos[(safeIdx + 2) % photos.length],
+          photos[(safeIdx + 1) % photos.length],
+          photos[safeIdx]
+        ] : [];
+        cards.push(`
+          <article class="cat-card span-4" data-cat="photos" style="--cat-accent:var(--cat-photos);">
+            <div class="card-head">
+              <div>
+                <div class="card-tag">📸 Google Photos</div>
+                <h3 class="card-title">Memórias em Polaroid</h3>
+              </div>
+              <div class="card-big-stat"><strong>${fmtNum(y.photos.total)}</strong><span>fotos</span></div>
+            </div>
+            <div class="card-visual">
+              <div class="polaroid-layout">
+                <div class="polaroid-stack" data-action="cycle-polaroid" title="Clique para alternar polaroid">
+                  ${pOrder.map((p) => {
+                    const src = safeUrl(p.url) || svgDataUri(p.title, p.location, "#065f46", "#34a853", "📷");
+                    return `<div class="polaroid-card"><img src="${esc(src)}" alt="${esc(p.title)}" /><div class="polaroid-cap">${esc(p.title)}</div></div>`;
+                  }).join("")}
+                </div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+                  <div style="font-size:11px;color:var(--text-muted);" class="mono">PICO DE CLICKS</div>
+                  ${buildSparklineSvg(y.photos.monthly || [], "#34a853")}
+                  <div style="font-size:11.5px;color:var(--text-secondary);">📍 ${esc(y.photos.topLocation)}</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer"><span class="highlight">${esc(y.photos.favoriteAlbum)}</span><span class="card-cta">GALERIA →</span></div>
+          </article>
+        `);
+      }
+
+      grid.innerHTML = cards.join("");
+
+      // Atualiza estado ativo dos filtros
+      document.querySelectorAll(".filter-pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.filter === prefs.filter);
+      });
+    }
+
+    /* =====================================================================
+       MODAL DE DETALHES (COM 3 ABAS NO YOUTUBE MUSIC & MODO WEBTOON)
+       ===================================================================== */
+    function buildMonthlyBarsSvg(values, color) {
+      const months = ["J","F","M","A","M","J","J","A","S","O","N","D"];
+      const max = Math.max(...values, 1);
+      const w = 520, h = 148, bw = 28, gap = 14;
+      const bars = values.map((v, i) => {
+        const bh = Math.max(6, Math.round((v / max) * 102));
+        const x = 16 + i * (bw + gap);
+        const y = 118 - bh;
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="${color}" fill-opacity="${0.45 + (v / max) * 0.55}"/>` +
+          `<text x="${x + bw / 2}" y="138" text-anchor="middle" font-size="11" fill="#94a3b8" font-family="monospace">${months[i]}</text>` +
+          `<text x="${x + bw / 2}" y="${y - 5}" text-anchor="middle" font-size="9.5" fill="#e2e8f0" font-family="monospace">${v >= 1000 ? (v / 1000).toFixed(1) + "k" : v}</text>`;
+      }).join("");
+      return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;background:rgba(0,0,0,0.22);border:1px solid var(--border-subtle);border-radius:12px;">${bars}</svg>`;
+    }
+
+    function openDetailModal(cat) {
+      currentDetailCat = cat;
+      const y = getYearData();
+      const tagEl = document.getElementById("detailCatTag");
+      const titleEl = document.getElementById("detailTitle");
+      const bodyEl = document.getElementById("detailBody");
+
+      const metaMap = {
+        books: { tag: "📚 LIVROS", title: `Estante Literária ${appState.activeYear}`, color: "var(--cat-books)" },
+        movies: { tag: "🎬 FILMES & SÉRIES", title: `Arquivo Audiovisual ${appState.activeYear}`, color: "var(--cat-movies)" },
+        anime: { tag: "⚡ ANIMES", title: `Temporadas & Openings ${appState.activeYear}`, color: "var(--cat-anime)" },
+        manga: { tag: "📖 MANGÁS & WEBTOONS", title: `Painéis & Scroll Vertical ${appState.activeYear}`, color: "var(--cat-manga)" },
+        steam: { tag: "🖥 STEAM (PC)", title: `Biblioteca & Horas ${appState.activeYear}`, color: "var(--cat-steam)" },
+        xbox: { tag: "🎮 XBOX", title: `Gamerscore & Game Pass ${appState.activeYear}`, color: "var(--cat-xbox)" },
+        music: { tag: "🎵 YOUTUBE MUSIC", title: `Recap Musical ${appState.activeYear}`, color: "var(--cat-music)" },
+        photos: { tag: "📸 GOOGLE PHOTOS", title: `Galeria Polaroid ${appState.activeYear}`, color: "var(--cat-photos)" }
+      };
+      const meta = metaMap[cat] || metaMap.books;
+      tagEl.textContent = meta.tag;
+      tagEl.style.color = meta.color;
+      titleEl.textContent = meta.title;
+
+      if (cat === "books") {
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.books.count)}</div><div class="kpi-lbl">Livros lidos</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.books.pages)}</div><div class="kpi-lbl">Páginas totais</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.books.goal)}</div><div class="kpi-lbl">Meta anual</div></div>
+          </div>
+          <div style="padding:14px;border-left:4px solid var(--cat-books);background:var(--bg-glass);border-radius:0 12px 12px 0;font-style:italic;color:var(--text-secondary);">“${esc(y.books.quote)}”</div>
+          <div class="rank-list">
+            ${(y.books.items || []).map((b, i) => `
+              <div class="rank-item">
+                <div class="rank-num" style="background:${esc(b.color || "#c27d28")};color:#fff;">${i + 1}</div>
+                <div class="rank-main"><strong>${esc(b.title)}</strong><span>${esc(b.author)}</span></div>
+                <div class="rank-right">${fmtNum(b.pages)} p. • ★ ${esc(b.rating)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (cat === "movies") {
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.movies.moviesCount)}</div><div class="kpi-lbl">Filmes</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.movies.seriesCount)}</div><div class="kpi-lbl">Séries</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.movies.hoursWatched)}h</div><div class="kpi-lbl">Assistidas</div></div>
+          </div>
+          <div class="ticket-box">
+            <strong>⚠ Nota com Spoiler (${esc(y.movies.topTitle)})</strong>
+            <div class="spoiler-blur" id="modalSpoilerBox">${esc(y.movies.spoilerNote)}</div>
+            <button type="button" class="btn btn-sm" id="modalSpoilerBtn" style="align-self:flex-start;">Revelar / Ocultar Spoiler</button>
+          </div>
+          <div class="rank-list">
+            ${(y.movies.items || []).map((m, i) => `
+              <div class="rank-item">
+                <div class="rank-num">${i + 1}</div>
+                <div class="rank-main"><strong>${esc(m.title)}</strong><span>${esc(m.note)}</span></div>
+                <div class="rank-right">${esc(m.type)} • ★ ${esc(m.rating)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        document.getElementById("modalSpoilerBtn")?.addEventListener("click", () => {
+          document.getElementById("modalSpoilerBox")?.classList.toggle("revealed");
+        });
+      } else if (cat === "anime") {
+        const sVals = ["Inverno", "Primavera", "Verão", "Outono"].map((k) => num((y.anime.seasons || {})[k]));
+        const maxS = Math.max(...sVals, 1);
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.anime.count)}</div><div class="kpi-lbl">Animes</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.anime.episodes)}</div><div class="kpi-lbl">Episódios</div></div>
+            <div class="kpi"><div class="kpi-val" style="font-size:15px;">${esc(y.anime.topOp)}</div><div class="kpi-lbl">OP do Ano</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px;border-radius:12px;background:var(--bg-glass);border:1px solid var(--border-subtle);">
+            ${["Inverno","Primavera","Verão","Outono"].map((lbl, idx) => `
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                <div style="width:100%;height:70px;display:flex;align-items:flex-end;justify-content:center;">
+                  <div style="width:42px;height:${Math.max(12, Math.round((sVals[idx] / maxS) * 68))}px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#c084fc,#7e22ce);"></div>
+                </div>
+                <strong class="mono">${sVals[idx]}</strong>
+                <span style="font-size:11px;color:var(--text-muted);">${lbl}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div class="rank-list">
+            ${(y.anime.items || []).map((a, i) => `
+              <div class="rank-item">
+                <div class="rank-num">${i + 1}</div>
+                <div class="rank-main"><strong>${esc(a.title)}</strong><span>Estúdio: ${esc(a.studio)}</span></div>
+                <div class="rank-right">${fmtNum(a.episodes)} eps • ★ ${esc(a.rating)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (cat === "manga") {
+        let verticalMode = Boolean(y.manga.webtoonMode);
+        const renderMangaBody = () => {
+          bodyEl.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div><strong>${fmtNum(y.manga.count)}</strong> obras • <strong>${fmtNum(y.manga.chapters)}</strong> capítulos lidos</div>
+              <button type="button" class="btn btn-sm btn-primary" id="toggleWebtoonBtn">${verticalMode ? "▦ Mudar p/ Lista" : "↕ Ativar Modo Webtoon Vertical"}</button>
+            </div>
+            ${verticalMode ? `
+              <div class="webtoon-scroll-container">
+                ${(y.manga.items || []).map((m, i) => `
+                  <div class="webtoon-frame">
+                    <div class="mono" style="font-size:10px;color:var(--cat-manga);margin-bottom:6px;">CAPÍTULO DESTAQUE #${i + 1} • ${esc(m.format)}</div>
+                    <h3 style="margin:0 0 6px;font-family:var(--font-display);font-size:22px;">${esc(m.title)}</h3>
+                    <p style="margin:0 0 8px;color:var(--text-secondary);font-size:13px;">${esc(m.panelNote || "Leitura contínua vertical.")}</p>
+                    <span class="pill">${fmtNum(m.chapters)} capítulos • ${esc(m.status)}</span>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `
+              <div class="rank-list">
+                ${(y.manga.items || []).map((m, i) => `
+                  <div class="rank-item">
+                    <div class="rank-num">${i + 1}</div>
+                    <div class="rank-main"><strong>${esc(m.title)}</strong><span>${esc(m.panelNote || "")}</span></div>
+                    <div class="rank-right">${esc(m.format)} • ${fmtNum(m.chapters)} cap</div>
+                  </div>
+                `).join("")}
+              </div>
+            `}
+          `;
+          document.getElementById("toggleWebtoonBtn")?.addEventListener("click", () => {
+            verticalMode = !verticalMode;
+            y.manga.webtoonMode = verticalMode;
+            persistLocalState();
+            renderMangaBody();
+          });
+        };
+        renderMangaBody();
+      } else if (cat === "steam") {
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.hours)}h</div><div class="kpi-lbl">Jogadas</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.gamesPlayed)}</div><div class="kpi-lbl">Jogos</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.completed)}</div><div class="kpi-lbl">Finalizados</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.achievements)}</div><div class="kpi-lbl">Conquistas</div></div>
+          </div>
+          <div class="rank-list">
+            ${(y.steam.items || []).map((g, i) => `
+              <div class="rank-item">
+                <div class="rank-num">${i + 1}</div>
+                <div class="rank-main"><strong>${esc(g.title)}</strong><span>Status: ${esc(g.status)}</span></div>
+                <div class="rank-right">${fmtNum(g.hours)}h • 🏆 ${fmtNum(g.achievements)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (cat === "xbox") {
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+            <div class="kpi"><div class="kpi-val">+${fmtNum(y.xbox.gamerscoreYear)}G</div><div class="kpi-lbl">Meta: ${fmtNum(y.xbox.gamerscoreGoal)}G</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.xbox.achievements)}</div><div class="kpi-lbl">Conquistas</div></div>
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.xbox.gamePassTried)}</div><div class="kpi-lbl">Game Pass</div></div>
+          </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);font-size:13px;">
+            💎 <strong>Conquista mais rara:</strong> ${esc(y.xbox.rareAchievement)}
+          </div>
+          <div class="rank-list">
+            ${(y.xbox.items || []).map((g, i) => `
+              <div class="rank-item">
+                <div class="rank-num">${i + 1}</div>
+                <div class="rank-main"><strong>${esc(g.title)}</strong><span>${esc(g.status)} • ${fmtNum(g.hours)}h</span></div>
+                <div class="rank-right">+${fmtNum(g.gs)}G</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (cat === "music") {
+        let activeTab = "overview";
+        let palette = num(y.music.recapPalette, prefs.recapPalette || 0) % 4;
+        const parseYtPlaylistId = (url) => {
+          try {
+            const u = new URL(url);
+            if (!/(^|\.)youtube\.com$/i.test(u.hostname)) return "";
+            const list = u.searchParams.get("list") || "";
+            return /^[a-zA-Z0-9_-]{8,64}$/.test(list) ? list : "";
+          } catch (e) { return ""; }
+        };
+
+        const renderMusicTabs = () => {
+          const plId = parseYtPlaylistId(y.music.playlistUrl || "");
+          const safePl = safeUrl(y.music.playlistUrl || "https://music.youtube.com/");
+          let tabHtml = "";
+          if (activeTab === "overview") {
+            tabHtml = `
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+                <div class="kpi"><div class="kpi-val">${fmtNum(y.music.minutes)}</div><div class="kpi-lbl">Minutos ouvidos</div></div>
+                <div class="kpi"><div class="kpi-val">${fmtNum(y.music.songsCount)}</div><div class="kpi-lbl">Faixas distintas</div></div>
+                <div class="kpi"><div class="kpi-val" style="font-size:15px;">${esc(y.music.topArtist)}</div><div class="kpi-lbl">Artista #1</div></div>
+              </div>
+              <div>
+                <div class="mono" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">MINUTOS POR MÊS (JAN–DEZ)</div>
+                ${buildMonthlyBarsSvg(y.music.monthlyMinutes || [], "#ff0033")}
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+                <div>
+                  <h4 style="margin:0 0 8px;font-family:var(--font-display);">Top 5 Músicas</h4>
+                  <div class="rank-list">
+                    ${(y.music.topSongs || []).slice(0, 5).map((s, i) => `
+                      <div class="rank-item"><div class="rank-num">${i + 1}</div>
+                        <div class="rank-main"><strong>${esc(s.title)}</strong><span>${esc(s.artist)}</span></div>
+                        <div class="rank-right">${fmtNum(s.plays)} plays</div>
+                      </div>`).join("")}
+                  </div>
+                </div>
+                <div>
+                  <h4 style="margin:0 0 8px;font-family:var(--font-display);">Top 5 Artistas</h4>
+                  <div class="rank-list">
+                    ${(y.music.topArtists || []).slice(0, 5).map((a, i) => `
+                      <div class="rank-item"><div class="rank-num">${i + 1}</div>
+                        <div class="rank-main"><strong>${esc(a.name)}</strong><span>${esc(a.genre)}</span></div>
+                        <div class="rank-right">${fmtNum(a.minutes)} min</div>
+                      </div>`).join("")}
+                  </div>
+                </div>
+              </div>
+            `;
+          } else if (activeTab === "recap") {
+            tabHtml = `
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div class="palette-swatches">
+                  <span style="font-size:12px;color:var(--text-secondary);">Paleta do cartão:</span>
+                  ${["#ff0033","#9333ea","#10b981","#f59e0b"].map((c, idx) =>
+                    `<button type="button" class="swatch ${palette === idx ? "active" : ""}" data-pal="${idx}" style="background:${c};" title="Paleta ${idx + 1}"></button>`
+                  ).join("")}
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" id="copyYtmSummaryBtn">📋 Copiar resumo WhatsApp</button>
+              </div>
+              <div class="recap-card recap-p${palette}">
+                <div class="mono" style="font-size:11px;opacity:0.85;">YOUTUBE MUSIC RECAP • ${esc(appState.activeYear)}</div>
+                <h2 style="margin:0;font-family:var(--font-display);font-size:32px;line-height:1.05;">${fmtNum(y.music.minutes)} minutos na trilha sonora do ano.</h2>
+                <div style="font-size:14px;opacity:0.9;">Vibe dominante: <strong>${esc(y.music.vibe)}</strong></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto;">
+                  <div style="background:rgba(0,0,0,0.28);padding:12px;border-radius:12px;">
+                    <div class="mono" style="font-size:10px;opacity:0.75;">ARTISTA #1</div>
+                    <strong style="font-size:17px;">${esc(y.music.topArtist)}</strong>
+                  </div>
+                  <div style="background:rgba(0,0,0,0.28);padding:12px;border-radius:12px;">
+                    <div class="mono" style="font-size:10px;opacity:0.75;">MÚSICA #1</div>
+                    <strong style="font-size:17px;">${esc(y.music.topSong)}</strong>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else {
+            tabHtml = `
+              <div style="padding:14px;border-radius:14px;background:var(--bg-glass);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:10px;">
+                <div><strong>Link da sua Playlist Real (YouTube Music)</strong></div>
+                <div class="code-copy-box">
+                  <span>${esc(safePl || "https://music.youtube.com/")}</span>
+                  <a href="${esc(safePl || "https://music.youtube.com/")}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" style="text-decoration:none;">Abrir ↗</a>
+                </div>
+                ${plId ? `
+                  <iframe style="width:100%;height:315px;border:0;border-radius:12px;background:#000;"
+                    src="https://www.youtube.com/embed/videoseries?list=${esc(plId)}"
+                    title="YouTube Music Playlist"
+                    allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                ` : `
+                  <div class="help-txt">Dica: cole uma URL completa contendo <code>?list=PL...</code> na aba <strong>YouTube Music</strong> do editor CMS para incorporar o player aqui automaticamente.</div>
+                `}
+              </div>
+            `;
+          }
+
+          bodyEl.innerHTML = `
+            <div class="tabs-bar">
+              <button class="tab-btn ${activeTab === "overview" ? "active" : ""}" data-ytmtab="overview">Visão Geral & Rankings</button>
+              <button class="tab-btn ${activeTab === "recap" ? "active" : ""}" data-ytmtab="recap">Cartão Recap</button>
+              <button class="tab-btn ${activeTab === "playlist" ? "active" : ""}" data-ytmtab="playlist">Playlist Real</button>
+            </div>
+            ${tabHtml}
+          `;
+          bodyEl.querySelectorAll("[data-ytmtab]").forEach((b) => {
+            b.addEventListener("click", () => { activeTab = b.dataset.ytmtab; renderMusicTabs(); });
+          });
+          bodyEl.querySelectorAll("[data-pal]").forEach((sw) => {
+            sw.addEventListener("click", () => {
+              palette = num(sw.dataset.pal, 0);
+              y.music.recapPalette = palette;
+              prefs.recapPalette = palette;
+              savePrefs();
+              persistLocalState();
+              renderMusicTabs();
+            });
+          });
+          document.getElementById("copyYtmSummaryBtn")?.addEventListener("click", () => {
+            const txt = `🎵 Meu YouTube Music Recap ${appState.activeYear} (NEXUS)\n• ${fmtNum(y.music.minutes)} minutos ouvidos (${fmtNum(y.music.songsCount)} músicas)\n• Artista #1: ${y.music.topArtist}\n• Música #1: ${y.music.topSong}\n• Vibe: ${y.music.vibe}`;
+            copyText(txt, "Resumo musical copiado!");
+          });
+        };
+        renderMusicTabs();
+      } else if (cat === "photos") {
+        const photos = y.photos.items || [];
+        bodyEl.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+            <div class="kpi"><div class="kpi-val">${fmtNum(y.photos.total)}</div><div class="kpi-lbl">Fotos no ano</div></div>
+            <div class="kpi"><div class="kpi-val" style="font-size:16px;">${esc(y.photos.topLocation)}</div><div class="kpi-lbl">Lugar favorito</div></div>
+            <div class="kpi"><div class="kpi-val" style="font-size:16px;">${esc(y.photos.favoriteAlbum)}</div><div class="kpi-lbl">Álbum destaque</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;">
+            ${photos.map((p, idx) => {
+              const src = safeUrl(p.url) || svgDataUri(p.title, p.location, "#065f46", "#34a853", "📷");
+              return `<div style="background:#f8fafc;color:#0f172a;padding:8px 8px 14px;border-radius:10px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.4);" data-lightbox-idx="${idx}">
+                <img src="${esc(src)}" alt="${esc(p.title)}" style="width:100%;height:140px;object-fit:cover;border-radius:6px;" />
+                <div style="font-weight:700;font-size:13px;margin-top:8px;">${esc(p.title)}</div>
+                <div style="font-size:11px;color:#475569;">${esc(p.date)} • ${esc(p.location)}</div>
+              </div>`;
+            }).join("")}
+          </div>
+          <div class="help-txt">Clique em qualquer Polaroid para abrir no visualizador Lightbox em tela cheia.</div>
+        `;
+        bodyEl.querySelectorAll("[data-lightbox-idx]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const p = photos[num(card.dataset.lightboxIdx, 0)];
+            if (p) openLightbox(p);
+          });
+        });
+      }
+
+      openModal("detailModal");
+    }
+
+    function openLightbox(photo) {
+      const src = safeUrl(photo.url) || svgDataUri(photo.title, photo.location, "#065f46", "#34a853", "📷");
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxCaption").textContent = photo.title || "";
+      document.getElementById("lightboxMeta").textContent = `${photo.date || ""} • ${photo.location || ""}`;
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    /* =====================================================================
+       EDITOR CMS LOCAL (TODAS AS 8 CATEGORIAS + BACKUP JSON)
+       ===================================================================== */
+    const CMS_TABS = [
+      { id: "profile", label: "Perfil" },
+      { id: "books", label: "Livros" },
+      { id: "movies", label: "Filmes" },
+      { id: "anime", label: "Animes" },
+      { id: "manga", label: "Mangás" },
+      { id: "steam", label: "Steam" },
+      { id: "xbox", label: "Xbox" },
+      { id: "music", label: "YouTube Music" },
+      { id: "photos", label: "Fotos" }
+    ];
+
+    function openCmsModal(tabId) {
+      activeCmsTab = tabId || activeCmsTab || "profile";
+      cmsDraftYear = JSON.parse(JSON.stringify(getYearData()));
+      document.getElementById("cmsYearLabel").textContent = appState.activeYear;
+      renderCms();
+      openModal("cmsModal");
+    }
+
+    function fieldHtml(id, label, val, type = "text", full = false, help = "") {
+      return `<div class="form-group${full ? " full" : ""}">
+        <label for="${id}">${label}</label>
+        <input id="${id}" data-cms-field="${id}" type="${type}" class="input" value="${esc(val)}" />
+        ${help ? `<span class="help-txt">${help}</span>` : ""}
+      </div>`;
+    }
+
+    function textareaHtml(id, label, val, help = "", rows = 5) {
+      return `<div class="form-group full">
+        <label for="${id}">${label}</label>
+        <textarea id="${id}" data-cms-field="${id}" class="textarea mono" style="min-height:${rows * 22}px;">${esc(val)}</textarea>
+        ${help ? `<span class="help-txt">${help}</span>` : ""}
+      </div>`;
+    }
+
+    function commitActiveCmsTabToDraft() {
+      if (!cmsDraftYear) return;
+      const g = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value : undefined;
+      };
+      const tryJson = (id, fallback) => {
+        const v = g(id);
+        if (v === undefined) return fallback;
+        try { return JSON.parse(v); } catch (e) { throw new Error(`JSON inválido no campo "${id}".`); }
+      };
+
+      const d = cmsDraftYear;
+      if (activeCmsTab === "profile") {
+        d.profile.name = g("f_p_name") ?? d.profile.name;
+        d.profile.handle = g("f_p_handle") ?? d.profile.handle;
+        d.profile.tagline = g("f_p_tagline") ?? d.profile.tagline;
+        d.profile.bio = g("f_p_bio") ?? d.profile.bio;
+      } else if (activeCmsTab === "books") {
+        d.books.count = num(g("f_b_count"), d.books.count);
+        d.books.pages = num(g("f_b_pages"), d.books.pages);
+        d.books.goal = num(g("f_b_goal"), d.books.goal);
+        d.books.topTitle = g("f_b_top") ?? d.books.topTitle;
+        d.books.quote = g("f_b_quote") ?? d.books.quote;
+        d.books.items = tryJson("f_b_items", d.books.items);
+      } else if (activeCmsTab === "movies") {
+        d.movies.moviesCount = num(g("f_m_movies"), d.movies.moviesCount);
+        d.movies.seriesCount = num(g("f_m_series"), d.movies.seriesCount);
+        d.movies.hoursWatched = num(g("f_m_hours"), d.movies.hoursWatched);
+        d.movies.topTitle = g("f_m_top") ?? d.movies.topTitle;
+        d.movies.spoilerNote = g("f_m_spoiler") ?? d.movies.spoilerNote;
+        d.movies.items = tryJson("f_m_items", d.movies.items);
+      } else if (activeCmsTab === "anime") {
+        d.anime.count = num(g("f_a_count"), d.anime.count);
+        d.anime.episodes = num(g("f_a_eps"), d.anime.episodes);
+        d.anime.topTitle = g("f_a_top") ?? d.anime.topTitle;
+        d.anime.topOp = g("f_a_op") ?? d.anime.topOp;
+        d.anime.seasons = {
+          Inverno: num(g("f_a_inv"), 0), Primavera: num(g("f_a_pri"), 0),
+          Verão: num(g("f_a_ver"), 0), Outono: num(g("f_a_out"), 0)
+        };
+        d.anime.items = tryJson("f_a_items", d.anime.items);
+      } else if (activeCmsTab === "manga") {
+        d.manga.count = num(g("f_mg_count"), d.manga.count);
+        d.manga.chapters = num(g("f_mg_ch"), d.manga.chapters);
+        d.manga.topTitle = g("f_mg_top") ?? d.manga.topTitle;
+        d.manga.items = tryJson("f_mg_items", d.manga.items);
+      } else if (activeCmsTab === "steam") {
+        d.steam.hours = num(g("f_st_hours"), d.steam.hours);
+        d.steam.gamesPlayed = num(g("f_st_games"), d.steam.gamesPlayed);
+        d.steam.completed = num(g("f_st_comp"), d.steam.completed);
+        d.steam.achievements = num(g("f_st_ach"), d.steam.achievements);
+        d.steam.topGame = g("f_st_top") ?? d.steam.topGame;
+        d.steam.inputSetup = g("f_st_input") ?? d.steam.inputSetup;
+        d.steam.items = tryJson("f_st_items", d.steam.items);
+      } else if (activeCmsTab === "xbox") {
+        d.xbox.gamerscoreYear = num(g("f_xb_gs"), d.xbox.gamerscoreYear);
+        d.xbox.gamerscoreGoal = num(g("f_xb_goal"), d.xbox.gamerscoreGoal);
+        d.xbox.achievements = num(g("f_xb_ach"), d.xbox.achievements);
+        d.xbox.gamePassTried = num(g("f_xb_gp"), d.xbox.gamePassTried);
+        d.xbox.topGame = g("f_xb_top") ?? d.xbox.topGame;
+        d.xbox.rareAchievement = g("f_xb_rare") ?? d.xbox.rareAchievement;
+        d.xbox.items = tryJson("f_xb_items", d.xbox.items);
+      } else if (activeCmsTab === "music") {
+        d.music.minutes = num(g("f_mu_min"), d.music.minutes);
+        d.music.songsCount = num(g("f_mu_songs"), d.music.songsCount);
+        d.music.vibe = g("f_mu_vibe") ?? d.music.vibe;
+        d.music.topArtist = g("f_mu_artist") ?? d.music.topArtist;
+        d.music.topSong = g("f_mu_song") ?? d.music.topSong;
+        d.music.playlistUrl = g("f_mu_pl") ?? d.music.playlistUrl;
+        d.music.monthlyMinutes = tryJson("f_mu_monthly", d.music.monthlyMinutes);
+        d.music.topSongs = tryJson("f_mu_topSongs", d.music.topSongs);
+        d.music.topArtists = tryJson("f_mu_topArtists", d.music.topArtists);
+      } else if (activeCmsTab === "photos") {
+        d.photos.total = num(g("f_ph_total"), d.photos.total);
+        d.photos.topLocation = g("f_ph_loc") ?? d.photos.topLocation;
+        d.photos.favoriteAlbum = g("f_ph_alb") ?? d.photos.favoriteAlbum;
+        d.photos.monthly = tryJson("f_ph_monthly", d.photos.monthly);
+        d.photos.items = tryJson("f_ph_items", d.photos.items);
+      }
+    }
+
+    function renderCms() {
+      const tabsEl = document.getElementById("cmsTabs");
+      tabsEl.innerHTML = CMS_TABS.map((t) =>
+        `<button type="button" class="tab-btn ${t.id === activeCmsTab ? "active" : ""}" data-cmstab="${t.id}">${t.label}</button>`
+      ).join("");
+      tabsEl.querySelectorAll("[data-cmstab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          try {
+            commitActiveCmsTabToDraft();
+            activeCmsTab = btn.dataset.cmstab;
+            renderCms();
+          } catch (e) {
+            showToast(e.message, 4000);
+          }
+        });
+      });
+
+      const d = cmsDraftYear;
+      const host = document.getElementById("cmsContent");
+      let html = `<div class="form-grid">`;
+      if (activeCmsTab === "profile") {
+        html += fieldHtml("f_p_name", "Nome exibido", d.profile.name) +
+          fieldHtml("f_p_handle", "Usuário (@)", d.profile.handle) +
+          fieldHtml("f_p_tagline", "Selo da temporada", d.profile.tagline, "text", true) +
+          textareaHtml("f_p_bio", "Bio curta", d.profile.bio, "", 2);
+      } else if (activeCmsTab === "books") {
+        html += fieldHtml("f_b_count", "Livros lidos", d.books.count, "number") +
+          fieldHtml("f_b_pages", "Páginas totais", d.books.pages, "number") +
+          fieldHtml("f_b_goal", "Meta anual", d.books.goal, "number") +
+          fieldHtml("f_b_top", "Livro destaque", d.books.topTitle) +
+          textareaHtml("f_b_quote", "Citação favorita", d.books.quote, "", 2) +
+          textareaHtml("f_b_items", "Lista de livros (JSON)", JSON.stringify(d.books.items, null, 2), "Campos: title, author, pages, rating, color", 6);
+      } else if (activeCmsTab === "movies") {
+        html += fieldHtml("f_m_movies", "Qtd. Filmes", d.movies.moviesCount, "number") +
+          fieldHtml("f_m_series", "Qtd. Séries", d.movies.seriesCount, "number") +
+          fieldHtml("f_m_hours", "Horas assistidas", d.movies.hoursWatched, "number") +
+          fieldHtml("f_m_top", "Destaque IMAX", d.movies.topTitle) +
+          textareaHtml("f_m_spoiler", "Nota com spoiler (oculta por blur)", d.movies.spoilerNote, "", 2) +
+          textareaHtml("f_m_items", "Lista (JSON)", JSON.stringify(d.movies.items, null, 2), "Campos: title, type, rating, note", 6);
+      } else if (activeCmsTab === "anime") {
+        html += fieldHtml("f_a_count", "Animes vistos", d.anime.count, "number") +
+          fieldHtml("f_a_eps", "Episódios totais", d.anime.episodes, "number") +
+          fieldHtml("f_a_top", "Anime destaque", d.anime.topTitle) +
+          fieldHtml("f_a_op", "Opening favorita", d.anime.topOp) +
+          fieldHtml("f_a_inv", "Inverno", d.anime.seasons.Inverno, "number") +
+          fieldHtml("f_a_pri", "Primavera", d.anime.seasons.Primavera, "number") +
+          fieldHtml("f_a_ver", "Verão", d.anime.seasons.Verão, "number") +
+          fieldHtml("f_a_out", "Outono", d.anime.seasons.Outono, "number") +
+          textareaHtml("f_a_items", "Lista de animes (JSON)", JSON.stringify(d.anime.items, null, 2), "Campos: title, episodes, studio, rating", 5);
+      } else if (activeCmsTab === "manga") {
+        html += fieldHtml("f_mg_count", "Obras lidas", d.manga.count, "number") +
+          fieldHtml("f_mg_ch", "Capítulos totais", d.manga.chapters, "number") +
+          fieldHtml("f_mg_top", "Obra destaque", d.manga.topTitle, "text", true) +
+          textareaHtml("f_mg_items", "Lista (JSON)", JSON.stringify(d.manga.items, null, 2), "Campos: title, format, chapters, status, panelNote", 6);
+      } else if (activeCmsTab === "steam") {
+        html += fieldHtml("f_st_hours", "Horas jogadas", d.steam.hours, "number") +
+          fieldHtml("f_st_games", "Jogos jogados", d.steam.gamesPlayed, "number") +
+          fieldHtml("f_st_comp", "Finalizados", d.steam.completed, "number") +
+          fieldHtml("f_st_ach", "Conquistas", d.steam.achievements, "number") +
+          fieldHtml("f_st_top", "Jogo mais jogado", d.steam.topGame) +
+          fieldHtml("f_st_input", "Setup de controle", d.steam.inputSetup) +
+          textareaHtml("f_st_items", "Lista de jogos Steam (JSON)", JSON.stringify(d.steam.items, null, 2), "Campos: title, hours, achievements, status", 5);
+      } else if (activeCmsTab === "xbox") {
+        html += fieldHtml("f_xb_gs", "Gamerscore ganho no ano", d.xbox.gamerscoreYear, "number") +
+          fieldHtml("f_xb_goal", "Meta de Gamerscore", d.xbox.gamerscoreGoal, "number") +
+          fieldHtml("f_xb_ach", "Conquistas", d.xbox.achievements, "number") +
+          fieldHtml("f_xb_gp", "Jogos Game Pass", d.xbox.gamePassTried, "number") +
+          fieldHtml("f_xb_top", "Jogo destaque", d.xbox.topGame) +
+          fieldHtml("f_xb_rare", "Conquista mais rara", d.xbox.rareAchievement) +
+          textareaHtml("f_xb_items", "Lista de jogos Xbox (JSON)", JSON.stringify(d.xbox.items, null, 2), "Campos: title, gs, hours, status", 5);
+      } else if (activeCmsTab === "music") {
+        html += fieldHtml("f_mu_min", "Minutos ouvidos", d.music.minutes, "number") +
+          fieldHtml("f_mu_songs", "Faixas distintas", d.music.songsCount, "number") +
+          fieldHtml("f_mu_artist", "Artista #1", d.music.topArtist) +
+          fieldHtml("f_mu_song", "Música #1", d.music.topSong) +
+          fieldHtml("f_mu_vibe", "Vibe musical", d.music.vibe) +
+          fieldHtml("f_mu_pl", "URL Playlist YouTube Music", d.music.playlistUrl, "url", false, "Use ?list=PL... para embed automático.") +
+          textareaHtml("f_mu_monthly", "Minutos Jan–Dez (12 números JSON)", JSON.stringify(d.music.monthlyMinutes), "", 2) +
+          textareaHtml("f_mu_topSongs", "Top 5 Músicas (JSON)", JSON.stringify(d.music.topSongs, null, 2), "Campos: title, artist, plays", 4) +
+          textareaHtml("f_mu_topArtists", "Top 5 Artistas (JSON)", JSON.stringify(d.music.topArtists, null, 2), "Campos: name, minutes, genre", 4);
+      } else if (activeCmsTab === "photos") {
+        html += fieldHtml("f_ph_total", "Total de fotos no ano", d.photos.total, "number") +
+          fieldHtml("f_ph_loc", "Local favorito", d.photos.topLocation) +
+          fieldHtml("f_ph_alb", "Álbum destaque", d.photos.favoriteAlbum, "text", true) +
+          `<div class="form-group full">
+            <label>Adicionar foto local ao álbum (redimensionada p/ manter backup leve)</label>
+            <input type="file" id="photoUploadInput" accept="image/*" class="input" />
+          </div>` +
+          textareaHtml("f_ph_monthly", "Fotos por mês Jan–Dez (12 números JSON)", JSON.stringify(d.photos.monthly), "", 2) +
+          textareaHtml("f_ph_items", "Polaroids (JSON)", JSON.stringify(d.photos.items, null, 2), "Campos: title, date, location, url", 5);
+      }
+      html += `</div>`;
+      host.innerHTML = html;
+
+      document.getElementById("photoUploadInput")?.addEventListener("change", (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const maxW = 540;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+            cmsDraftYear.photos.items.unshift({
+              title: file.name.replace(/\.[^.]+$/, "").slice(0, 32),
+              date: new Date().toISOString().slice(0, 10),
+              location: cmsDraftYear.photos.topLocation || "Memória",
+              url: dataUrl
+            });
+            document.getElementById("f_ph_items").value = JSON.stringify(cmsDraftYear.photos.items, null, 2);
+            showToast("Foto adicionada! Clique em Salvar Alterações.");
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =====================================================================
+       STORIES WRAPPED (11 SLIDES + CONFETTI CANVAS)
+       ===================================================================== */
+    let storyIdx = 0;
+    let storyPaused = false;
+    let storyProgress = 0;
+    let storyTimer = null;
+    let currentSlides = [];
+
+    function buildSlides() {
+      const y = getYearData();
+      const rpg = computeRpg(y);
+      return [
+        { bg: "linear-gradient(155deg,#1e1b4b,#07090f)", kicker: `NEXUS ${appState.activeYear}`, emoji: "🌌", title: `Sua Retrospectiva, ${y.profile.name}`, body: "8 universos em um único arquivo estelar. Pronto para a viagem?" },
+        { bg: "linear-gradient(155deg,#3b0764,#0f172a)", kicker: "ARQUÉTIPO RPG", emoji: "🛡️", title: `Nível ${rpg.level} — ${rpg.archetype}`, body: `${fmtNum(rpg.xp)} XP acumulados em 2026 nos 8 eixos do seu radar.` },
+        { bg: "linear-gradient(155deg,#451a03,#0b0f19)", kicker: "LIVROS", emoji: "📚", title: `${fmtNum(y.books.count)} livros & ${fmtNum(y.books.pages)} páginas`, body: `Destaque da estante: ${y.books.topTitle}.` },
+        { bg: "linear-gradient(155deg,#450a0a,#0b0f19)", kicker: "FILMES & SÉRIES", emoji: "🎬", title: `${fmtNum(y.movies.moviesCount)} filmes e ${fmtNum(y.movies.seriesCount)} séries`, body: `${fmtNum(y.movies.hoursWatched)}h na tela. Sessão #1: ${y.movies.topTitle}.` },
+        { bg: "linear-gradient(155deg,#2e1065,#0b0f19)", kicker: "ANIMES", emoji: "⚡", title: `${fmtNum(y.anime.episodes)} episódios assistidos`, body: `Top do ano: ${y.anime.topTitle} • OP: ${y.anime.topOp}.` },
+        { bg: "linear-gradient(155deg,#083344,#0b0f19)", kicker: "MANGÁS & WEBTOONS", emoji: "📖", title: `${fmtNum(y.manga.chapters)} capítulos devorados`, body: `Em destaque: ${y.manga.topTitle} (com modo vertical!).` },
+        { bg: "linear-gradient(155deg,#0c4a6e,#0b0f19)", kicker: "STEAM (PC)", emoji: "🖥️", title: `${fmtNum(y.steam.hours)} horas no PC`, body: `Vício oficial: ${y.steam.topGame} • ${fmtNum(y.steam.achievements)} conquistas.` },
+        { bg: "linear-gradient(155deg,#052e16,#0b0f19)", kicker: "XBOX", emoji: "🎮", title: `+${fmtNum(y.xbox.gamerscoreYear)}G de Gamerscore`, body: `${y.xbox.rareAchievement}` },
+        { bg: "linear-gradient(155deg,#7f1d1d,#2b0610)", kicker: "YOUTUBE MUSIC RECAP", emoji: "🎵", title: `${fmtNum(y.music.minutes)} minutos na sua trilha`, body: `Vibe: ${y.music.vibe}\n#1 Artista: ${y.music.topArtist} • #1 Música: ${y.music.topSong}` },
+        { bg: "linear-gradient(155deg,#064e3b,#0b0f19)", kicker: "GOOGLE PHOTOS", emoji: "📸", title: `${fmtNum(y.photos.total)} memórias registradas`, body: `Principal cenário: ${y.photos.topLocation} • Álbum: ${y.photos.favoriteAlbum}.` },
+        { bg: "linear-gradient(155deg,#312e81,#0f172a)", kicker: "FINAL ÉPICO", emoji: "🏆", title: `Fim da Temporada ${appState.activeYear}!`, body: "Continue salvando memórias na nuvem Google e prepare o próximo capítulo.", finale: true }
+      ];
+    }
+
+    function renderStorySlide() {
+      const s = currentSlides[storyIdx];
+      const phone = document.getElementById("storyPhone");
+      phone.style.background = s.bg;
+      document.getElementById("storyBadge").textContent = s.kicker;
+      document.getElementById("storyCounter").textContent = `${storyIdx + 1} / ${currentSlides.length}`;
+      document.getElementById("storyContent").innerHTML = `
+        <div style="font-size:66px;line-height:1;">${s.emoji}</div>
+        <h2 style="margin:0;font-family:var(--font-display);font-size:30px;line-height:1.12;">${esc(s.title)}</h2>
+        <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.88);white-space:pre-line;max-width:340px;">${esc(s.body)}</p>
+      `;
+      document.getElementById("storyBars").innerHTML = currentSlides.map((_, i) => {
+        const w = i < storyIdx ? 100 : (i === storyIdx ? storyProgress : 0);
+        return `<div class="story-bar"><div class="story-bar-fill" style="width:${w}%;"></div></div>`;
+      }).join("");
+      if (s.finale) launchConfetti();
+    }
+
+    function startStories() {
+      currentSlides = buildSlides();
+      storyIdx = 0;
+      storyProgress = 0;
+      storyPaused = false;
+      document.getElementById("storyPauseBtn").textContent = "⏸";
+      document.getElementById("storiesOverlay").classList.add("open");
+      renderStorySlide();
+      clearInterval(storyTimer);
+      storyTimer = setInterval(() => {
+        if (storyPaused) return;
+        storyProgress += 2;
+        if (storyProgress >= 100) {
+          storyProgress = 0;
+          if (storyIdx < currentSlides.length - 1) {
+            storyIdx++;
+            renderStorySlide();
+          } else {
+            storyPaused = true;
+            document.getElementById("storyPauseBtn").textContent = "▶";
+          }
+        }
+        const fills = document.querySelectorAll("#storyBars .story-bar-fill");
+        if (fills[storyIdx]) fills[storyIdx].style.width = storyProgress + "%";
+      }, 95);
+    }
+
+    function stopStories() {
+      clearInterval(storyTimer);
+      storyTimer = null;
+      document.getElementById("storiesOverlay").classList.remove("open");
+    }
+
+    /* CONFETTI CANVAS */
+    let confettiAnim = null;
+    function launchConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#7c3aed", "#06b6d4", "#ff0033", "#22c55e", "#f59e0b", "#ec4899"];
+      const parts = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        r: 4 + Math.random() * 6,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vx: -2.2 + Math.random() * 4.4,
+        vy: 2.8 + Math.random() * 4.2,
+        rot: Math.random() * 360
+      }));
+      cancelAnimationFrame(confettiAnim);
+      let frames = 0;
+      const tick = () => {
+        frames++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach((p) => {
+          p.x += p.vx; p.y += p.vy; p.rot += 5;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6);
+          ctx.restore();
+        });
+        if (frames < 170) confettiAnim = requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+      confettiAnim = requestAnimationFrame(tick);
+    }
+
+    /* =====================================================================
+       PÔSTER COLECIONÁVEL
+       ===================================================================== */
+    function openPosterModal() {
+      const y = getYearData();
+      const rpg = computeRpg(y);
+      document.getElementById("posterYearTitle").textContent = appState.activeYear;
+      document.getElementById("posterSheet").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;border-bottom:1px solid rgba(255,255,255,0.14);padding-bottom:16px;">
+          <div>
+            <div class="mono" style="font-size:11px;color:var(--accent-alt);">NEXUS // EDIÇÃO DE COLECIONADOR</div>
+            <h2 style="margin:4px 0 0;font-family:var(--font-display);font-size:32px;">${esc(y.profile.name)} — ${esc(appState.activeYear)}</h2>
+          </div>
+          <div style="text-align:right;">
+            <div class="pill pill-accent">Nível ${rpg.level} • ${esc(rpg.archetype)}</div>
+            <div class="mono" style="font-size:11px;color:#94a3b8;margin-top:6px;">${fmtNum(rpg.xp)} XP TOTAL</div>
+          </div>
+        </div>
+        <div class="poster-grid">
+          <div class="poster-tile" style="border-top:3px solid var(--cat-books);"><small style="color:var(--cat-books);">📚 Livros</small><strong>${fmtNum(y.books.count)}</strong><span>${fmtNum(y.books.pages)} págs • ${esc(y.books.topTitle)}</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-movies);"><small style="color:var(--cat-movies);">🎬 Filmes & Séries</small><strong>${fmtNum(y.movies.moviesCount)} / ${fmtNum(y.movies.seriesCount)}</strong><span>${fmtNum(y.movies.hoursWatched)}h • ${esc(y.movies.topTitle)}</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-anime);"><small style="color:var(--cat-anime);">⚡ Animes</small><strong>${fmtNum(y.anime.episodes)} eps</strong><span>${fmtNum(y.anime.count)} títulos • ${esc(y.anime.topTitle)}</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-manga);"><small style="color:var(--cat-manga);">📖 Mangás/Webtoons</small><strong>${fmtNum(y.manga.chapters)} cap</strong><span>${esc(y.manga.topTitle)}</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-steam);"><small style="color:var(--cat-steam);">🖥 Steam (PC)</small><strong>${fmtNum(y.steam.hours)}h</strong><span>${esc(y.steam.topGame)}</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-xbox);"><small style="color:var(--cat-xbox);">🎮 Xbox</small><strong>+${fmtNum(y.xbox.gamerscoreYear)}G</strong><span>${fmtNum(y.xbox.achievements)} conquistas</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-music);"><small style="color:var(--cat-music);">🎵 YouTube Music</small><strong>${fmtNum(y.music.minutes)}m</strong><span>${esc(y.music.topArtist)} — ${esc(y.music.topSong)}</span></div>
+          <div class="poster-tile" style="border-top:3px solid var(--cat-photos);"><small style="color:var(--cat-photos);">📸 Google Photos</small><strong>${fmtNum(y.photos.total)}</strong><span>${esc(y.photos.topLocation)}</span></div>
+        </div>
+        <div class="mono" style="font-size:10.5px;color:#64748b;display:flex;justify-content:space-between;">
+          <span>${esc(y.profile.handle)} • 8 Categorias Unificadas</span>
+          <span>NEXUS-${esc(appState.activeYear)}</span>
+        </div>
+      `;
+      openModal("posterModal");
+    }
+
+    /* =====================================================================
+       BACKUP JSON & CLIPBOARD
+       ===================================================================== */
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nexus-retrospectiva-${appState.activeYear}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Backup JSON exportado!");
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast(successMsg); } catch (e) { showToast("Não foi possível copiar."); }
+      ta.remove();
+    }
+
+    /* =====================================================================
+       KONAMI CODE EASTER EGG
+       ===================================================================== */
+    const KONAMI_SEQ = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+    let konamiBuf = [];
+    function triggerKonami() {
+      prefs.konamiUnlocked = true;
+      savePrefs();
+      document.body.classList.toggle("konami-crt");
+      launchConfetti();
+      renderHero();
+      showToast("★ KONAMI CODE! Modo Arcade CRT alternado + insígnia desbloqueada!", 4500);
+    }
+
+    /* =====================================================================
+       MÓDULO DE LOGIN GOOGLE & SINCRONIZAÇÃO PERSISTENTE (window.NexusCloudSync)
+       Dual Engine: Google Identity Services + Drive AppData  |  Firebase Auth + Firestore
+       ===================================================================== */
+    const NexusCloudSync = (function () {
+      let config = loadCloudConfig();
+      let accessToken = null;
+      let tokenExpiresAt = 0;
+      let driveFileId = null;
+      let user = null; // { name, email, picture }
+      let syncState = "local"; // local | syncing | synced | pending | error
+      let lastSyncAt = null;
+      let debounceTimer = null;
+      let tokenClient = null;
+      let fbAuth = null;
+      let fbDb = null;
+      let fbAppMod = null;
+      let pendingConflict = null;
+
+      function loadCloudConfig() {
+        let stored = {};
+        try { stored = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "{}"); } catch (e) {}
+        let winFb = null;
+        try {
+          if (typeof window.__firebase_config === "string") winFb = JSON.parse(window.__firebase_config);
+          else if (window.__firebase_config && typeof window.__firebase_config === "object") winFb = window.__firebase_config;
+        } catch (e) {}
+        return {
+          googleClientId: (stored.googleClientId || DEFAULT_CLOUD_CONFIG.googleClientId || "").trim(),
+          firebaseConfig: stored.firebaseConfig || winFb || DEFAULT_CLOUD_CONFIG.firebaseConfig || null,
+          preferredEngine: stored.preferredEngine || DEFAULT_CLOUD_CONFIG.preferredEngine || "auto"
+        };
+      }
+
+      function saveCloudConfig(next) {
+        config = Object.assign({}, config, next);
+        try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(config)); } catch (e) {}
+        tokenClient = null;
+        updateUI();
+      }
+
+      function getActiveEngine() {
+        if (config.preferredEngine === "firebase" && config.firebaseConfig) return "firebase";
+        if (config.preferredEngine === "drive") return "drive";
+        if (config.firebaseConfig && config.firebaseConfig.apiKey) return "firebase";
+        return "drive";
+      }
+
+      function setStatus(st, msg) {
+        syncState = st;
+        updateUI(msg);
+      }
+
+      function updateUI(extraMsg) {
+        const dot = document.getElementById("cloudDot");
+        const label = document.getElementById("cloudBtnLabel");
+        const av = document.getElementById("cloudAvatar");
+        const ddAv = document.getElementById("ddAvatarImg");
+        const ddFb = document.getElementById("ddAvatarFallback");
+        const ddName = document.getElementById("ddUserName");
+        const ddEmail = document.getElementById("ddUserEmail");
+        const ddStatus = document.getElementById("ddStatusText");
+        const ddEngine = document.getElementById("ddEngineTag");
+        const ddSignIn = document.getElementById("ddSignInBtn");
+        const ddSync = document.getElementById("ddSyncNowBtn");
+        const ddOut = document.getElementById("ddSignOutBtn");
+
+        if (!dot) return;
+        dot.className = "cloud-dot" + (syncState === "local" ? "" : " " + syncState);
+        const engine = getActiveEngine();
+        ddEngine.textContent = engine === "firebase" ? "FIREBASE" : "G-DRIVE";
+
+        if (user) {
+          ddName.textContent = user.name || "Conta Google";
+          ddEmail.textContent = user.email || "";
+          if (user.picture) {
+            av.src = user.picture; av.classList.add("visible");
+            ddAv.src = user.picture; ddAv.classList.remove("hidden");
+            ddFb.classList.add("hidden");
+          } else {
+            av.classList.remove("visible");
+            ddAv.classList.add("hidden");
+            ddFb.textContent = (user.name || "G").charAt(0).toUpperCase();
+            ddFb.classList.remove("hidden");
+          }
+          ddSignIn.classList.add("hidden");
+          ddSync.classList.remove("hidden");
+          ddOut.classList.remove("hidden");
+
+          if (syncState === "syncing") label.textContent = "Sincronizando...";
+          else if (syncState === "synced") label.textContent = "Sincronizado";
+          else if (syncState === "pending") label.textContent = "Pendente";
+          else if (syncState === "error") label.textContent = "Erro Sync";
+          else label.textContent = (user.name || "Google").split(" ")[0];
+        } else {
+          av.classList.remove("visible");
+          ddAv.classList.add("hidden");
+          ddFb.textContent = "G";
+          ddFb.classList.remove("hidden");
+          ddName.textContent = "Modo Local (Offline)";
+          ddEmail.textContent = "Conecte sua conta Google para sincronizar";
+          ddSignIn.classList.remove("hidden");
+          ddSync.classList.add("hidden");
+          ddOut.classList.add("hidden");
+          label.textContent = "Entrar Google";
+        }
+
+        const timeLabel = lastSyncAt ? fmtDate(lastSyncAt) : "nunca";
+        ddStatus.textContent = extraMsg || (
+          syncState === "syncing" ? "Enviando/lendo nuvem..." :
+          syncState === "synced" ? `Salvo: ${timeLabel}` :
+          syncState === "pending" ? "Offline — aguardando rede" :
+          syncState === "error" ? "Falha na última sincronização" :
+          "LocalStorage ativo"
+        );
+      }
+
+      /* ---------- MOTOR 1: GOOGLE DRIVE APPDATA (GIS OAUTH) ---------- */
+      async function ensureGisClient() {
+        if (!config.googleClientId) {
+          openCloudConfigModal("drive");
+          showToast("Configure seu Google OAuth Client ID para conectar ao Drive.", 4200);
+          return null;
+        }
+        await loadScript("https://accounts.google.com/gsi/client");
+        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+          throw new Error("Biblioteca Google Identity Services indisponível.");
+        }
+        if (!tokenClient) {
+          tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: config.googleClientId,
+            scope: DRIVE_SCOPES,
+            callback: () => {}
+          });
+        }
+        return tokenClient;
+      }
+
+      async function signInDrive() {
+        if (window.location.protocol === "file:") {
+          openCloudConfigModal("drive");
+          showToast("OAuth não funciona via file://. Hospede no GitHub Pages ou localhost.", 4500);
+          return;
+        }
+        const client = await ensureGisClient();
+        if (!client) return;
+        setStatus("syncing", "Aguardando login Google...");
+        await new Promise((resolve, reject) => {
+          client.callback = (resp) => {
+            if (resp && resp.access_token) {
+              accessToken = resp.access_token;
+              tokenExpiresAt = Date.now() + (num(resp.expires_in, 3500) * 1000);
+              resolve(resp);
+            } else {
+              reject(new Error(resp?.error || "Login cancelado."));
+            }
+          };
+          client.requestAccessToken({ prompt: user ? "" : "select_account" });
+        });
+        // Busca perfil do usuário
+        const pResp = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (pResp.ok) {
+          const info = await pResp.json();
+          user = { name: info.name, email: info.email, picture: info.picture };
+        }
+        showToast("Conectado ao Google Drive!");
+        await pullAndReconcile();
+      }
+
+      async function driveFindFile() {
+        const q = encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`);
+        const r = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=5`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!r.ok) throw new Error("Drive API list falhou (" + r.status + ")");
+        const data = await r.json();
+        return (data.files && data.files[0]) || null;
+      }
+
+      async function driveRead() {
+        if (!accessToken || Date.now() > tokenExpiresAt - 15000) return null;
+        const f = await driveFindFile();
+        if (!f) { driveFileId = null; return null; }
+        driveFileId = f.id;
+        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!r.ok) throw new Error("Drive API download falhou (" + r.status + ")");
+        return await r.json();
+      }
+
+      async function driveWrite(payload) {
+        const json = JSON.stringify(payload);
+        const boundary = "nexus_boundary_" + Date.now();
+        if (!driveFileId) {
+          const meta = { name: DRIVE_FILE_NAME, parents: ["appDataFolder"], mimeType: "application/json" };
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+            JSON.stringify(meta) + `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+            json + `\r\n--${boundary}--`;
+          const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": `multipart/related; boundary=${boundary}`
+            },
+            body
+          });
+          if (!r.ok) throw new Error("Drive API create falhou (" + r.status + ")");
+          const res = await r.json();
+          driveFileId = res.id;
+        } else {
+          const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(driveFileId)}?uploadType=media`, {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json"
+            },
+            body: json
+          });
+          if (!r.ok) throw new Error("Drive API update falhou (" + r.status + ")");
+        }
+      }
+
+      /* ---------- MOTOR 2: FIREBASE AUTH + FIRESTORE ---------- */
+      async function ensureFirebase() {
+        if (!config.firebaseConfig || !config.firebaseConfig.apiKey) return false;
+        if (fbAuth && fbDb) return true;
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+        const authMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+        const fbApp = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(config.firebaseConfig);
+        fbAuth = authMod.getAuth(fbApp);
+        fbDb = fsMod.getFirestore(fbApp);
+        fbAppMod = { authMod, fsMod };
+        return true;
+      }
+
+      async function signInFirebase() {
+        const ok = await ensureFirebase();
+        if (!ok) {
+          openCloudConfigModal("firebase");
+          showToast("Informe o JSON de configuração do Firebase.");
+          return;
+        }
+        setStatus("syncing", "Abrindo login Google (Firebase)...");
+        const provider = new fbAppMod.authMod.GoogleAuthProvider();
+        const res = await fbAppMod.authMod.signInWithPopup(fbAuth, provider);
+        const u = res.user;
+        user = { name: u.displayName, email: u.email, picture: u.photoURL, uid: u.uid };
+        showToast("Conectado via Firebase!");
+        await pullAndReconcile();
+      }
+
+      async function firebaseRead() {
+        if (!user?.uid) return null;
+        const ref = fbAppMod.fsMod.doc(fbDb, "nexus_backups", user.uid);
+        const snap = await fbAppMod.fsMod.getDoc(ref);
+        return snap.exists() ? snap.data().payload : null;
+      }
+
+      async function firebaseWrite(payload) {
+        if (!user?.uid) throw new Error("Usuário Firebase não autenticado.");
+        const ref = fbAppMod.fsMod.doc(fbDb, "nexus_backups", user.uid);
+        await fbAppMod.fsMod.setDoc(ref, { payload, updatedAt: new Date().toISOString() }, { merge: true });
+      }
+
+      /* ---------- RECONCILIAÇÃO & CONFLITO ---------- */
+      async function pullAndReconcile() {
+        setStatus("syncing", "Verificando backup na nuvem...");
+        const engine = getActiveEngine();
+        const cloudRaw = engine === "firebase" ? await firebaseRead() : await driveRead();
+        if (!cloudRaw) {
+          await pushNow();
+          showToast("Primeiro backup enviado para sua nuvem Google!");
+          return;
+        }
+        const cloudState = normalizeState(cloudRaw);
+        const localTime = new Date(appState.updatedAt || 0).getTime();
+        const cloudTime = new Date(cloudState.updatedAt || 0).getTime();
+        const sameData = JSON.stringify(cloudState.years) === JSON.stringify(appState.years);
+
+        if (sameData) {
+          lastSyncAt = new Date().toISOString();
+          setStatus("synced");
+          return;
+        }
+
+        // Abre modal de conflito se ambos tiverem dados divergentes
+        pendingConflict = { cloudState, localTime, cloudTime };
+        document.getElementById("conflictBody").innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="padding:12px;border-radius:12px;background:var(--bg-glass);border:1px solid var(--border-subtle);">
+              <strong style="color:var(--accent-alt);">Versão Local</strong>
+              <div class="help-txt" style="margin-top:6px;">
+                Atualizado: ${fmtDate(appState.updatedAt)}<br/>
+                Anos: ${Object.keys(appState.years).length}<br/>
+                Registros: ${countStateItems(appState)}
+              </div>
+            </div>
+            <div style="padding:12px;border-radius:12px;background:var(--bg-glass);border:1px solid rgba(66,133,244,0.45);">
+              <strong style="color:#93c5fd;">Versão na Nuvem</strong>
+              <div class="help-txt" style="margin-top:6px;">
+                Atualizado: ${fmtDate(cloudState.updatedAt)}<br/>
+                Anos: ${Object.keys(cloudState.years).length}<br/>
+                Registros: ${countStateItems(cloudState)}
+              </div>
+            </div>
+          </div>
+          <div class="help-txt">Recomendamos baixar um backup local antes se tiver dúvidas.</div>
+        `;
+        openModal("conflictModal");
+        setStatus("pending", "Escolha a versão no conflito");
+      }
+
+      async function resolveConflict(choice) {
+        if (!pendingConflict) return;
+        const { cloudState } = pendingConflict;
+        pendingConflict = null;
+        closeModal("conflictModal");
+        if (choice === "cloud") {
+          appState = cloudState;
+          persistLocalState(false);
+          renderAll();
+          lastSyncAt = new Date().toISOString();
+          setStatus("synced");
+          showToast("Dados restaurados da nuvem Google!");
+        } else {
+          await pushNow();
+          showToast("Versão local mantida e enviada para a nuvem!");
+        }
+      }
+
+      async function pushNow() {
+        if (!user) return;
+        if (!navigator.onLine) {
+          setStatus("pending", "Sem internet — salvo localmente");
+          return;
+        }
+        try {
+          setStatus("syncing", "Sincronizando alterações...");
+          const engine = getActiveEngine();
+          if (engine === "firebase") await firebaseWrite(appState);
+          else await driveWrite(appState);
+          lastSyncAt = new Date().toISOString();
+          setStatus("synced");
+        } catch (e) {
+          console.error("[NexusCloudSync]", e);
+          setStatus("error", "Erro: " + (e.message || "tente novamente"));
+          showToast("Falha ao sincronizar: " + e.message, 4200);
+        }
+      }
+
+      function schedulePush() {
+        if (!user) return;
+        clearTimeout(debounceTimer);
+        setStatus("pending", "Alteração pendente (1,2s)...");
+        debounceTimer = setTimeout(() => { pushNow(); }, 1200);
+      }
+
+      async function signIn() {
+        try {
+          const engine = getActiveEngine();
+          if (engine === "firebase") await signInFirebase();
+          else await signInDrive();
+        } catch (e) {
+          console.error("[NexusCloudSync signIn]", e);
+          setStatus("error", "Login não concluído");
+          showToast("Login Google: " + (e.message || "cancelado ou não autorizado."), 4200);
+        }
+      }
+
+      async function signOut() {
+        try {
+          if (fbAuth && fbAppMod) await fbAppMod.authMod.signOut(fbAuth);
+          if (accessToken && window.google?.accounts?.oauth2) {
+            window.google.accounts.oauth2.revoke(accessToken, () => {});
+          }
+        } catch (e) {}
+        accessToken = null;
+        tokenExpiresAt = 0;
+        driveFileId = null;
+        user = null;
+        lastSyncAt = null;
+        setStatus("local");
+        showToast("Desconectado da conta Google. Dados locais mantidos.");
+      }
+
+      window.addEventListener("online", () => { if (user) pushNow(); });
+      window.addEventListener("offline", () => { if (user) setStatus("pending", "Offline — aguardando conexão"); });
+
+      return {
+        getConfig: () => config,
+        saveConfig: saveCloudConfig,
+        getActiveEngine,
+        signIn,
+        signOut,
+        pushNow,
+        schedulePush,
+        resolveConflict,
+        updateUI
+      };
+    })();
+    window.NexusCloudSync = NexusCloudSync;
+
+    function openCloudConfigModal(tab = "drive") {
+      const cfg = NexusCloudSync.getConfig();
+      document.getElementById("cfgGoogleClientId").value = cfg.googleClientId || "";
+      document.getElementById("cfgFirebaseJson").value = cfg.firebaseConfig ? JSON.stringify(cfg.firebaseConfig, null, 2) : "";
+      document.getElementById("cfgActiveEngine").value = cfg.preferredEngine || "auto";
+      const origin = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "https://seu-usuario.github.io";
+      document.getElementById("detectedOriginText").textContent = origin;
+      document.getElementById("cloudProtocolWarn").classList.toggle("hidden", window.location.protocol !== "file:");
+      switchCloudTab(tab);
+      openModal("cloudConfigModal");
+    }
+
+    function switchCloudTab(tab) {
+      document.querySelectorAll("[data-cloudtab]").forEach((b) => b.classList.toggle("active", b.dataset.cloudtab === tab));
+      document.getElementById("cloudTabDrive").classList.toggle("hidden", tab !== "drive");
+      document.getElementById("cloudTabFirebase").classList.toggle("hidden", tab !== "firebase");
+    }
+
+    /* =====================================================================
+       MODAIS & RENDER GERAL
+       ===================================================================== */
+    function openModal(id) { document.getElementById(id)?.classList.add("open"); }
+    function closeModal(id) { document.getElementById(id)?.classList.remove("open"); }
+
+    function applyTheme(t) {
+      prefs.theme = t;
+      document.documentElement.setAttribute("data-theme", t);
+      document.getElementById("themeSelect").value = t;
+      savePrefs();
+    }
+
+    function renderAll() {
+      renderYearSelect();
+      renderHero();
+      renderGrid();
+      NexusCloudSync.updateUI();
+    }
+
+    /* =====================================================================
+       EVENT LISTENERS
+       ===================================================================== */
+    function bindEvents() {
+      document.getElementById("themeSelect").addEventListener("change", (e) => applyTheme(e.target.value));
+      document.getElementById("yearSelect").addEventListener("change", (e) => {
+        appState.activeYear = e.target.value;
+        activePolaroidIndex = 0;
+        renderAll();
+      });
+
+      document.getElementById("btnStories").addEventListener("click", startStories);
+      document.getElementById("btnPoster").addEventListener("click", openPosterModal);
+      document.getElementById("btnCms").addEventListener("click", () => openCmsModal("profile"));
+      document.getElementById("btnExportFooter").addEventListener("click", exportJson);
+      document.getElementById("btnKonamiHint").addEventListener("click", triggerKonami);
+
+      document.getElementById("btnViewGrid").addEventListener("click", () => { prefs.viewMode = "grid"; savePrefs(); renderGrid(); });
+      document.getElementById("btnViewList").addEventListener("click", () => { prefs.viewMode = "list"; savePrefs(); renderGrid(); });
+
+      document.getElementById("filterBar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-pill");
+        if (!btn) return;
+        prefs.filter = btn.dataset.filter;
+        savePrefs();
+        renderGrid();
+      });
+
+      // Delegação nos cards Bento
+      document.getElementById("bentoGrid").addEventListener("click", (e) => {
+        const spoiler = e.target.closest("[data-action='toggle-spoiler']");
+        if (spoiler) {
+          e.stopPropagation();
+          activeSpoilerRevealed = !activeSpoilerRevealed;
+          spoiler.classList.toggle("revealed", activeSpoilerRevealed);
+          return;
+        }
+        const vinylBtn = e.target.closest("[data-action='toggle-vinyl']");
+        if (vinylBtn) {
+          e.stopPropagation();
+          const playing = SynthPlayer.toggle();
+          renderGrid();
+          showToast(playing ? "🎵 Tocando synthwave/lo-fi offline!" : "Player pausado.");
+          return;
+        }
+        const pol = e.target.closest("[data-action='cycle-polaroid']");
+        if (pol) {
+          e.stopPropagation();
+          activePolaroidIndex++;
+          renderGrid();
+          return;
+        }
+        const card = e.target.closest(".cat-card");
+        if (card && card.dataset.cat) openDetailModal(card.dataset.cat);
+      });
+
+      // Fechamento de modais
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
+      });
+
+      document.getElementById("detailEditShortcut").addEventListener("click", () => {
+        closeModal("detailModal");
+        openCmsModal(currentDetailCat || "profile");
+      });
+
+      // CMS
+      document.getElementById("cmsSaveBtn").addEventListener("click", () => {
+        try {
+          commitActiveCmsTabToDraft();
+          appState.years[appState.activeYear] = migrateYearData(cmsDraftYear, appState.activeYear);
+          persistLocalState(true);
+          closeModal("cmsModal");
+          renderAll();
+          showToast("Retrospectiva atualizada e salva!");
+        } catch (e) {
+          showToast(e.message, 4200);
+        }
+      });
+
+      document.getElementById("cmsNewYearBtn").addEventListener("click", () => {
+        const ny = prompt("Digite o novo ano (ex.: 2027):", String(Number(appState.activeYear) + 1));
+        if (!ny || !/^\d{4}$/.test(ny.trim())) { if (ny) showToast("Informe um ano válido com 4 dígitos."); return; }
+        const k = ny.trim();
+        if (!appState.years[k]) {
+          appState.years[k] = migrateYearData(JSON.parse(JSON.stringify(buildDefaultYear2026())), k);
+          appState.years[k].profile.tagline = "TEMPORADA " + k;
+        }
+        appState.activeYear = k;
+        cmsDraftYear = JSON.parse(JSON.stringify(appState.years[k]));
+        document.getElementById("cmsYearLabel").textContent = k;
+        persistLocalState(true);
+        renderAll();
+        renderCms();
+        showToast(`Ano ${k} criado!`);
+      });
+
+      document.getElementById("cmsExportBtn").addEventListener("click", exportJson);
+      document.getElementById("cmsImportBtn").addEventListener("click", () => document.getElementById("cmsImportFile").click());
+      document.getElementById("cmsImportFile").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            appState = normalizeState(parsed);
+            persistLocalState(true);
+            cmsDraftYear = JSON.parse(JSON.stringify(getYearData()));
+            renderAll();
+            renderCms();
+            showToast("JSON importado (migração automática para 8 categorias aplicada)!");
+          } catch (err) {
+            showToast("Arquivo JSON inválido.", 4000);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("cmsResetBtn").addEventListener("click", () => {
+        if (!confirm("Restaurar os dados de exemplo originais? Isso substituirá seus dados locais atuais.")) return;
+        appState = buildDefaultState();
+        persistLocalState(true);
+        closeModal("cmsModal");
+        renderAll();
+        showToast("Dados padrão restaurados.");
+      });
+
+      // Cloud dropdown & modal
+      const dd = document.getElementById("cloudDropdown");
+      document.getElementById("cloudToggleBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        dd.classList.toggle("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".cloud-wrapper")) dd.classList.remove("open");
+      });
+      document.getElementById("ddSignInBtn").addEventListener("click", () => { dd.classList.remove("open"); NexusCloudSync.signIn(); });
+      document.getElementById("ddSyncNowBtn").addEventListener("click", () => { dd.classList.remove("open"); NexusCloudSync.pushNow(); });
+      document.getElementById("ddConfigBtn").addEventListener("click", () => { dd.classList.remove("open"); openCloudConfigModal(); });
+      document.getElementById("ddSignOutBtn").addEventListener("click", () => { dd.classList.remove("open"); NexusCloudSync.signOut(); });
+
+      document.querySelectorAll("[data-cloudtab]").forEach((b) => {
+        b.addEventListener("click", () => switchCloudTab(b.dataset.cloudtab));
+      });
+      document.getElementById("copyOriginBtn").addEventListener("click", () => {
+        copyText(document.getElementById("detectedOriginText").textContent, "Origem copiada!");
+      });
+      document.getElementById("cfgSaveCloudBtn").addEventListener("click", () => {
+        const cid = document.getElementById("cfgGoogleClientId").value.trim();
+        const rawFb = document.getElementById("cfgFirebaseJson").value.trim();
+        const eng = document.getElementById("cfgActiveEngine").value;
+        let fbObj = null;
+        if (rawFb) {
+          try { fbObj = JSON.parse(rawFb); } catch (e) { showToast("JSON do Firebase inválido.", 4000); return; }
+        }
+        NexusCloudSync.saveConfig({ googleClientId: cid, firebaseConfig: fbObj, preferredEngine: eng });
+        closeModal("cloudConfigModal");
+        showToast("Configuração de nuvem salva! Agora você pode entrar com Google.");
+      });
+      document.getElementById("cfgClearCloudBtn").addEventListener("click", () => {
+        NexusCloudSync.saveConfig({ googleClientId: "", firebaseConfig: null, preferredEngine: "auto" });
+        document.getElementById("cfgGoogleClientId").value = "";
+        document.getElementById("cfgFirebaseJson").value = "";
+        showToast("Credenciais removidas deste navegador.");
+      });
+
+      // Conflito
+      document.getElementById("conflictBackupBtn").addEventListener("click", exportJson);
+      document.getElementById("conflictKeepLocalBtn").addEventListener("click", () => NexusCloudSync.resolveConflict("local"));
+      document.getElementById("conflictUseCloudBtn").addEventListener("click", () => NexusCloudSync.resolveConflict("cloud"));
+
+      // Pôster
+      document.getElementById("printPosterBtn").addEventListener("click", () => window.print());
+      document.getElementById("copyPosterSummaryBtn").addEventListener("click", () => {
+        const y = getYearData();
+        const rpg = computeRpg(y);
+        const txt = `🌌 NEXUS ${appState.activeYear} — ${y.profile.name} (Nível ${rpg.level} • ${rpg.archetype})\n` +
+          `📚 Livros: ${y.books.count} (${fmtNum(y.books.pages)} págs)\n` +
+          `🎬 Telas: ${y.movies.moviesCount} filmes, ${y.movies.seriesCount} séries\n` +
+          `⚡ Animes: ${y.anime.count} (${y.anime.episodes} eps)\n` +
+          `📖 Mangás/Webtoons: ${y.manga.chapters} cap\n` +
+          `🖥 Steam: ${y.steam.hours}h (${y.steam.topGame})\n` +
+          `🎮 Xbox: +${fmtNum(y.xbox.gamerscoreYear)}G\n` +
+          `🎵 YouTube Music: ${fmtNum(y.music.minutes)}m (${y.music.topArtist} — ${y.music.topSong})\n` +
+          `📸 Google Photos: ${fmtNum(y.photos.total)} fotos`;
+        copyText(txt, "Resumo completo copiado!");
+      });
+
+      // Stories controls
+      document.getElementById("storyCloseBtn").addEventListener("click", stopStories);
+      document.getElementById("storyPauseBtn").addEventListener("click", () => {
+        storyPaused = !storyPaused;
+        document.getElementById("storyPauseBtn").textContent = storyPaused ? "▶" : "⏸";
+      });
+      document.getElementById("storyPrevZone").addEventListener("click", () => {
+        if (storyIdx > 0) { storyIdx--; storyProgress = 0; renderStorySlide(); }
+      });
+      document.getElementById("storyNextZone").addEventListener("click", () => {
+        if (storyIdx < currentSlides.length - 1) { storyIdx++; storyProgress = 0; renderStorySlide(); }
+        else stopStories();
+      });
+
+      // Lightbox
+      document.getElementById("lightboxCloseBtn").addEventListener("click", () => document.getElementById("lightbox").classList.remove("open"));
+      document.getElementById("lightbox").addEventListener("click", (e) => {
+        if (e.target.id === "lightbox") e.target.classList.remove("open");
+      });
+
+      // Teclado global (Stories + Lightbox + Modais + Konami Code)
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          stopStories();
+          document.getElementById("lightbox").classList.remove("open");
+          document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+        }
+        if (document.getElementById("storiesOverlay").classList.contains("open")) {
+          if (e.key === "ArrowRight" && storyIdx < currentSlides.length - 1) { storyIdx++; storyProgress = 0; renderStorySlide(); }
+          if (e.key === "ArrowLeft" && storyIdx > 0) { storyIdx--; storyProgress = 0; renderStorySlide(); }
+          if (e.key === " ") {
+            e.preventDefault();
+            storyPaused = !storyPaused;
+            document.getElementById("storyPauseBtn").textContent = storyPaused ? "▶" : "⏸";
+          }
+          return;
+        }
+        const tag = (e.target && e.target.tagName) || "";
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        konamiBuf.push(k);
+        if (konamiBuf.length > KONAMI_SEQ.length) konamiBuf.shift();
+        if (KONAMI_SEQ.every((v, i) => konamiBuf[i] === v)) {
+          konamiBuf = [];
+          triggerKonami();
+        }
+      });
+    }
+
+    /* =====================================================================
+       INICIALIZAÇÃO
+       ===================================================================== */
+    applyTheme(prefs.theme);
+    bindEvents();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
