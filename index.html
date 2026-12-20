@@ -555,37 +555,11 @@
     .card-cta { color: var(--cat-accent); font-family: var(--font-mono); font-size: 11px; font-weight: 700; flex-shrink: 0; }
 
     /* CATEGORY-SPECIFIC STYLES */
-    /* 1. Bookshelf */
-    .bookshelf {
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
-      height: 108px;
-      padding: 10px 10px 6px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.42));
-      border-bottom: 5px solid #5c3d22;
-    }
-    .book-spine {
-      flex: 1;
-      min-width: 24px;
-      border-radius: 4px 4px 2px 2px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      writing-mode: vertical-rl;
-      transform: rotate(180deg);
-      font-size: 10px;
-      font-weight: 700;
-      color: rgba(255,255,255,0.92);
-      padding: 6px 2px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      box-shadow: inset -3px 0 0 rgba(0,0,0,0.22), 2px 0 8px rgba(0,0,0,0.3);
-      transition: transform 0.2s ease;
-    }
-    .cat-card:hover .book-spine:hover { transform: rotate(180deg) translateY(-8px); }
+    /* 1. Livros — Nuvem de capas no card */
+    .cat-card.card-books { overflow: visible; }
+    .cat-card.card-books::before { border-radius: var(--radius-lg); }
+    .cat-card.card-books:hover { z-index: 15; }
+    .cat-card.card-books .card-visual { z-index: 5; }
 
     /* 2. Movies IMAX ticket */
     .cat-card.card-movies {
@@ -1058,77 +1032,84 @@
       #posterModal .modal { width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
     }
 
-  /* NUVEM DE CAPAS NO HERO */
-  .cover-cloud {
-    width: 100%;
-    min-height: 250px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    align-content: center;
-    gap: 8px;
-    padding: 12px 6px;
-  }
+    /* NUVEM INTERATIVA DE CAPAS (CARD DE LIVROS) */
+    .cover-cloud {
+      width: 100%;
+      min-height: 122px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      align-content: center;
+      gap: 6px;
+      padding: 8px 4px;
+    }
 
-  .cloud-cover-item {
-    position: relative;
-    width: 68px;
-    height: 98px;
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-    background: var(--bg-elevated);
-    cursor: pointer;
-    transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px));
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 0.25s ease,
-                box-shadow 0.25s ease,
-                border-color 0.25s ease,
-                z-index 0s;
-    z-index: 1;
-  }
+    .cloud-cover-item {
+      position: relative;
+      width: 48px;
+      height: 68px;
+      padding: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      background: var(--bg-elevated);
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.25s ease,
+                  box-shadow 0.25s ease,
+                  border-color 0.25s ease,
+                  z-index 0s;
+      z-index: 1;
+    }
 
-  .cloud-cover-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
+    .cloud-cover-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
 
-  .cloud-cover-item .cloud-cap {
-    position: absolute;
-    inset: auto 0 0 0;
-    padding: 18px 5px 5px;
-    font-size: 9px;
-    font-weight: 700;
-    line-height: 1.15;
-    color: #fff;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.88));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
+    .cloud-cover-item .cloud-cap {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 14px 4px 4px;
+      font-size: 8.5px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #fff;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
 
-  .cover-cloud:hover .cloud-cover-item {
-    opacity: 0.55;
-    transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px)) scale(0.94);
-  }
+    .cover-cloud:hover .cloud-cover-item {
+      opacity: 0.55;
+      transform: rotate(var(--rot, 0deg)) translateY(var(--ty, 0px)) scale(0.92);
+    }
 
-  .cover-cloud .cloud-cover-item:hover {
-    opacity: 1 !important;
-    z-index: 20;
-    transform: rotate(0deg) translateY(-8px) scale(1.42) !important;
-    border-color: var(--accent-alt);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72), 0 0 22px color-mix(in srgb, var(--accent-alt) 45%, transparent);
-  }
+    .cover-cloud .cloud-cover-item:hover,
+    .cover-cloud .cloud-cover-item:focus-visible {
+      opacity: 1 !important;
+      z-index: 25;
+      transform: rotate(0deg) translateY(-6px) scale(1.62) !important;
+      border-color: var(--cat-books);
+      outline: none;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78), 0 0 18px color-mix(in srgb, var(--cat-books) 45%, transparent);
+    }
 
-  .cover-cloud .cloud-cover-item:hover .cloud-cap {
-    opacity: 1;
-  }
+    .cover-cloud .cloud-cover-item:hover .cloud-cap,
+    .cover-cloud .cloud-cover-item:focus-visible .cloud-cap {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
@@ -1221,10 +1202,10 @@
         <div class="hero-kpis" id="heroKpis"></div>
       </div>
 
-    <div class="hero-right">
-      <div class="radar-title">Nuvem de Capas • Hover para destacar</div>
-      <div class="cover-cloud" id="coverCloud" aria-label="Nuvem interativa de capas"></div>
-    </div>
+      <div class="hero-right">
+        <div class="radar-title">Radar RPG • 8 Categorias</div>
+        <svg id="radarSvg" viewBox="0 0 320 300" aria-label="Radar de atributos RPG"></svg>
+      </div>
     </section>
 
     <!-- CONTROLS BAR -->
@@ -1941,8 +1922,57 @@
       };
     }
 
+    function renderRadarSvg(scores) {
+      const svg = document.getElementById("radarSvg");
+      if (!svg || !Array.isArray(scores) || !scores.length) return;
+      const cx = 160, cy = 150, maxR = 92;
+      const n = scores.length;
+      const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+
+      const rings = [0.25, 0.5, 0.75, 1].map((r) => {
+        const pts = scores.map((_, i) => {
+          const a = angle(i);
+          return `${(cx + Math.cos(a) * maxR * r).toFixed(1)},${(cy + Math.sin(a) * maxR * r).toFixed(1)}`;
+        }).join(" ");
+        return `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+      }).join("");
+
+      const axes = scores.map((_, i) => {
+        const a = angle(i);
+        return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * maxR).toFixed(1)}" y2="${(cy + Math.sin(a) * maxR).toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+      }).join("");
+
+      const coords = scores.map((s, i) => {
+        const a = angle(i);
+        const r = (clamp(num(s.val), 0, 100) / 100) * maxR;
+        return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, s };
+      });
+      const dataPts = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+      const dots = coords.map((p) =>
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="var(--accent-alt)" stroke="#07090f" stroke-width="1.2">` +
+        `<title>${esc(p.s.label)}: ${Math.round(clamp(num(p.s.val), 0, 100))}%</title></circle>`
+      ).join("");
+
+      const labels = scores.map((s, i) => {
+        const a = angle(i);
+        const cosA = Math.cos(a);
+        const lx = cx + cosA * (maxR + 18);
+        const ly = cy + Math.sin(a) * (maxR + 18);
+        const anchor = Math.abs(cosA) < 0.2 ? "middle" : (cosA > 0 ? "start" : "end");
+        return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" fill="var(--text-secondary)" font-size="10.5" font-family="JetBrains Mono, monospace">${esc(s.label)}</text>`;
+      }).join("");
+
+      svg.innerHTML =
+        rings +
+        axes +
+        `<polygon points="${dataPts}" fill="var(--accent-main)" fill-opacity="0.28" stroke="var(--accent-alt)" stroke-width="2"/>` +
+        dots +
+        labels;
+    }
+
     function renderCoverCloud(y) {
-      const host = document.getElementById("coverCloud");
+      const host = document.getElementById("booksCoverCloud");
       if (!host) return;
 
       const books = (y.books && Array.isArray(y.books.items)) ? y.books.items : [];
@@ -1952,7 +1982,7 @@
       }
 
       const rotations = [-6, 4, -3, 6, -5, 3, -4, 5];
-      const offsets = [4, -6, 8, -4, 6, -8, 2, -5];
+      const offsets = [3, -4, 5, -3, 4, -5, 2, -3];
 
       host.innerHTML = books.slice(0, 12).map((b, i) => {
         const src = resolveBookCover(b);
@@ -1960,7 +1990,7 @@
         const rot = rotations[i % rotations.length];
         const ty = offsets[i % offsets.length];
         return `
-          <button type="button" class="cloud-cover-item" data-open-cat="books"
+          <button type="button" class="cloud-cover-item"
             style="--rot:${rot}deg; --ty:${ty}px;"
             title="${esc(b.title)} — ${esc(b.author || "")}">
             <img src="${esc(src)}" data-fallback="${esc(fallback)}" alt="${esc(b.title)}"
@@ -1970,10 +2000,6 @@
           </button>
         `;
       }).join("");
-
-      host.querySelectorAll("[data-open-cat]").forEach((el) => {
-        el.addEventListener("click", () => openDetailModal(el.dataset.openCat));
-      });
     }
 
     /* =====================================================================
@@ -2011,7 +2037,7 @@
         `<div class="kpi"><div class="kpi-val">${esc(k.val)}</div><div class="kpi-lbl">${esc(k.lbl)}</div></div>`
       ).join("");
 
-      renderCoverCloud(y);
+      renderRadarSvg(rpg.scores);
     }
 
     function buildSparklineSvg(values, color) {
@@ -2039,12 +2065,8 @@
 
       // 1. LIVROS
       if (match("leitura")) {
-        const spines = (y.books.items || []).slice(0, 6).map((b, i) => {
-          const h = 68 + ((i * 11) % 28);
-          return `<div class="book-spine" title="${esc(b.title)}" style="height:${h}%;background:${esc(b.color || "#c27d28")};">${esc((b.title || "").slice(0, 14))}</div>`;
-        }).join("");
         cards.push(`
-          <article class="cat-card span-4" data-cat="books" style="--cat-accent:var(--cat-books);">
+          <article class="cat-card card-books span-4" data-cat="books" style="--cat-accent:var(--cat-books);">
             <div class="card-head">
               <div>
                 <div class="card-tag">📚 Livros</div>
@@ -2053,7 +2075,7 @@
               <div class="card-big-stat"><strong>${fmtNum(y.books.count)}</strong><span>${fmtNum(y.books.pages)} págs</span></div>
             </div>
             <div class="card-visual">
-              <div class="bookshelf">${spines}</div>
+              <div class="cover-cloud cover-cloud-card" id="booksCoverCloud" aria-label="Nuvem interativa de capas"></div>
               <div style="font-size:12px;color:var(--text-secondary);">Meta: <strong>${fmtNum(y.books.count)}/${fmtNum(y.books.goal)}</strong> • Destaque: ${esc(y.books.topTitle)}</div>
             </div>
             <div class="card-footer"><span class="highlight">“${esc((y.books.quote || "").slice(0, 48))}…”</span><span class="card-cta">ABRIR →</span></div>
@@ -2287,6 +2309,7 @@
       }
 
       grid.innerHTML = cards.join("");
+      renderCoverCloud(y);
 
       // Atualiza estado ativo dos filtros
       document.querySelectorAll(".filter-pill").forEach((b) => {
