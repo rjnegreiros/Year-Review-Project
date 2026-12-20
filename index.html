@@ -25,10 +25,10 @@
       --ambient-color: rgba(124, 58, 237, 0.22);
       --radius-lg: 20px;
       --radius-md: 14px;
-      --radius-sm: 10px;
       --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.42);
       --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
       --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --radius-sm: 10px;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
       --cat-books: #e09f3e;
@@ -1175,9 +1175,15 @@
     <section class="bento-grid" id="bentoGrid" aria-label="Categorias da retrospectiva"></section>
   </main>
 
-  <footer class="footer">
-    <div>NEXUS // Hub Pessoal de Retrospectivas — pronto para <strong>GitHub Pages</strong> com sincronização Google.</div>
+<footer class="footer">
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      <div>NEXUS // Hub Pessoal de Retrospectivas — pronto para <strong>GitHub Pages</strong> com sincronização Google.</div>
+      <div style="font-size:11.5px; opacity:0.85;">
+        <a href="privacy.html" style="text-decoration:underline; text-underline-offset:3px; color:var(--text-secondary);">Política de Privacidade (LGPD)</a>
+      </div>
+    </div>
     <div style="display:flex; align-items:center; gap:8px;">
+      <a href="privacy.html" class="btn btn-sm" style="text-decoration:none;">🔒 Privacidade</a>
       <button class="btn btn-sm" id="btnExportFooter">⬇ Exportar JSON</button>
       <button class="btn btn-sm" id="btnKonamiHint" title="Segredo arcade">?</button>
     </div>
