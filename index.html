@@ -234,93 +234,95 @@
       cursor: pointer;
     }
 
-    /* GOOGLE CLOUD SYNC DROPDOWN */
-    .cloud-wrapper { position: relative; }
-    .cloud-btn {
+    /* GOOGLE LOGIN & CLOUD SYNC */
+    .google-auth-bar {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      height: 36px;
-      padding: 0 12px 0 8px;
-      border-radius: 999px;
+      min-height: 36px;
+      padding: 3px 6px 3px 4px;
+      border-radius: 12px;
       border: 1px solid var(--border-subtle);
-      background: var(--bg-elevated);
-      font-size: 12px;
-      font-weight: 600;
-      transition: border-color 0.2s ease, background 0.2s ease;
+      background: var(--bg-glass);
     }
-    .cloud-btn:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.08); }
-    .cloud-dot {
-      width: 9px; height: 9px; border-radius: 50%;
-      background: #94a3b8;
-      box-shadow: 0 0 8px rgba(148,163,184,0.45);
+    .btn-google-signin {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid #dadce0;
+      background: #ffffff;
+      color: #1f2937;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: none;
+      transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .btn-google-signin:hover {
+      background: #f8fafc;
+      border-color: #c6dafc;
+      color: #1f2937;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+      transform: none;
+    }
+    .btn-google-signin:focus-visible { outline: 2px solid var(--accent-alt); outline-offset: 2px; }
+    .google-user-chip {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .google-user-chip.active { display: inline-flex; }
+    .google-user-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--accent-alt);
+      background: var(--bg-elevated);
       flex-shrink: 0;
     }
-    .cloud-dot.synced { background: #22c55e; box-shadow: 0 0 10px rgba(34,197,94,0.7); }
-    .cloud-dot.syncing { background: #38bdf8; animation: pulseDot 1s infinite ease-in-out; }
-    .cloud-dot.pending { background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.65); }
-    .cloud-dot.error { background: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.65); }
-    .cloud-avatar {
-      width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
-      border: 1px solid rgba(255,255,255,0.3);
-      display: none;
-    }
-    .cloud-avatar.visible { display: block; }
-    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.6; } }
-
-    .cloud-dropdown {
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      width: 290px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 12px;
-      box-shadow: 0 22px 55px rgba(0,0,0,0.6);
-      z-index: 60;
-      display: none;
+    .google-user-meta {
+      display: flex;
       flex-direction: column;
-      gap: 8px;
+      line-height: 1.15;
+      max-width: 165px;
     }
-    .cloud-dropdown.open { display: flex; }
-    .cloud-profile-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px;
-      border-radius: 10px;
-      background: var(--bg-glass);
-      border: 1px solid var(--border-subtle);
+    .google-user-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .cloud-profile-box img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
-    .cloud-profile-fallback {
-      width: 36px; height: 36px; border-radius: 50%;
-      background: linear-gradient(135deg, #4285f4, #34a853);
-      display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0;
-    }
-    .cloud-meta { font-size: 12px; min-width: 0; flex: 1; }
-    .cloud-meta strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cloud-meta span { color: var(--text-muted); font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cloud-status-line {
-      font-family: var(--font-mono);
+    .google-sync-status {
       font-size: 11px;
-      color: var(--text-secondary);
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .cloud-dd-btn {
-      width: 100%;
-      justify-content: flex-start;
-      padding: 0 12px;
-      height: 34px;
-      font-size: 12.5px;
+    .google-sync-status.ok { color: #4ade80; }
+    .google-sync-status.syncing { color: #38bdf8; }
+    .google-sync-status.warn { color: #fbbf24; }
+    .google-auth-bar .btn-icon-sm {
+      height: 30px;
+      padding: 0 8px;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .google-auth-bar .btn-signout {
+      height: 30px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.28);
+      background: rgba(248, 113, 113, 0.08);
+    }
+    .google-auth-bar .btn-signout:hover {
+      background: rgba(248, 113, 113, 0.16);
+      border-color: rgba(248, 113, 113, 0.5);
     }
 
     /* HERO RPG PROFILE */
@@ -1089,30 +1091,30 @@
         </button>
 
         <!-- GOOGLE LOGIN & CLOUD SYNC -->
-        <div class="cloud-wrapper">
-          <button class="cloud-btn" id="cloudToggleBtn" type="button" title="Login Google e sincronização na nuvem">
-            <img id="cloudAvatar" class="cloud-avatar" alt="Avatar Google" />
-            <span id="cloudDot" class="cloud-dot"></span>
-            <span id="cloudBtnLabel">Entrar Google</span>
+        <div class="google-auth-bar" id="google-auth-bar">
+          <button type="button" class="btn btn-google-signin" id="btn-google-login" onclick="handleGoogleAuthAction()" title="Entrar com sua conta Google para sincronizar sua retrospectiva na nuvem">
+            <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            <span id="btn-google-login-label">Entrar com Google</span>
           </button>
-          <div id="cloudDropdown" class="cloud-dropdown">
-            <div class="cloud-profile-box">
-              <img id="ddAvatarImg" class="hidden" alt="Avatar" />
-              <div id="ddAvatarFallback" class="cloud-profile-fallback">G</div>
-              <div class="cloud-meta">
-                <strong id="ddUserName">Modo Local (Offline)</strong>
-                <span id="ddUserEmail">Conecte sua conta Google para sincronizar</span>
-              </div>
+
+          <div class="google-user-chip" id="google-user-chip">
+            <img class="google-user-avatar" id="google-user-avatar" alt="Avatar Google" referrerpolicy="no-referrer" />
+            <div class="google-user-meta">
+              <span class="google-user-name" id="google-user-name">Usuário Google</span>
+              <span class="google-sync-status" id="google-sync-status">Local (Navegador)</span>
             </div>
-            <div class="cloud-status-line">
-              <span id="ddStatusText">LocalStorage ativo</span>
-              <span id="ddEngineTag" style="color:var(--accent-alt);">DRIVE/FB</span>
-            </div>
-            <button class="btn cloud-dd-btn btn-primary" id="ddSignInBtn" type="button">🔑 Entrar com Google</button>
-            <button class="btn cloud-dd-btn hidden" id="ddSyncNowBtn" type="button">↻ Sincronizar agora</button>
-            <button class="btn cloud-dd-btn" id="ddConfigBtn" type="button">⚙ Configurar Nuvem (GitHub Pages)</button>
-            <button class="btn cloud-dd-btn btn-danger hidden" id="ddSignOutBtn" type="button">⎋ Sair da conta Google</button>
+            <button type="button" class="btn btn-icon-sm" id="btn-google-sync-now" onclick="handleGoogleAuthAction()" title="Sincronizar agora com o Google Drive">🔄</button>
+            <button type="button" class="btn btn-signout" onclick="signOutGoogleAccount()" title="Sair da conta Google">Sair</button>
           </div>
+
+          <span class="google-sync-status" id="google-local-status">Local (Navegador)</span>
+
+          <button type="button" class="btn btn-icon-sm" onclick="openDriveConfigModal()" title="Configurar Google OAuth Client ID">⚙️</button>
         </div>
       </div>
     </div>
@@ -1228,95 +1230,35 @@
     </div>
   </div>
 
-  <!-- CLOUD CONFIG MODAL (GITHUB PAGES) -->
-  <div class="modal-backdrop" id="cloudConfigModal">
-    <div class="modal modal-wide">
-      <div class="modal-head">
-        <div>
-          <div class="card-tag" style="color:#4285f4;">GOOGLE OAUTH 2.0 + PERSISTÊNCIA</div>
-          <h2>Configurar Nuvem para GitHub Pages</h2>
-        </div>
-        <button class="modal-close" data-close="cloudConfigModal" aria-label="Fechar">×</button>
-      </div>
-      <div class="modal-body">
-        <div class="tabs-bar">
-          <button class="tab-btn active" data-cloudtab="drive">Google Drive (AppData)</button>
-          <button class="tab-btn" data-cloudtab="firebase">Firebase (Auth + Firestore)</button>
-        </div>
-
-        <div id="cloudProtocolWarn" class="hidden" style="padding:10px 12px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); color:#fde68a; font-size:12.5px;">
-          ⚠ Você abriu este arquivo via <code>file://</code>. O Google OAuth exige um servidor HTTP/HTTPS (ex.: <code>http://localhost:8000</code> ou seu domínio no <strong>GitHub Pages</strong>).
-        </div>
-
-        <div id="cloudTabDrive" style="display:flex; flex-direction:column; gap:14px;">
-          <div>
-            <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:6px;">
-              Origem atual detectada (cole em <strong>Origens JavaScript autorizadas</strong> no Google Cloud Console):
-            </label>
-            <div class="code-copy-box">
-              <span id="detectedOriginText">https://seu-usuario.github.io</span>
-              <button class="btn btn-sm" id="copyOriginBtn" type="button">Copiar</button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="cfgGoogleClientId">Google OAuth Client ID (Web Application)</label>
-            <input id="cfgGoogleClientId" class="input mono" placeholder="1234567890-abcdef.apps.googleusercontent.com" />
-            <span class="help-txt">Salvo localmente no navegador. Você também pode colar no bloco <code>DEFAULT_CLOUD_CONFIG</code> no topo do script para publicar pronto no GitHub Pages.</span>
-          </div>
-
-          <div style="padding:12px 14px; border-radius:12px; background:var(--bg-glass); border:1px solid var(--border-subtle); font-size:12.5px; color:var(--text-secondary);">
-            <strong style="color:var(--text-primary); display:block; margin-bottom:6px;">Checklist rápido (sem backend e sem Client Secret):</strong>
-            <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
-              <li>No <strong>Google Cloud Console</strong>, crie/selecione um projeto e ative a <strong>Google Drive API</strong>.</li>
-              <li>Em <em>Tela de permissão OAuth</em>, adicione os escopos <code>openid</code>, <code>email</code>, <code>profile</code> e <code>https://www.googleapis.com/auth/drive.appdata</code>.</li>
-              <li>Em <em>Credenciais → Criar ID do cliente OAuth → Aplicativo da Web</em>, cole a origem acima em <strong>Origens JavaScript autorizadas</strong>.</li>
-              <li>Copie o <strong>Client ID</strong>, cole aqui, salve e clique em <strong>Entrar com Google</strong>. Seus dados ficarão salvos em <code>nexus-retrospectiva-data.json</code> na pasta oculta AppData do seu próprio Drive.</li>
-            </ol>
-          </div>
-        </div>
-
-        <div id="cloudTabFirebase" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-          <div class="form-group">
-            <label for="cfgFirebaseJson">Firebase Web SDK Config (JSON)</label>
-            <textarea id="cfgFirebaseJson" class="textarea mono" style="min-height:140px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
-            <span class="help-txt">Opcional: se preenchido, o Nexus usará <strong>Firebase Authentication (Google) + Cloud Firestore</strong> (coleção <code>nexus_backups</code>) automaticamente no lugar do Google Drive.</span>
-          </div>
-          <div class="form-group">
-            <label for="cfgActiveEngine">Motor de Sincronização Preferido</label>
-            <select id="cfgActiveEngine" class="select-pill">
-              <option value="auto">Automático (Firebase se configurado, senão Google Drive)</option>
-              <option value="drive">Google Drive AppData (GIS OAuth)</option>
-              <option value="firebase">Firebase Auth + Firestore</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="modal-foot" style="justify-content:space-between;">
-        <button class="btn btn-sm btn-danger" id="cfgClearCloudBtn" type="button">Limpar Credenciais</button>
-        <div style="display:flex; gap:8px;">
-          <button class="btn" data-close="cloudConfigModal" type="button">Fechar</button>
-          <button class="btn btn-primary" id="cfgSaveCloudBtn" type="button">Salvar Configuração</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- CONFLICT RESOLUTION MODAL -->
-  <div class="modal-backdrop" id="conflictModal">
+  <!-- GOOGLE DRIVE CONFIG MODAL -->
+  <div class="modal-backdrop" id="modal-drive-config" onclick="if(event.target===this) closeDriveConfigModal()">
     <div class="modal modal-narrow">
       <div class="modal-head">
         <div>
-          <div class="card-tag" style="color:#f59e0b;">CONFLITO DE VERSÕES</div>
-          <h2>Qual backup você quer manter?</h2>
+          <div class="card-tag" style="color:#4285f4;">GOOGLE DRIVE APPDATA</div>
+          <h2>🔐 Login Google &amp; Sincronização Drive</h2>
+        </div>
+        <button type="button" class="modal-close" data-close="modal-drive-config" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="help-txt" style="margin:0; font-size:13px; line-height:1.5; color:var(--text-secondary);">
+          O login usa seu <strong>ID do Cliente OAuth 2.0</strong> do Google Cloud (escopos <code>userinfo</code> + <code>drive.appdata</code>) para vincular seu perfil Google e salvar sua retrospectiva na pasta oculta do app no seu Drive.
+        </p>
+        <div class="form-group">
+          <label for="input-google-client-id">Google OAuth 2.0 Client ID:</label>
+          <input type="text" id="input-google-client-id" class="input mono" placeholder="1234567890-abcxyz.apps.googleusercontent.com" />
+        </div>
+        <div class="help-txt" style="background:var(--bg-glass); padding:10px 12px; border-radius:10px; border:1px solid var(--border-subtle); line-height:1.7;">
+          <strong>Origem atual desta página:</strong> <code id="current-origin-display"></code><br/>
+          <strong>Origem GitHub Pages:</strong> <code>https://rjnegreiros.github.io</code><br/>
+          A sessão Google fica salva neste navegador para reconectar e sincronizar após atualizar a página.
         </div>
       </div>
-      <div class="modal-body" id="conflictBody"></div>
       <div class="modal-foot" style="justify-content:space-between;">
-        <button class="btn btn-sm" id="conflictBackupBtn" type="button">⬇ Baixar backup local antes</button>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn" id="conflictKeepLocalBtn" type="button">Manter Local</button>
-          <button class="btn btn-primary" id="conflictUseCloudBtn" type="button">Usar Nuvem</button>
+        <button type="button" class="btn" id="btn-drive-disconnect" onclick="signOutGoogleAccount()" style="display:none; color:#fca5a5;">Desconectar Conta</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+          <button type="button" class="btn" data-close="modal-drive-config">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveDriveClientIdAndConnect()">Salvar e Entrar</button>
         </div>
       </div>
     </div>
@@ -1379,19 +1321,10 @@
     "use strict";
 
     /* =====================================================================
-       CONFIGURAÇÃO PADRÃO DE NUVEM (edite aqui para publicar no GitHub Pages)
+       CHAVES DE ARMAZENAMENTO LOCAL
        ===================================================================== */
-    const DEFAULT_CLOUD_CONFIG = {
-      googleClientId: "",   // Cole seu OAuth 2.0 Client ID (Web App) aqui se desejar auto-config
-      firebaseConfig: null, // Opcional: objeto { apiKey, authDomain, projectId, appId, ... }
-      preferredEngine: "auto" // "auto" | "drive" | "firebase"
-    };
-
     const STORAGE_KEY = "nexus_retrospectiva_v2_data";
     const PREFS_KEY = "nexus_retrospectiva_v2_prefs";
-    const CLOUD_CFG_KEY = "nexus_retrospectiva_cloud_cfg";
-    const DRIVE_FILE_NAME = "nexus-retrospectiva-data.json";
-    const DRIVE_SCOPES = "openid email profile https://www.googleapis.com/auth/drive.appdata";
 
     /* =====================================================================
        UTILITÁRIOS SEGUROS
@@ -1770,8 +1703,8 @@
       } catch (e) {
         showToast("Aviso: espaço de armazenamento local quase cheio.", 4000);
       }
-      if (triggerCloud && window.NexusCloudSync) {
-        window.NexusCloudSync.schedulePush();
+      if (triggerCloud && typeof window.scheduleDriveCloudSync === "function") {
+        window.scheduleDriveCloudSync();
       }
     }
 
@@ -3052,430 +2985,553 @@
       showToast("★ KONAMI CODE! Modo Arcade CRT alternado + insígnia desbloqueada!", 4500);
     }
 
-    /* =====================================================================
-       MÓDULO DE LOGIN GOOGLE & SINCRONIZAÇÃO PERSISTENTE (window.NexusCloudSync)
-       Dual Engine: Google Identity Services + Drive AppData  |  Firebase Auth + Firestore
-       ===================================================================== */
-    const NexusCloudSync = (function () {
-      let config = loadCloudConfig();
-      let accessToken = null;
-      let tokenExpiresAt = 0;
-      let driveFileId = null;
-      let user = null; // { name, email, picture }
-      let syncState = "local"; // local | syncing | synced | pending | error
-      let lastSyncAt = null;
-      let debounceTimer = null;
+    // =========================================================================
+    // LOGIN COM GOOGLE + SINCRONIZAÇÃO AUTOMÁTICA GOOGLE DRIVE (appDataFolder)
+    // =========================================================================
+    (function () {
+      const DEFAULT_GOOGLE_CLIENT_ID = "480791572199-9kj2fptc7dr803sq61opf9gq58rtemp7.apps.googleusercontent.com";
+      const GITHUB_PAGES_URL = "https://rjnegreiros.github.io/Year-Review-Project/";
+
+      const DRIVE_CLIENT_ID_KEY = "nexus_retrospectiva_google_oauth_client_id_v1";
+      const USER_PROFILE_KEY = "nexus_retrospectiva_google_user_profile_v1";
+      const GOOGLE_SESSION_KEY = "nexus_retrospectiva_google_session_v1";
+      const LEGACY_CLOUD_CFG_KEY = "nexus_retrospectiva_cloud_cfg";
+      const GSI_SCRIPT_URL = "https://accounts.google.com/gsi/client";
+      const TOKEN_EXPIRY_MARGIN_MS = 15000;
+
+      const GOOGLE_SCOPES = [
+        "https://www.googleapis.com/auth/drive.appdata",
+        "https://www.googleapis.com/auth/userinfo.profile",
+        "https://www.googleapis.com/auth/userinfo.email"
+      ].join(" ");
+
+      const DRIVE_STATE_FILENAME = "nexus-retrospectiva-data.json";
+
       let tokenClient = null;
-      let fbAuth = null;
-      let fbDb = null;
-      let fbAppMod = null;
-      let pendingConflict = null;
+      let gsiScriptPromise = null;
+      let accessToken = null;
+      let accessTokenExpiresAt = 0;
+      let driveFileId = null;
+      let syncDebounceTimer = null;
+      let isSyncing = false;
+      let currentUser = loadSavedProfile();
 
-      function loadCloudConfig() {
-        let stored = {};
-        try { stored = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "{}"); } catch (e) {}
-        let winFb = null;
+      function loadSavedProfile() {
         try {
-          if (typeof window.__firebase_config === "string") winFb = JSON.parse(window.__firebase_config);
-          else if (window.__firebase_config && typeof window.__firebase_config === "object") winFb = window.__firebase_config;
-        } catch (e) {}
-        return {
-          googleClientId: (stored.googleClientId || DEFAULT_CLOUD_CONFIG.googleClientId || "").trim(),
-          firebaseConfig: stored.firebaseConfig || winFb || DEFAULT_CLOUD_CONFIG.firebaseConfig || null,
-          preferredEngine: stored.preferredEngine || DEFAULT_CLOUD_CONFIG.preferredEngine || "auto"
-        };
-      }
-
-      function saveCloudConfig(next) {
-        config = Object.assign({}, config, next);
-        try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(config)); } catch (e) {}
-        tokenClient = null;
-        updateUI();
-      }
-
-      function getActiveEngine() {
-        if (config.preferredEngine === "firebase" && config.firebaseConfig) return "firebase";
-        if (config.preferredEngine === "drive") return "drive";
-        if (config.firebaseConfig && config.firebaseConfig.apiKey) return "firebase";
-        return "drive";
-      }
-
-      function setStatus(st, msg) {
-        syncState = st;
-        updateUI(msg);
-      }
-
-      function updateUI(extraMsg) {
-        const dot = document.getElementById("cloudDot");
-        const label = document.getElementById("cloudBtnLabel");
-        const av = document.getElementById("cloudAvatar");
-        const ddAv = document.getElementById("ddAvatarImg");
-        const ddFb = document.getElementById("ddAvatarFallback");
-        const ddName = document.getElementById("ddUserName");
-        const ddEmail = document.getElementById("ddUserEmail");
-        const ddStatus = document.getElementById("ddStatusText");
-        const ddEngine = document.getElementById("ddEngineTag");
-        const ddSignIn = document.getElementById("ddSignInBtn");
-        const ddSync = document.getElementById("ddSyncNowBtn");
-        const ddOut = document.getElementById("ddSignOutBtn");
-
-        if (!dot) return;
-        dot.className = "cloud-dot" + (syncState === "local" ? "" : " " + syncState);
-        const engine = getActiveEngine();
-        ddEngine.textContent = engine === "firebase" ? "FIREBASE" : "G-DRIVE";
-
-        if (user) {
-          ddName.textContent = user.name || "Conta Google";
-          ddEmail.textContent = user.email || "";
-          if (user.picture) {
-            av.src = user.picture; av.classList.add("visible");
-            ddAv.src = user.picture; ddAv.classList.remove("hidden");
-            ddFb.classList.add("hidden");
-          } else {
-            av.classList.remove("visible");
-            ddAv.classList.add("hidden");
-            ddFb.textContent = (user.name || "G").charAt(0).toUpperCase();
-            ddFb.classList.remove("hidden");
-          }
-          ddSignIn.classList.add("hidden");
-          ddSync.classList.remove("hidden");
-          ddOut.classList.remove("hidden");
-
-          if (syncState === "syncing") label.textContent = "Sincronizando...";
-          else if (syncState === "synced") label.textContent = "Sincronizado";
-          else if (syncState === "pending") label.textContent = "Pendente";
-          else if (syncState === "error") label.textContent = "Erro Sync";
-          else label.textContent = (user.name || "Google").split(" ")[0];
-        } else {
-          av.classList.remove("visible");
-          ddAv.classList.add("hidden");
-          ddFb.textContent = "G";
-          ddFb.classList.remove("hidden");
-          ddName.textContent = "Modo Local (Offline)";
-          ddEmail.textContent = "Conecte sua conta Google para sincronizar";
-          ddSignIn.classList.remove("hidden");
-          ddSync.classList.add("hidden");
-          ddOut.classList.add("hidden");
-          label.textContent = "Entrar Google";
-        }
-
-        const timeLabel = lastSyncAt ? fmtDate(lastSyncAt) : "nunca";
-        ddStatus.textContent = extraMsg || (
-          syncState === "syncing" ? "Enviando/lendo nuvem..." :
-          syncState === "synced" ? `Salvo: ${timeLabel}` :
-          syncState === "pending" ? "Offline — aguardando rede" :
-          syncState === "error" ? "Falha na última sincronização" :
-          "LocalStorage ativo"
-        );
-      }
-
-      /* ---------- MOTOR 1: GOOGLE DRIVE APPDATA (GIS OAUTH) ---------- */
-      async function ensureGisClient() {
-        if (!config.googleClientId) {
-          openCloudConfigModal("drive");
-          showToast("Configure seu Google OAuth Client ID para conectar ao Drive.", 4200);
+          const raw = localStorage.getItem(USER_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
           return null;
         }
-        await loadScript("https://accounts.google.com/gsi/client");
-        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-          throw new Error("Biblioteca Google Identity Services indisponível.");
-        }
-        if (!tokenClient) {
-          tokenClient = window.google.accounts.oauth2.initTokenClient({
-            client_id: config.googleClientId,
-            scope: DRIVE_SCOPES,
-            callback: () => {}
-          });
-        }
-        return tokenClient;
       }
 
-      async function signInDrive() {
-        if (window.location.protocol === "file:") {
-          openCloudConfigModal("drive");
-          showToast("OAuth não funciona via file://. Hospede no GitHub Pages ou localhost.", 4500);
+      function saveUserProfile(profile) {
+        currentUser = profile;
+        try {
+          if (profile) {
+            localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
+          } else {
+            localStorage.removeItem(USER_PROFILE_KEY);
+          }
+        } catch (err) {
+          console.warn("Não foi possível salvar o perfil Google localmente:", err);
+        }
+      }
+
+      function loadSavedGoogleSession() {
+        try {
+          const raw = localStorage.getItem(GOOGLE_SESSION_KEY);
+          if (!raw) return null;
+          const session = JSON.parse(raw);
+          const token = session && typeof session.accessToken === "string" ? session.accessToken : "";
+          const expiresAt = Number(session && session.expiresAt);
+          if (!token || !Number.isFinite(expiresAt) || expiresAt <= Date.now() + TOKEN_EXPIRY_MARGIN_MS) {
+            localStorage.removeItem(GOOGLE_SESSION_KEY);
+            return null;
+          }
+          return { accessToken: token, expiresAt: expiresAt };
+        } catch (_) {
+          try { localStorage.removeItem(GOOGLE_SESSION_KEY); } catch (__) {}
+          return null;
+        }
+      }
+
+      function persistGoogleSession() {
+        try {
+          localStorage.setItem(GOOGLE_SESSION_KEY, JSON.stringify({
+            accessToken: accessToken,
+            expiresAt: accessTokenExpiresAt
+          }));
+        } catch (err) {
+          console.warn("Não foi possível persistir a sessão Google localmente:", err);
+        }
+      }
+
+      function clearGoogleSession() {
+        try { localStorage.removeItem(GOOGLE_SESSION_KEY); } catch (_) {}
+      }
+
+      function hasValidAccessToken() {
+        return Boolean(accessToken && accessTokenExpiresAt > Date.now() + TOKEN_EXPIRY_MARGIN_MS);
+      }
+
+      function invalidateAccessToken() {
+        accessToken = null;
+        accessTokenExpiresAt = 0;
+        driveFileId = null;
+        clearGoogleSession();
+      }
+
+      function getActiveClientId() {
+        let saved = "";
+        try { saved = (localStorage.getItem(DRIVE_CLIENT_ID_KEY) || "").trim(); } catch (_) {}
+        if (!saved) {
+          try {
+            const legacy = JSON.parse(localStorage.getItem(LEGACY_CLOUD_CFG_KEY) || "{}");
+            saved = (legacy.googleClientId || "").trim();
+          } catch (_) {}
+        }
+        if (saved) return saved;
+        if (DEFAULT_GOOGLE_CLIENT_ID && !DEFAULT_GOOGLE_CLIENT_ID.startsWith("COLE_SEU_")) {
+          return DEFAULT_GOOGLE_CLIENT_ID.trim();
+        }
+        return "";
+      }
+
+      function formatTimeNow() {
+        return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function updateGoogleAuthUI(state, statusText) {
+        const loginBtn = document.getElementById("btn-google-login");
+        const loginLabel = document.getElementById("btn-google-login-label");
+        const userChip = document.getElementById("google-user-chip");
+        const avatarEl = document.getElementById("google-user-avatar");
+        const nameEl = document.getElementById("google-user-name");
+        const syncStatusEl = document.getElementById("google-sync-status");
+        const localStatusEl = document.getElementById("google-local-status");
+        const disconnectBtn = document.getElementById("btn-drive-disconnect");
+
+        if (!loginBtn || !userChip) return;
+
+        if (currentUser && (state === "connected" || state === "expired" || state === "syncing")) {
+          loginBtn.style.display = "none";
+          userChip.classList.add("active");
+          if (disconnectBtn) disconnectBtn.style.display = "inline-flex";
+          if (localStatusEl) localStatusEl.style.display = "none";
+
+          if (avatarEl) {
+            avatarEl.src = currentUser.picture || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232f6b55'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E";
+          }
+          if (nameEl) {
+            nameEl.textContent = currentUser.given_name || currentUser.name || currentUser.email || "Conta Google";
+            nameEl.title = currentUser.email || currentUser.name || "";
+          }
+          if (syncStatusEl) {
+            syncStatusEl.classList.remove("ok", "syncing", "warn");
+            if (state === "connected") syncStatusEl.classList.add("ok");
+            if (state === "syncing") syncStatusEl.classList.add("syncing");
+            if (state === "expired") syncStatusEl.classList.add("warn");
+            if (statusText) {
+              syncStatusEl.textContent = statusText;
+              syncStatusEl.title = statusText;
+            }
+          }
+        } else {
+          loginBtn.style.display = "inline-flex";
+          userChip.classList.remove("active");
+          if (disconnectBtn) disconnectBtn.style.display = "none";
+          if (localStatusEl) {
+            localStatusEl.style.display = "inline";
+            localStatusEl.textContent = statusText || "Local (Navegador)";
+          }
+          if (loginLabel) {
+            loginLabel.textContent = state === "iframe" ? "Abrir GitHub p/ Login" : "Entrar com Google";
+          }
+        }
+      }
+
+      function buildFullStatePayload() {
+        return Object.assign({}, appState, {
+          app: "NexusRetrospectiva",
+          version: 2,
+          updatedAt: new Date().toISOString(),
+          userEmail: currentUser ? currentUser.email : null
+        });
+      }
+
+      function applyFullStatePayload(payload) {
+        if (!payload || typeof payload !== "object") return;
+        appState = normalizeState(payload);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (err) {
+          console.warn("Não foi possível salvar o estado restaurado da nuvem:", err);
+        }
+        if (typeof renderAll === "function") renderAll();
+      }
+
+      function comparableState(state) {
+        const normalized = normalizeState(state);
+        return JSON.stringify({ activeYear: normalized.activeYear, years: normalized.years });
+      }
+
+      async function fetchGoogleUserProfile() {
+        try {
+          const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+            headers: { Authorization: `Bearer ${accessToken}` }
+          });
+          if (!res.ok) return;
+          const info = await res.json();
+          if (info && (info.email || info.name)) {
+            saveUserProfile({
+              name: info.name || "",
+              given_name: info.given_name || "",
+              email: info.email || "",
+              picture: info.picture || ""
+            });
+          }
+        } catch (err) {
+          console.warn("Não foi possível obter perfil Google:", err);
+        }
+      }
+
+      async function driveApiFetch(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        headers.set("Authorization", `Bearer ${accessToken}`);
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+          invalidateAccessToken();
+          updateGoogleAuthUI("expired", "⚠️ Sessão expirada (clique 🔄)");
+          throw new Error("Sessão Google expirada. Clique em 🔄 para reconectar.");
+        }
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Google Drive API (${res.status}): ${errText}`);
+        }
+        return res;
+      }
+
+      async function findCloudStateFile() {
+        const q = encodeURIComponent(`name='${DRIVE_STATE_FILENAME}' and trashed=false`);
+        const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=1`;
+        const res = await driveApiFetch(url);
+        const data = await res.json();
+        return (data.files && data.files.length > 0) ? data.files[0] : null;
+      }
+
+      async function downloadCloudStateFile(fileId) {
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`;
+        const res = await driveApiFetch(url);
+        return await res.json();
+      }
+
+      async function createCloudStateFile(payload) {
+        const metadata = {
+          name: DRIVE_STATE_FILENAME,
+          parents: ["appDataFolder"],
+          mimeType: "application/json"
+        };
+        const boundary = "-------nexus_retrospectiva_boundary_" + Date.now();
+        const body =
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(payload)}\r\n` +
+          `--${boundary}--`;
+
+        const res = await driveApiFetch(
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime",
+          {
+            method: "POST",
+            headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+            body
+          }
+        );
+        const created = await res.json();
+        driveFileId = created.id;
+        return created;
+      }
+
+      async function updateCloudStateFile(fileId, payload) {
+        const url = `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,modifiedTime`;
+        const res = await driveApiFetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json; charset=UTF-8" },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      }
+
+      async function onGoogleAuthenticated(silentMode) {
+        if (isSyncing) return;
+        isSyncing = true;
+        try {
+          await fetchGoogleUserProfile();
+          updateGoogleAuthUI("syncing", "⏳ Sincronizando...");
+
+          const existing = await findCloudStateFile();
+          const localPayload = buildFullStatePayload();
+          const localComparable = comparableState(localPayload);
+          const localItemCount = countStateItems(localPayload);
+          let hasLocalSavedState = false;
+          try { hasLocalSavedState = Boolean(localStorage.getItem(STORAGE_KEY)); } catch (_) {}
+
+          if (!existing) {
+            await createCloudStateFile(localPayload);
+            updateGoogleAuthUI("connected", `☁️ Salvo • ${formatTimeNow()}`);
+            if (!silentMode) showToast(`✅ Bem-vindo, ${currentUser && (currentUser.given_name || currentUser.name) || "usuário"}! Retrospectiva salva na nuvem.`);
+          } else {
+            driveFileId = existing.id;
+            const cloudPayload = await downloadCloudStateFile(driveFileId);
+            const cloudComparable = comparableState(cloudPayload);
+            const cloudItemCount = countStateItems(cloudPayload);
+            const sameData = localComparable === cloudComparable;
+
+            if ((!hasLocalSavedState || localItemCount === 0) && cloudItemCount > 0) {
+              applyFullStatePayload(cloudPayload);
+              updateGoogleAuthUI("connected", `☁️ Restaurado (${cloudItemCount})`);
+              showToast(`☁️ Retrospectiva restaurada da conta Google (${cloudItemCount} registros)!`);
+            } else if (sameData) {
+              updateGoogleAuthUI("connected", `☁️ Sincronizado • ${formatTimeNow()}`);
+              if (!silentMode) showToast("☁️ Retrospectiva sincronizada!");
+            } else if (
+              !silentMode &&
+              localItemCount > 0 &&
+              cloudItemCount > 0
+            ) {
+              const cloudDate = cloudPayload.updatedAt
+                ? new Date(cloudPayload.updatedAt).toLocaleString("pt-BR")
+                : "data desconhecida";
+              const useCloud = confirm(
+                `Encontramos uma retrospectiva salva na sua conta Google (${cloudItemCount} registros em ${cloudDate}).\n\n` +
+                `• Clique em OK para CARREGAR a retrospectiva da nuvem (recomendado).\n` +
+                `• Clique em Cancelar para SOBRESCREVER a nuvem com os dados locais atuais (${localItemCount} registros).`
+              );
+              if (useCloud) {
+                applyFullStatePayload(cloudPayload);
+                updateGoogleAuthUI("connected", `☁️ Sincronizado • ${formatTimeNow()}`);
+                showToast("☁️ Retrospectiva da nuvem carregada!");
+              } else {
+                await updateCloudStateFile(driveFileId, localPayload);
+                updateGoogleAuthUI("connected", `☁️ Nuvem atualizada • ${formatTimeNow()}`);
+                showToast("☁️ Dados locais enviados para a nuvem!");
+              }
+            } else {
+              await updateCloudStateFile(driveFileId, localPayload);
+              updateGoogleAuthUI("connected", `☁️ Sincronizado • ${formatTimeNow()}`);
+              if (!silentMode) showToast("☁️ Conta Google sincronizada!");
+            }
+          }
+        } catch (err) {
+          console.error("Erro na sincronização Google:", err);
+          updateGoogleAuthUI("expired", "❌ Erro ao sincronizar");
+          if (!silentMode) showToast(`❌ ${err.message}`);
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      async function pushStateToDriveNow() {
+        if (!hasValidAccessToken() || isSyncing) return false;
+        isSyncing = true;
+        updateGoogleAuthUI("syncing", "⏳ Salvando...");
+        try {
+          const payload = buildFullStatePayload();
+          if (!driveFileId) {
+            const existing = await findCloudStateFile();
+            if (existing) driveFileId = existing.id;
+          }
+          if (driveFileId) {
+            await updateCloudStateFile(driveFileId, payload);
+          } else {
+            await createCloudStateFile(payload);
+          }
+          updateGoogleAuthUI("connected", `☁️ Salvo • ${formatTimeNow()}`);
+          return true;
+        } catch (err) {
+          console.error("Erro ao salvar no Google Drive:", err);
+          if (hasValidAccessToken()) updateGoogleAuthUI("expired", "❌ Erro ao salvar");
+          return false;
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      // Mantém compatibilidade com os gatilhos existentes de edição e importação.
+      window.scheduleDriveCloudSync = function () {
+        if (!hasValidAccessToken()) {
+          if (accessToken) {
+            invalidateAccessToken();
+            if (currentUser) updateGoogleAuthUI("expired", "⚠️ Sessão expirada (clique 🔄)");
+          }
           return;
         }
-        const client = await ensureGisClient();
-        if (!client) return;
-        setStatus("syncing", "Aguardando login Google...");
-        await new Promise((resolve, reject) => {
-          client.callback = (resp) => {
-            if (resp && resp.access_token) {
-              accessToken = resp.access_token;
-              tokenExpiresAt = Date.now() + (num(resp.expires_in, 3500) * 1000);
-              resolve(resp);
-            } else {
-              reject(new Error(resp?.error || "Login cancelado."));
+        clearTimeout(syncDebounceTimer);
+        updateGoogleAuthUI("syncing", "⏳ Salvando...");
+        syncDebounceTimer = setTimeout(() => {
+          pushStateToDriveNow();
+        }, 800);
+      };
+
+      async function ensureTokenClient(clientId, silentMode) {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          try {
+            if (!gsiScriptPromise) {
+              gsiScriptPromise = loadScript(GSI_SCRIPT_URL).catch((err) => {
+                gsiScriptPromise = null;
+                throw err;
+              });
             }
-          };
-          client.requestAccessToken({ prompt: user ? "" : "select_account" });
-        });
-        // Busca perfil do usuário
-        const pResp = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        if (pResp.ok) {
-          const info = await pResp.json();
-          user = { name: info.name, email: info.email, picture: info.picture };
+            await gsiScriptPromise;
+          } catch (err) {
+            console.error("Falha ao carregar Google Identity Services:", err);
+            if (!silentMode) showToast("❌ Não foi possível carregar a biblioteca do Google. Verifique sua conexão.", 4000);
+            return false;
+          }
         }
-        showToast("Conectado ao Google Drive!");
-        await pullAndReconcile();
-      }
-
-      async function driveFindFile() {
-        const q = encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`);
-        const r = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=5`, {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        if (!r.ok) throw new Error("Drive API list falhou (" + r.status + ")");
-        const data = await r.json();
-        return (data.files && data.files[0]) || null;
-      }
-
-      async function driveRead() {
-        if (!accessToken || Date.now() > tokenExpiresAt - 15000) return null;
-        const f = await driveFindFile();
-        if (!f) { driveFileId = null; return null; }
-        driveFileId = f.id;
-        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`, {
-          headers: { Authorization: `Bearer ${accessToken}` }
-        });
-        if (!r.ok) throw new Error("Drive API download falhou (" + r.status + ")");
-        return await r.json();
-      }
-
-      async function driveWrite(payload) {
-        const json = JSON.stringify(payload);
-        const boundary = "nexus_boundary_" + Date.now();
-        if (!driveFileId) {
-          const meta = { name: DRIVE_FILE_NAME, parents: ["appDataFolder"], mimeType: "application/json" };
-          const body =
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-            JSON.stringify(meta) + `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
-            json + `\r\n--${boundary}--`;
-          const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              "Content-Type": `multipart/related; boundary=${boundary}`
-            },
-            body
-          });
-          if (!r.ok) throw new Error("Drive API create falhou (" + r.status + ")");
-          const res = await r.json();
-          driveFileId = res.id;
-        } else {
-          const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(driveFileId)}?uploadType=media`, {
-            method: "PATCH",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              "Content-Type": "application/json"
-            },
-            body: json
-          });
-          if (!r.ok) throw new Error("Drive API update falhou (" + r.status + ")");
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          if (!silentMode) showToast("⏳ Biblioteca do Google ainda carregando, tente em 2 segundos...");
+          return false;
         }
-      }
-
-      /* ---------- MOTOR 2: FIREBASE AUTH + FIRESTORE ---------- */
-      async function ensureFirebase() {
-        if (!config.firebaseConfig || !config.firebaseConfig.apiKey) return false;
-        if (fbAuth && fbDb) return true;
-        const appMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
-        const authMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
-        const fsMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
-        const fbApp = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(config.firebaseConfig);
-        fbAuth = authMod.getAuth(fbApp);
-        fbDb = fsMod.getFirestore(fbApp);
-        fbAppMod = { authMod, fsMod };
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: GOOGLE_SCOPES,
+          callback: async (tokenResponse) => {
+            if (tokenResponse && tokenResponse.error) {
+              if (!silentMode) {
+                console.error("OAuth error:", tokenResponse);
+                showToast(`❌ Falha no login Google: ${tokenResponse.error}`);
+              }
+              if (currentUser) {
+                updateGoogleAuthUI("expired", "⚠️ Clique 🔄 para reconectar");
+              }
+              return;
+            }
+            if (!tokenResponse || !tokenResponse.access_token) {
+              if (currentUser) updateGoogleAuthUI("expired", "⚠️ Clique 🔄 para reconectar");
+              return;
+            }
+            accessToken = tokenResponse.access_token;
+            accessTokenExpiresAt = Date.now() + (Math.max(60, Number(tokenResponse.expires_in) || 3600) * 1000);
+            driveFileId = null;
+            persistGoogleSession();
+            await onGoogleAuthenticated(silentMode);
+          }
+        });
         return true;
       }
 
-      async function signInFirebase() {
-        const ok = await ensureFirebase();
-        if (!ok) {
-          openCloudConfigModal("firebase");
-          showToast("Informe o JSON de configuração do Firebase.");
+      window.handleGoogleAuthAction = async function () {
+        if (window.self !== window.top) {
+          showToast("↗️ Abrindo no GitHub Pages para autenticar com Google...");
+          window.open(GITHUB_PAGES_URL, "_blank", "noopener");
           return;
         }
-        setStatus("syncing", "Abrindo login Google (Firebase)...");
-        const provider = new fbAppMod.authMod.GoogleAuthProvider();
-        const res = await fbAppMod.authMod.signInWithPopup(fbAuth, provider);
-        const u = res.user;
-        user = { name: u.displayName, email: u.email, picture: u.photoURL, uid: u.uid };
-        showToast("Conectado via Firebase!");
-        await pullAndReconcile();
-      }
-
-      async function firebaseRead() {
-        if (!user?.uid) return null;
-        const ref = fbAppMod.fsMod.doc(fbDb, "nexus_backups", user.uid);
-        const snap = await fbAppMod.fsMod.getDoc(ref);
-        return snap.exists() ? snap.data().payload : null;
-      }
-
-      async function firebaseWrite(payload) {
-        if (!user?.uid) throw new Error("Usuário Firebase não autenticado.");
-        const ref = fbAppMod.fsMod.doc(fbDb, "nexus_backups", user.uid);
-        await fbAppMod.fsMod.setDoc(ref, { payload, updatedAt: new Date().toISOString() }, { merge: true });
-      }
-
-      /* ---------- RECONCILIAÇÃO & CONFLITO ---------- */
-      async function pullAndReconcile() {
-        setStatus("syncing", "Verificando backup na nuvem...");
-        const engine = getActiveEngine();
-        const cloudRaw = engine === "firebase" ? await firebaseRead() : await driveRead();
-        if (!cloudRaw) {
-          await pushNow();
-          showToast("Primeiro backup enviado para sua nuvem Google!");
-          return;
-        }
-        const cloudState = normalizeState(cloudRaw);
-        const localTime = new Date(appState.updatedAt || 0).getTime();
-        const cloudTime = new Date(cloudState.updatedAt || 0).getTime();
-        const sameData = JSON.stringify(cloudState.years) === JSON.stringify(appState.years);
-
-        if (sameData) {
-          lastSyncAt = new Date().toISOString();
-          setStatus("synced");
+        if (window.location.protocol === "file:") {
+          openDriveConfigModal();
+          showToast("⚠️ O Google OAuth exige HTTP/HTTPS. Abra a página pelo GitHub Pages ou localhost.", 4500);
           return;
         }
 
-        // Abre modal de conflito se ambos tiverem dados divergentes
-        pendingConflict = { cloudState, localTime, cloudTime };
-        document.getElementById("conflictBody").innerHTML = `
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div style="padding:12px;border-radius:12px;background:var(--bg-glass);border:1px solid var(--border-subtle);">
-              <strong style="color:var(--accent-alt);">Versão Local</strong>
-              <div class="help-txt" style="margin-top:6px;">
-                Atualizado: ${fmtDate(appState.updatedAt)}<br/>
-                Anos: ${Object.keys(appState.years).length}<br/>
-                Registros: ${countStateItems(appState)}
-              </div>
-            </div>
-            <div style="padding:12px;border-radius:12px;background:var(--bg-glass);border:1px solid rgba(66,133,244,0.45);">
-              <strong style="color:#93c5fd;">Versão na Nuvem</strong>
-              <div class="help-txt" style="margin-top:6px;">
-                Atualizado: ${fmtDate(cloudState.updatedAt)}<br/>
-                Anos: ${Object.keys(cloudState.years).length}<br/>
-                Registros: ${countStateItems(cloudState)}
-              </div>
-            </div>
-          </div>
-          <div class="help-txt">Recomendamos baixar um backup local antes se tiver dúvidas.</div>
-        `;
-        openModal("conflictModal");
-        setStatus("pending", "Escolha a versão no conflito");
-      }
-
-      async function resolveConflict(choice) {
-        if (!pendingConflict) return;
-        const { cloudState } = pendingConflict;
-        pendingConflict = null;
-        closeModal("conflictModal");
-        if (choice === "cloud") {
-          appState = cloudState;
-          persistLocalState(false);
-          renderAll();
-          lastSyncAt = new Date().toISOString();
-          setStatus("synced");
-          showToast("Dados restaurados da nuvem Google!");
-        } else {
-          await pushNow();
-          showToast("Versão local mantida e enviada para a nuvem!");
-        }
-      }
-
-      async function pushNow() {
-        if (!user) return;
-        if (!navigator.onLine) {
-          setStatus("pending", "Sem internet — salvo localmente");
+        const clientId = getActiveClientId();
+        if (!clientId) {
+          openDriveConfigModal();
           return;
         }
-        try {
-          setStatus("syncing", "Sincronizando alterações...");
-          const engine = getActiveEngine();
-          if (engine === "firebase") await firebaseWrite(appState);
-          else await driveWrite(appState);
-          lastSyncAt = new Date().toISOString();
-          setStatus("synced");
-        } catch (e) {
-          console.error("[NexusCloudSync]", e);
-          setStatus("error", "Erro: " + (e.message || "tente novamente"));
-          showToast("Falha ao sincronizar: " + e.message, 4200);
+
+        if (hasValidAccessToken()) {
+          const saved = await pushStateToDriveNow();
+          if (saved) showToast("☁️ Sincronizado manualmente com sua conta Google!");
+          return;
         }
-      }
-
-      function schedulePush() {
-        if (!user) return;
-        clearTimeout(debounceTimer);
-        setStatus("pending", "Alteração pendente (1,2s)...");
-        debounceTimer = setTimeout(() => { pushNow(); }, 1200);
-      }
-
-      async function signIn() {
-        try {
-          const engine = getActiveEngine();
-          if (engine === "firebase") await signInFirebase();
-          else await signInDrive();
-        } catch (e) {
-          console.error("[NexusCloudSync signIn]", e);
-          setStatus("error", "Login não concluído");
-          showToast("Login Google: " + (e.message || "cancelado ou não autorizado."), 4200);
+        if (accessToken) {
+          invalidateAccessToken();
+          if (currentUser) updateGoogleAuthUI("expired", "⚠️ Sessão expirada (clique 🔄)");
         }
-      }
 
-      async function signOut() {
-        try {
-          if (fbAuth && fbAppMod) await fbAppMod.authMod.signOut(fbAuth);
-          if (accessToken && window.google?.accounts?.oauth2) {
-            window.google.accounts.oauth2.revoke(accessToken, () => {});
-          }
-        } catch (e) {}
-        accessToken = null;
-        tokenExpiresAt = 0;
-        driveFileId = null;
-        user = null;
-        lastSyncAt = null;
-        setStatus("local");
-        showToast("Desconectado da conta Google. Dados locais mantidos.");
-      }
-
-      window.addEventListener("online", () => { if (user) pushNow(); });
-      window.addEventListener("offline", () => { if (user) setStatus("pending", "Offline — aguardando conexão"); });
-
-      return {
-        getConfig: () => config,
-        saveConfig: saveCloudConfig,
-        getActiveEngine,
-        signIn,
-        signOut,
-        pushNow,
-        schedulePush,
-        resolveConflict,
-        updateUI
+        const ready = await ensureTokenClient(clientId, false);
+        if (!ready) return;
+        const reqOpts = { prompt: "" };
+        if (currentUser && currentUser.email) {
+          reqOpts.hint = currentUser.email;
+        }
+        tokenClient.requestAccessToken(reqOpts);
       };
+
+      window.signOutGoogleAccount = function () {
+        if (accessToken && window.google && google.accounts && google.accounts.oauth2) {
+          google.accounts.oauth2.revoke(accessToken, () => {});
+        }
+        clearTimeout(syncDebounceTimer);
+        invalidateAccessToken();
+        tokenClient = null;
+        saveUserProfile(null);
+        closeDriveConfigModal();
+        updateGoogleAuthUI("disconnected", "Local (Navegador)");
+        showToast("🔌 Você saiu da conta Google.");
+      };
+
+      window.openDriveConfigModal = function () {
+        const modal = document.getElementById("modal-drive-config");
+        const input = document.getElementById("input-google-client-id");
+        const originEl = document.getElementById("current-origin-display");
+        if (originEl) originEl.textContent = window.location.origin;
+        if (input) input.value = getActiveClientId();
+        if (modal) modal.classList.add("open");
+      };
+
+      window.closeDriveConfigModal = function () {
+        const modal = document.getElementById("modal-drive-config");
+        if (modal) modal.classList.remove("open");
+      };
+
+      window.saveDriveClientIdAndConnect = function () {
+        const input = document.getElementById("input-google-client-id");
+        const val = (input ? input.value : "").trim();
+        if (!val || !val.includes(".apps.googleusercontent.com")) {
+          showToast("⚠️ Insira um Client ID válido (*.apps.googleusercontent.com)");
+          return;
+        }
+        localStorage.setItem(DRIVE_CLIENT_ID_KEY, val);
+        tokenClient = null;
+        closeDriveConfigModal();
+        handleGoogleAuthAction();
+      };
+
+      // Inicialização ao abrir a página: restaura a sessão persistida e sincroniza.
+      const savedGoogleSession = loadSavedGoogleSession();
+      if (savedGoogleSession) {
+        accessToken = savedGoogleSession.accessToken;
+        accessTokenExpiresAt = savedGoogleSession.expiresAt;
+      }
+
+      if (window.self !== window.top) {
+        updateGoogleAuthUI("iframe", "Modo Incorporado");
+      } else if (savedGoogleSession) {
+        if (currentUser) updateGoogleAuthUI("syncing", "⏳ Reconectando sessão...");
+        setTimeout(() => {
+          if (hasValidAccessToken()) onGoogleAuthenticated(true);
+        }, 0);
+      } else if (currentUser) {
+        updateGoogleAuthUI("expired", "⚠️ Clique 🔄 para reconectar");
+        const reconnectSaved = async () => {
+          const clientId = getActiveClientId();
+          if (!clientId || hasValidAccessToken() || !currentUser) return;
+          const ready = await ensureTokenClient(clientId, true);
+          if (ready && currentUser && !hasValidAccessToken()) {
+            tokenClient.requestAccessToken({ prompt: "none", hint: currentUser.email });
+          }
+        };
+        if (document.readyState === "complete") {
+          setTimeout(reconnectSaved, 0);
+        } else {
+          window.addEventListener("load", () => setTimeout(reconnectSaved, 0), { once: true });
+        }
+      }
     })();
-    window.NexusCloudSync = NexusCloudSync;
-
-    function openCloudConfigModal(tab = "drive") {
-      const cfg = NexusCloudSync.getConfig();
-      document.getElementById("cfgGoogleClientId").value = cfg.googleClientId || "";
-      document.getElementById("cfgFirebaseJson").value = cfg.firebaseConfig ? JSON.stringify(cfg.firebaseConfig, null, 2) : "";
-      document.getElementById("cfgActiveEngine").value = cfg.preferredEngine || "auto";
-      const origin = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "https://seu-usuario.github.io";
-      document.getElementById("detectedOriginText").textContent = origin;
-      document.getElementById("cloudProtocolWarn").classList.toggle("hidden", window.location.protocol !== "file:");
-      switchCloudTab(tab);
-      openModal("cloudConfigModal");
-    }
-
-    function switchCloudTab(tab) {
-      document.querySelectorAll("[data-cloudtab]").forEach((b) => b.classList.toggle("active", b.dataset.cloudtab === tab));
-      document.getElementById("cloudTabDrive").classList.toggle("hidden", tab !== "drive");
-      document.getElementById("cloudTabFirebase").classList.toggle("hidden", tab !== "firebase");
-    }
 
     /* =====================================================================
        MODAIS & RENDER GERAL
@@ -3494,7 +3550,6 @@
       renderYearSelect();
       renderHero();
       renderGrid();
-      NexusCloudSync.updateUI();
     }
 
     /* =====================================================================
@@ -3628,50 +3683,6 @@
         renderAll();
         showToast("Dados padrão restaurados.");
       });
-
-      // Cloud dropdown & modal
-      const dd = document.getElementById("cloudDropdown");
-      document.getElementById("cloudToggleBtn").addEventListener("click", (e) => {
-        e.stopPropagation();
-        dd.classList.toggle("open");
-      });
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest(".cloud-wrapper")) dd.classList.remove("open");
-      });
-      document.getElementById("ddSignInBtn").addEventListener("click", () => { dd.classList.remove("open"); NexusCloudSync.signIn(); });
-      document.getElementById("ddSyncNowBtn").addEventListener("click", () => { dd.classList.remove("open"); NexusCloudSync.pushNow(); });
-      document.getElementById("ddConfigBtn").addEventListener("click", () => { dd.classList.remove("open"); openCloudConfigModal(); });
-      document.getElementById("ddSignOutBtn").addEventListener("click", () => { dd.classList.remove("open"); NexusCloudSync.signOut(); });
-
-      document.querySelectorAll("[data-cloudtab]").forEach((b) => {
-        b.addEventListener("click", () => switchCloudTab(b.dataset.cloudtab));
-      });
-      document.getElementById("copyOriginBtn").addEventListener("click", () => {
-        copyText(document.getElementById("detectedOriginText").textContent, "Origem copiada!");
-      });
-      document.getElementById("cfgSaveCloudBtn").addEventListener("click", () => {
-        const cid = document.getElementById("cfgGoogleClientId").value.trim();
-        const rawFb = document.getElementById("cfgFirebaseJson").value.trim();
-        const eng = document.getElementById("cfgActiveEngine").value;
-        let fbObj = null;
-        if (rawFb) {
-          try { fbObj = JSON.parse(rawFb); } catch (e) { showToast("JSON do Firebase inválido.", 4000); return; }
-        }
-        NexusCloudSync.saveConfig({ googleClientId: cid, firebaseConfig: fbObj, preferredEngine: eng });
-        closeModal("cloudConfigModal");
-        showToast("Configuração de nuvem salva! Agora você pode entrar com Google.");
-      });
-      document.getElementById("cfgClearCloudBtn").addEventListener("click", () => {
-        NexusCloudSync.saveConfig({ googleClientId: "", firebaseConfig: null, preferredEngine: "auto" });
-        document.getElementById("cfgGoogleClientId").value = "";
-        document.getElementById("cfgFirebaseJson").value = "";
-        showToast("Credenciais removidas deste navegador.");
-      });
-
-      // Conflito
-      document.getElementById("conflictBackupBtn").addEventListener("click", exportJson);
-      document.getElementById("conflictKeepLocalBtn").addEventListener("click", () => NexusCloudSync.resolveConflict("local"));
-      document.getElementById("conflictUseCloudBtn").addEventListener("click", () => NexusCloudSync.resolveConflict("cloud"));
 
       // Pôster
       document.getElementById("printPosterBtn").addEventListener("click", () => window.print());
