@@ -3687,6 +3687,22 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(String(reader.result));
+              if (!parsed.years && parsed.books && Array.isArray(parsed.books.items)) {
+                const targetYear = String(parsed.year || appState.activeYear || "2026");
+                appState.years[targetYear] = migrateYearData(
+                  Object.assign({}, getYearData(), {
+                    books: Object.assign({}, getYearData().books, parsed.books)
+                  }),
+                  targetYear
+                );
+                appState.activeYear = targetYear;
+                persistLocalState(true);
+                cmsDraftYear = JSON.parse(JSON.stringify(getYearData()));
+                renderAll();
+                renderCms();
+                showToast(`Livros do Skoob (${targetYear}) importados!`);
+                return;
+              }
             appState = normalizeState(parsed);
             persistLocalState(true);
             cmsDraftYear = JSON.parse(JSON.stringify(getYearData()));
