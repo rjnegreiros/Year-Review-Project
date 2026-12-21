@@ -3361,23 +3361,7 @@
         };
         renderMangaBody();
       } else if (cat === "steam") {
-        bodyEl.innerHTML = `
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.hours)}h</div><div class="kpi-lbl">Jogadas</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.gamesPlayed)}</div><div class="kpi-lbl">Jogos</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.completed)}</div><div class="kpi-lbl">Finalizados</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.steam.achievements)}</div><div class="kpi-lbl">Conquistas</div></div>
-          </div>
-          <div class="rank-list">
-            ${(y.steam.items || []).map((g, i) => `
-              <div class="rank-item">
-                <div class="rank-num">${i + 1}</div>
-                <div class="rank-main"><strong>${esc(g.title)}</strong><span>Status: ${esc(g.status)}</span></div>
-                <div class="rank-right">${fmtNum(g.hours)}h • 🏆 ${fmtNum(g.achievements)}</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
+        bodyEl.innerHTML = buildSteamDetailHtml(y.steam);
       } else if (cat === "xbox") {
         bodyEl.innerHTML = `
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
