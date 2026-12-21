@@ -1,0 +1,39 @@
+name: Sync Steam Replay
+
+on:
+  schedule:
+    - cron: '15 6 * * *'   # 1x por dia às 06:15 UTC
+  workflow_dispatch:        # também permite rodar manualmente na aba Actions
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch Steam Replay
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          STEAM_ID: ${{ secrets.STEAM_ID }}
+          REPLAY_YEAR: '2026'
+        run: python scripts/fetch_steam_replay.py
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/steam-replay-*.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync Steam Replay data"
+            git push
+          fi
