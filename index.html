@@ -663,6 +663,91 @@
     .hm-cell.l3 { background: rgba(102,192,244,0.74); }
     .hm-cell.l4 { background: #66c0f4; box-shadow: 0 0 6px rgba(102,192,244,0.6); }
 
+    /* 5b. STEAM extras (release mix, community pills, detalhes) */
+    .steam-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .steam-release-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border-subtle);
+    }
+    .steam-release-seg { height: 100%; transition: width 0.4s ease; }
+    .steam-release-new { background: #38bdf8; }
+    .steam-release-recent { background: #22c55e; }
+    .steam-release-classic { background: #f59e0b; }
+    .steam-release-legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+    .steam-community-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .steam-mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      background: rgba(102, 192, 244, 0.10);
+      border: 1px solid rgba(102, 192, 244, 0.28);
+      color: var(--text-secondary);
+    }
+    .steam-mini-pill strong { color: var(--text-primary); }
+    .steam-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .steam-detail-tile {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-subtle);
+    }
+    .steam-detail-tile small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .steam-detail-tile strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 20px;
+      margin-top: 2px;
+    }
+    .steam-detail-tile span { font-size: 11px; color: var(--text-secondary); }
+    .steam-split-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+    }
+    @media (max-width: 680px) {
+      .steam-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    
     /* 6. Xbox Ring */
     .xbox-row { display: flex; align-items: center; gap: 16px; }
     .xbox-ring { width: 96px; height: 96px; flex-shrink: 0; }
@@ -1400,7 +1485,26 @@
 
     let coversMapCache = null;
 
+    /* =====================================================================
+       STEAM REPLAY — busca via Cloudflare Worker
+       ===================================================================== */
     const STEAM_WORKER_URL = "https://steam-replay-proxy.juuniinhoo-negreiros.workers.dev";
+
+    // Nomes conhecidos para não depender de rede em apps populares.
+    // Os demais são resolvidos via /appnames do próprio Worker.
+    const KNOWN_STEAM_APPS = {
+      960090: "Bloons TD 6",
+      1623730: "Palworld",
+      306130: "The Elder Scrolls Online",
+      105600: "Terraria",
+      489830: "The Elder Scrolls V: Skyrim Special Edition",
+      377160: "Fallout 4",
+      3620: "Killing Floor",
+      413150: "Stardew Valley",
+      275850: "No Man's Sky",
+      588430: "Fallout Shelter",
+      381210: "Dead by Daylight"
+    };
 
     function parseSteamReplayInput(input) {
       const txt = String(input || "").trim();
@@ -1409,19 +1513,6 @@
       if (/^\d{17}$/.test(txt)) return { steamId: txt, year: appState.activeYear };
       return null;
     }
-
-    const KNOWN_STEAM_APPS = {
-      960090: "Bloons TD 6",
-      1623730: "Palworld",
-      306130: "The Elder Scrolls Online",
-      105600: "Terraria",
-      489830: "The Elder Scrolls V: Skyrim Special Edition",
-      377160: "Fallout 4",
-      3620: "Zuma's Revenge!",
-      413150: "Stardew Valley",
-      275850: "No Man's Sky",
-      2113850: "Spirit City: Lofi Sessions"
-    };
 
     async function resolveSteamAppNames(appids) {
       const names = {};
@@ -1438,7 +1529,7 @@
           const remote = await res.json();
           Object.assign(names, remote);
         }
-      } catch (_) {}
+      } catch (_) { /* silencioso: cai no fallback "Jogo #ID" */ }
       return names;
     }
 
@@ -1461,10 +1552,15 @@
           throw new Error(raw && raw.error ? raw.error : "HTTP " + res.status);
         }
 
-        const statsRoot = raw?.response?.stats || raw?.stats || raw;
-        const playtime = statsRoot?.playtime_stats || statsRoot || {};
-        const total = playtime?.total_stats || {};
-        const games = Array.isArray(playtime?.games) ? playtime.games : [];
+        const statsRoot    = raw?.response?.stats || raw?.stats || raw;
+        const playtime     = statsRoot?.playtime_stats || {};
+        const total        = playtime?.total_stats || {};
+        const games        = Array.isArray(playtime?.games) ? playtime.games : [];
+        const months       = Array.isArray(playtime?.months) ? playtime.months : [];
+        const gameSummary  = Array.isArray(playtime?.game_summary) ? playtime.game_summary : [];
+        const summary      = playtime?.summary_stats || {};
+        const byNumbers    = playtime?.by_numbers || {};
+        const distribution = raw?.response?.distribution || {};
 
         const hasData =
           total.total_playtime_seconds != null ||
@@ -1484,7 +1580,7 @@
         appState.activeYear = parsed.year;
         const st = appState.years[parsed.year].steam;
 
-        // Horas totais e sessões
+        // ---- Totais gerais ----
         if (total.total_playtime_seconds != null) {
           st.hours = Math.round(total.total_playtime_seconds / 3600);
         }
@@ -1492,44 +1588,72 @@
           st.totalSessions = total.total_sessions;
         }
 
-        // Controle vs Teclado/Mouse
+        // ---- Controle vs. teclado/mouse ----
         if (total.controller_playtime_percentagex100 != null) {
-          const ctrlPct = Math.round(total.controller_playtime_percentagex100 / 100);
-          const kbPct = Math.max(0, 100 - ctrlPct);
-          st.inputSetup = `Teclado/Mouse ${kbPct}% • Controle ${ctrlPct}%`;
+          const ctrl = Math.round(total.controller_playtime_percentagex100 / 100);
+          const kb = Math.max(0, 100 - ctrl);
+          st.inputSetup = `Teclado/Mouse ${kb}% • Controle ${ctrl}%`;
         }
 
-        // Maior sequência de dias
-        const streak = playtime?.playtime_streak?.longest_consecutive_days;
-        if (streak != null) {
-          st.streakDays = streak;
+        // ---- Streak ----
+        if (playtime.playtime_streak?.longest_consecutive_days != null) {
+          st.streakDays = playtime.playtime_streak.longest_consecutive_days;
         }
 
-        // Contagem total de jogos (procura em vários locais possíveis)
-        const gamesCount =
-          statsRoot?.games_played ??
-          statsRoot?.total_games ??
-          playtime?.games_played ??
-          statsRoot?.summary?.games_played;
-        if (gamesCount != null) st.gamesPlayed = gamesCount;
-        else if (games.length) st.gamesPlayed = Math.max(st.gamesPlayed || 0, games.length);
+        // ---- Conquistas (summary_stats) ----
+        if (summary.total_achievements != null) {
+          st.achievements = summary.total_achievements;
+        }
+        if (summary.total_rare_achievements != null) {
+          st.rareAchievements = summary.total_rare_achievements;
+        }
+        if (summary.total_games_with_achievements != null) {
+          st.gamesWithAchievements = summary.total_games_with_achievements;
+        }
 
-        // Conquistas (se existirem no JSON completo)
-        const ach = statsRoot?.achievements_stats || statsRoot?.achievements || {};
-        if (ach.achievements_unlocked != null) st.achievements = ach.achievements_unlocked;
-        else if (statsRoot?.achievements_unlocked != null) st.achievements = statsRoot.achievements_unlocked;
+        // ---- Contagem real de jogos do ano (game_summary tem todos) ----
+        const allGamesCount = gameSummary.length || games.length;
+        if (allGamesCount) st.gamesPlayed = allGamesCount;
 
-        if (ach.rare_achievements_unlocked != null) st.rareAchievements = ach.rare_achievements_unlocked;
-        if (ach.completed_achievement_sets != null) st.completed = ach.completed_achievement_sets;
+        // ---- Comunidade (by_numbers) ----
+        st.community = {
+          screenshotsShared: byNumbers.screenshots_shared,
+          giftsSent: byNumbers.gifts_sent,
+          loyaltyReactions: byNumbers.loyalty_reactions,
+          writtenReviews: byNumbers.written_reviews,
+          guidesSubmitted: byNumbers.guides_submitted,
+          workshopContributions: byNumbers.workshop_contributions,
+          badgesEarned: byNumbers.badges_earned,
+          friendsAdded: byNumbers.friends_added,
+          forumPosts: byNumbers.forum_posts,
+          workshopSubscriptions: byNumbers.workshop_subscriptions
+        };
 
-        // Top jogos + nomes
+        // ---- Percentis vs. média do Steam ----
+        st.steamPercentiles = {
+          gamesPlayedPct: byNumbers.games_played_pct,
+          achievementsPct: byNumbers.achievements_pct,
+          streakPct: byNumbers.game_streak_pct,
+          gamesPlayedAvg: byNumbers.games_played_avg,
+          achievementsAvg: byNumbers.achievements_avg,
+          streakAvg: byNumbers.game_streak_avg
+        };
+
+        // ---- Mix de lançamentos (distribution) ----
+        st.releaseMix = {
+          newReleases: distribution.new_releases,
+          recentReleases: distribution.recent_releases,
+          classicReleases: distribution.classic_releases
+        };
+
+        // ---- Top jogos + nomes ----
         const topGamesRaw = games.slice(0, 8).map((g) => {
           const gs = g.stats || {};
           return {
             appid: g.appid,
             hours: Math.round((gs.total_playtime_seconds || 0) / 3600),
             sessions: gs.total_sessions || 0,
-            pctX100: gs.total_playtime_percentagex100 || 0,
+            pct: ((gs.total_playtime_percentagex100 || 0) / 100).toFixed(1),
             seconds: gs.total_playtime_seconds || 0
           };
         });
@@ -1543,31 +1667,30 @@
             appid: g.appid,
             hours: g.hours,
             achievements: 0,
-            status: `${(g.pctX100 / 100).toFixed(1)}% • ${g.sessions} sessões`
+            status: `${g.pct}% • ${g.sessions} sessões`
           }));
         }
 
-        // Heatmap baseado nos meses reais
-        if (Array.isArray(playtime?.months) && playtime.months.length) {
-          const months = playtime.months
+        // ---- Heatmap a partir dos meses reais ----
+        if (months.length) {
+          const sorted = months
             .slice()
             .sort((a, b) => (a.rtime_month || 0) - (b.rtime_month || 0));
-          const secs = months.map((m) => m?.stats?.total_playtime_seconds || 0);
+          const secs = sorted.map((m) => m?.stats?.total_playtime_seconds || 0);
           const maxSec = Math.max(...secs, 1);
 
           const cells = [];
-          months.forEach((m) => {
-            const s = m?.stats?.total_playtime_seconds || 0;
-            const lvl = Math.min(4, Math.round((s / maxSec) * 4));
+          sorted.forEach((m) => {
+            const lvl = Math.min(4, Math.round(((m?.stats?.total_playtime_seconds || 0) / maxSec) * 4));
             for (let i = 0; i < 8; i++) cells.push(lvl);
           });
-          // Preenche até ~104 células para manter o grid bonito
-          while (cells.length < 104) cells.push(cells[cells.length % cells.length] || 0);
+          while (cells.length < 104) cells.push(0);
           st.heatmap = cells.slice(0, 104);
         }
 
-        st.replaySyncedAt = new Date().toISOString();
+        // ---- Metadados ----
         st.steamAccountId = statsRoot?.account_id || st.steamAccountId;
+        st.replaySyncedAt = new Date().toISOString();
 
         persistLocalState();
         renderYearSelect();
@@ -2358,7 +2481,28 @@
 
       // 5. STEAM
       if (match("games")) {
-        const cells = (y.steam.heatmap || []).slice(0, 104).map((lvl) => `<div class="hm-cell l${clamp(num(lvl), 0, 4)}"></div>`).join("");
+        const cells = (y.steam.heatmap || []).slice(0, 104)
+          .map((lvl) => `<div class="hm-cell l${clamp(num(lvl), 0, 4)}"></div>`).join("");
+
+        const mix = y.steam.releaseMix || null;
+        const mixTotal = mix ? (num(mix.newReleases) + num(mix.recentReleases) + num(mix.classicReleases)) : 0;
+        const mixPct = (v) => mixTotal ? Math.round((num(v) / mixTotal) * 100) : 0;
+
+        const comm = y.steam.community || null;
+        const pills = [];
+        if (comm) {
+          if (comm.screenshotsShared != null) pills.push(`📸 <strong>${fmtNum(comm.screenshotsShared)}</strong> prints`);
+          if (comm.writtenReviews != null)    pills.push(`✍️ <strong>${fmtNum(comm.writtenReviews)}</strong> análises`);
+          if (comm.friendsAdded != null)      pills.push(`👥 <strong>${fmtNum(comm.friendsAdded)}</strong> amigos`);
+          if (comm.giftsSent != null)         pills.push(`🎁 <strong>${fmtNum(comm.giftsSent)}</strong> presentes`);
+          if (comm.badgesEarned != null)      pills.push(`🏅 <strong>${fmtNum(comm.badgesEarned)}</strong> badges`);
+          if (comm.forumPosts != null)        pills.push(`💬 <strong>${fmtNum(comm.forumPosts)}</strong> posts`);
+        }
+
+        const streakTxt = y.steam.streakDays != null ? `${num(y.steam.streakDays)}d streak` : "";
+        const gamesCount = y.steam.gamesPlayed != null ? fmtNum(y.steam.gamesPlayed) : "—";
+        const extraAch = y.steam.rareAchievements ? ` • ${fmtNum(y.steam.rareAchievements)} raras` : "";
+
         cards.push(`
           <article class="cat-card span-6" data-cat="steam" style="--cat-accent:var(--cat-steam);">
             <div class="card-head">
@@ -2366,16 +2510,39 @@
                 <div class="card-tag">🖥 Steam (PC)</div>
                 <h3 class="card-title">Mapa de Sessões</h3>
               </div>
-              <div class="card-big-stat"><strong>${fmtNum(y.steam.hours)}h</strong><span>${fmtNum(y.steam.achievements)} conquistas</span></div>
+              <div class="card-big-stat">
+                <strong>${fmtNum(y.steam.hours)}h</strong>
+                <span>${fmtNum(y.steam.achievements)} conquistas${esc(extraAch)}</span>
+              </div>
             </div>
             <div class="card-visual">
               <div class="heatmap-wrap"><div class="heatmap-grid">${cells}</div></div>
-              <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);">
-                <span>${fmtNum(y.steam.gamesPlayed)} jogos • ${fmtNum(y.steam.completed)} finalizados</span>
+
+              <div class="steam-meta-row">
+                <span>${gamesCount} jogos${streakTxt ? " • " + streakTxt : ""}</span>
                 <span class="mono">${esc(y.steam.inputSetup || "Teclado & Mouse")}</span>
               </div>
 
-              <div style="display:flex;gap:6px;margin-top:8px;" onclick="event.stopPropagation()">
+              ${mixTotal ? `
+                <div>
+                  <div class="steam-release-bar" title="Novos: ${num(mix.newReleases)} • Recentes: ${num(mix.recentReleases)} • Clássicos: ${num(mix.classicReleases)}">
+                    <span class="steam-release-seg steam-release-new" style="width:${mixPct(mix.newReleases)}%"></span>
+                    <span class="steam-release-seg steam-release-recent" style="width:${mixPct(mix.recentReleases)}%"></span>
+                    <span class="steam-release-seg steam-release-classic" style="width:${mixPct(mix.classicReleases)}%"></span>
+                  </div>
+                  <div class="steam-release-legend">
+                    <span>🔵 Novos ${num(mix.newReleases)}</span>
+                    <span>🟢 Recentes ${num(mix.recentReleases)}</span>
+                    <span>🟠 Clássicos ${num(mix.classicReleases)}</span>
+                  </div>
+                </div>
+              ` : ""}
+
+              ${pills.length ? `
+                <div class="steam-community-pills">${pills.map((p) => `<span class="steam-mini-pill">${p}</span>`).join("")}</div>
+              ` : ""}
+
+              <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
                 <input type="text" id="steamReplayInput" class="input"
                        style="flex:1;padding:6px 8px;font-size:12px;"
                        placeholder="Cole o link do Replay ou SteamID..."
@@ -2386,7 +2553,10 @@
                 </button>
               </div>
             </div>
-            <div class="card-footer"><span class="highlight">Mais jogado: ${esc(y.steam.topGame)}</span><span class="card-cta">BIBLIOTECA →</span></div>
+            <div class="card-footer">
+              <span class="highlight">Mais jogado: ${esc(y.steam.topGame)}</span>
+              <span class="card-cta">BIBLIOTECA →</span>
+            </div>
           </article>
         `);
       }
