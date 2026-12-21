@@ -1400,6 +1400,78 @@
 
     let coversMapCache = null;
 
+    const STEAM_WORKER_URL = "https://steam-replay-proxy.juuniinhoo-negreiros.workers.dev";
+
+    function parseSteamReplayInput(input) {
+      const txt = String(input || "").trim();
+      const m = txt.match(/\/replay\/(\d{17})\/(\d{4})/);
+      if (m) return { steamId: m[1], year: m[2] };
+      if (/^\d{17}$/.test(txt)) return { steamId: txt, year: appState.activeYear };
+      return null;
+    }
+
+    async function syncSteamReplayFromWorker(input) {
+      const parsed = parseSteamReplayInput(input);
+      if (!parsed) {
+        showToast("Cole um link válido da retrospectiva ou um Steam ID de 17 dígitos.");
+        return false;
+      }
+
+      showToast("Buscando retrospectiva na Steam…");
+      try {
+        const res = await fetch(
+          `${STEAM_WORKER_URL}/?steamid=${encodeURIComponent(parsed.steamId)}&year=${encodeURIComponent(parsed.year)}`
+        );
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const raw = await res.json();
+
+        const s = raw.total_stats || raw.stats || raw;
+        if (!s || (!s.total_playtime_seconds && !raw.games)) {
+          showToast("Sem dados: o perfil pode estar privado ou sem retrospectiva neste ano.");
+          return false;
+        }
+
+        // Garante que o ano selecionado existe no estado
+        if (!appState.years[parsed.year]) {
+          appState.years[parsed.year] = buildDefaultYear2026();
+          appState.years[parsed.year].profile.tagline = "TEMPORADA " + parsed.year;
+        }
+        appState.activeYear = parsed.year;
+
+        const st = appState.years[parsed.year].steam;
+        const games = raw.games || s.top_games || [];
+
+        if (s.total_playtime_seconds) st.hours = Math.round(s.total_playtime_seconds / 3600);
+        if (s.games_played != null) st.gamesPlayed = s.games_played;
+        if (s.completed_achievement_sets != null) st.completed = s.completed_achievement_sets;
+        if (s.achievements_unlocked != null) st.achievements = s.achievements_unlocked;
+        if (s.rare_achievements_unlocked != null) st.rareAchievements = s.rare_achievements_unlocked;
+        if (s.keyboard_mouse_percentage != null && s.controller_percentage != null) {
+          st.inputSetup = `Teclado/Mouse ${s.keyboard_mouse_percentage}% • Controle ${s.controller_percentage}%`;
+        }
+
+        if (games.length) {
+          st.topGame = games[0].name || games[0].game_name || st.topGame;
+          st.items = games.slice(0, 8).map((g) => ({
+            title: g.name || g.game_name || "—",
+            hours: Math.round((g.playtime_seconds || 0) / 3600),
+            achievements: g.achievements_unlocked || 0,
+            status: g.playtime_percentage != null ? `${g.playtime_percentage}% do tempo` : "—"
+          }));
+        }
+
+        persistLocalState();
+        renderYearSelect();
+        renderHero();
+        renderGrid();
+        showToast("✨ Retrospectiva Steam carregada com sucesso!");
+        return true;
+      } catch (err) {
+        console.error(err);
+        showToast("Erro ao buscar retrospectiva: " + err.message);
+        return false;
+      }
+    }
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
       try {
@@ -2062,6 +2134,15 @@
       const match = (group) => f === "all" || f === group;
 
       const cards = [];
+
+      <div style="display:flex;gap:6px;margin-top:8px;">
+        <input type="text" id="steamReplayInput" class="input" style="flex:1;padding:6px 8px;font-size:12px;"
+               placeholder="Cole o link do Replay ou SteamID..." />
+        <button type="button" class="btn btn-sm btn-primary"
+                onclick="syncSteamReplayFromWorker(document.getElementById('steamReplayInput').value)">
+          Buscar
+        </button>
+      </div>
 
       // 1. LIVROS
       if (match("leitura")) {
