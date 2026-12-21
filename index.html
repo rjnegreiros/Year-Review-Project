@@ -1416,23 +1416,30 @@
         showToast("Cole um link válido da retrospectiva ou um Steam ID de 17 dígitos.");
         return false;
       }
-      window.syncSteamReplayFromWorker = syncSteamReplayFromWorker;
 
       showToast("Buscando retrospectiva na Steam…");
+
       try {
         const res = await fetch(
           `${STEAM_WORKER_URL}/?steamid=${encodeURIComponent(parsed.steamId)}&year=${encodeURIComponent(parsed.year)}`
         );
-        if (!res.ok) throw new Error("HTTP " + res.status);
         const raw = await res.json();
 
-        const s = raw.total_stats || raw.stats || raw;
-        if (!s || (!s.total_playtime_seconds && !raw.games)) {
-          showToast("Sem dados: o perfil pode estar privado ou sem retrospectiva neste ano.");
+        if (!res.ok) {
+          throw new Error(raw && raw.error ? raw.error : "HTTP " + res.status);
+        }
+
+        // A Web API do Steam costuma embrulhar tudo em { response: { ... } }
+        const payload = raw.response || raw;
+        const s = payload.total_stats || payload.stats || payload;
+        const games = payload.games || s.top_games || [];
+
+        // Se veio vazio ou só erro, avisa o usuário
+        if (!s || (!s.total_playtime_seconds && !s.games_played && games.length === 0)) {
+          showToast("Sem dados: o perfil pode estar privado ou não ter retrospectiva neste ano.");
           return false;
         }
 
-        // Garante que o ano selecionado existe no estado
         if (!appState.years[parsed.year]) {
           appState.years[parsed.year] = buildDefaultYear2026();
           appState.years[parsed.year].profile.tagline = "TEMPORADA " + parsed.year;
@@ -1440,19 +1447,21 @@
         appState.activeYear = parsed.year;
 
         const st = appState.years[parsed.year].steam;
-        const games = raw.games || s.top_games || [];
 
         if (s.total_playtime_seconds) st.hours = Math.round(s.total_playtime_seconds / 3600);
         if (s.games_played != null) st.gamesPlayed = s.games_played;
         if (s.completed_achievement_sets != null) st.completed = s.completed_achievement_sets;
         if (s.achievements_unlocked != null) st.achievements = s.achievements_unlocked;
         if (s.rare_achievements_unlocked != null) st.rareAchievements = s.rare_achievements_unlocked;
+
         if (s.keyboard_mouse_percentage != null && s.controller_percentage != null) {
           st.inputSetup = `Teclado/Mouse ${s.keyboard_mouse_percentage}% • Controle ${s.controller_percentage}%`;
         }
 
         if (games.length) {
-          st.topGame = games[0].name || games[0].game_name || st.topGame;
+          const firstName = games[0].name || games[0].game_name || "";
+          if (firstName) st.topGame = firstName;
+
           st.items = games.slice(0, 8).map((g) => ({
             title: g.name || g.game_name || "—",
             hours: Math.round((g.playtime_seconds || 0) / 3600),
@@ -1468,11 +1477,14 @@
         showToast("✨ Retrospectiva Steam carregada com sucesso!");
         return true;
       } catch (err) {
-        console.error(err);
+        console.error("Erro no Worker Steam:", err);
         showToast("Erro ao buscar retrospectiva: " + err.message);
         return false;
       }
     }
+
+    window.syncSteamReplayFromWorker = syncSteamReplayFromWorker;
+
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
       try {
