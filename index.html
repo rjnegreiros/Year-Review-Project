@@ -1466,6 +1466,26 @@
     "use strict";
 
     /* =====================================================================
+       CHAVES DE ARMAZENAMENTO LOCAL
+       ===================================================================== */
+    const STORAGE_KEY = "nexus_retrospectiva_v2_data";
+    const PREFS_KEY = "nexus_retrospectiva_v2_prefs";
+
+    /* =====================================================================
+       UTILITÁRIOS SEGUROS
+       ===================================================================== */
+    function esc(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    let coversMapCache = null;
+
+    /* =====================================================================
        STEAM REPLAY — busca via Cloudflare Worker (todos os jogos do ano)
        ===================================================================== */
     const STEAM_WORKER_URL = "https://steam-replay-proxy.juuniinhoo-negreiros.workers.dev";
