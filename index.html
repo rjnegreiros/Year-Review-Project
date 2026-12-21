@@ -1377,6 +1377,112 @@
   <div class="toast-host" id="toastHost"></div>
 
   <script>
+    // Substitua pela URL real gerada no Deploy do Cloudflare Worker
+  const STEAM_WORKER_URL = "https://deployretrospective.pages.dev";
+  // Confira em migrateYearData() se a chave da categoria Steam tem outro nome (ex.: "pcGames")
+  const STEAM_STATE_KEY = "steam";
+
+  async function importarSteamReplay(replayUrl) {
+    const endpoint = `${STEAM_WORKER_URL}/?url=${encodeURIComponent(replayUrl.trim())}`;
+
+    let res;
+    try {
+      res = await fetch(endpoint);
+    } catch {
+      return {
+        ok: false,
+        fallbackToBookmarklet: true,
+        message: "Não foi possível conectar ao Worker (verifique a URL ou o CORS). Use o Bookmarklet como Plano B."
+      };
+    }
+
+    let data;
+    try {
+      data = await res.json();
+    } catch {
+      return {
+        ok: false,
+        fallbackToBookmarklet: true,
+        message: "Resposta inválida do Worker. Use o Bookmarklet como Plano B."
+      };
+    }
+
+    if (!res.ok) {
+      if (data.error === "PRIVATE_REPLAY" || data.error === "PARSE_EMPTY") {
+        return { ok: false, fallbackToBookmarklet: true, message: data.message };
+      }
+      return {
+        ok: false,
+        fallbackToBookmarklet: false,
+        message: data.message || "Erro ao importar."
+      };
+    }
+
+    return { ok: true, data };
+  }
+
+  function applySteamReplayToState(parsed) {
+    const targetYear = String(parsed.year || appState.activeYear || "2026");
+    const current = appState.years[targetYear] || getYearData();
+    const baseYear = JSON.parse(JSON.stringify(current));
+
+    const steamPayload = {
+      source: parsed.source || "steam_replay_worker",
+      steamId: parsed.steamId || null,
+      profileUrl: parsed.profileUrl || null,
+      importedAt: parsed.importedAt || new Date().toISOString(),
+      summary: parsed.summary || {},
+      items: Array.isArray(parsed.games) ? parsed.games : [],
+      categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+      meta: parsed.meta || {}
+    };
+
+    appState.years[targetYear] = migrateYearData(
+      Object.assign({}, baseYear, {
+        [STEAM_STATE_KEY]: Object.assign({}, baseYear[STEAM_STATE_KEY], steamPayload)
+      }),
+      targetYear
+    );
+
+    renderAll();
+    renderCms();
+    showToast(`Steam Replay (${targetYear}) importado: ${steamPayload.items.length} jogo(s)!`);
+  }
+
+  async function handleImportSteamReplayClick() {
+    const input = document.getElementById("steamReplayUrlInput");
+    const status = document.getElementById("steamImportStatus");
+    const btn = document.getElementById("steamImportBtn");
+    const rawUrl = (input?.value || "").trim();
+
+    if (!rawUrl || !rawUrl.includes("store.steampowered.com/replay/")) {
+      if (status) {
+        status.textContent = "Cole uma URL válida no formato https://store.steampowered.com/replay/ID/ANO.";
+      }
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    if (status) status.textContent = "Buscando dados do Steam Replay...";
+
+    const result = await importarSteamReplay(rawUrl);
+
+    if (btn) btn.disabled = false;
+
+    if (!result.ok) {
+      if (status) {
+        status.textContent = result.fallbackToBookmarklet
+          ? `${result.message} Baixe o JSON pelo Bookmarklet e importe no mesmo botão de JSON do CMS.`
+          : result.message;
+      }
+      return;
+    }
+
+    applySteamReplayToState(result.data);
+    if (status) {
+      status.textContent = `Importado! ${result.data.games.length} jogo(s) carregado(s).`;
+    }
+  }
   (function () {
     "use strict";
 
