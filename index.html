@@ -1866,21 +1866,6 @@
         st.gamesPlayed = st.items.length || gameSummary.length || topGamesArr.length;
         st.topGame = st.items[0]?.title || st.topGame;
 
-        // ---- Heatmap a partir dos meses reais ----
-        if (months.length) {
-          const sorted = months
-            .slice()
-            .sort((a, b) => (a.rtime_month || 0) - (b.rtime_month || 0));
-          const secs = sorted.map((m) => m?.stats?.total_playtime_seconds || 0);
-          const maxSec = Math.max(...secs, 1);
-
-          const cells = [];
-          sorted.forEach((m) => {
-            const lvl = Math.min(4, Math.round(((m?.stats?.total_playtime_seconds || 0) / maxSec) * 4));
-            for (let i = 0; i < 8; i++) cells.push(lvl);
-          });
-          while (cells.length < 104) cells.push(0);
-        }
         // ---- Atividade mensal (12 valores, Jan..Dez) ----
         if (months.length) {
           const monthlySeconds = Array(12).fill(0);
@@ -2112,12 +2097,6 @@
           achievements: 318,
           topGame: "Fields of Mistria",
           inputSetup: "Teclado & Mouse",
-          heatmap: [
-            1,2,0,3,4,2,1,2,3,1,0,2,4,3,2,1,3,4,2,0,1,2,3,4,2,1,
-            0,1,2,3,3,4,2,1,2,4,3,1,2,3,4,2,1,0,2,3,4,4,3,2,1,2,
-            2,3,4,2,1,0,2,3,4,3,2,1,3,4,4,2,1,2,3,2,1,0,2,3,4,3,
-            1,0,1,2,3,4,3,2,1,2,3,4,2,1,2,3,4,3,2,1,3,4,3,2,1,2
-          ],
           items: [
             { title: "Fields of Mistria", hours: 186, achievements: 42, status: "100% Renown" },
             { title: "Necesse", hours: 142, achievements: 61, status: "Incursions Endgame" },
@@ -2217,7 +2196,6 @@
       if (!Array.isArray(merged.manga.items)) merged.manga.items = def.manga.items;
       merged.steam = Object.assign({}, def.steam, yearObj.steam || {});
       if (!Array.isArray(merged.steam.items)) merged.steam.items = def.steam.items;
-      if (!Array.isArray(merged.steam.heatmap) || merged.steam.heatmap.length < 52) merged.steam.heatmap = def.steam.heatmap;
       merged.xbox = Object.assign({}, def.xbox, yearObj.xbox || {});
       if (!Array.isArray(merged.xbox.items)) merged.xbox.items = def.xbox.items;
       // Migração retrocompatível: backups antigos de 7 categorias ganham YouTube Music
