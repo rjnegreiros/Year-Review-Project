@@ -1410,6 +1410,38 @@
       return null;
     }
 
+    const KNOWN_STEAM_APPS = {
+      960090: "Bloons TD 6",
+      1623730: "Palworld",
+      306130: "The Elder Scrolls Online",
+      105600: "Terraria",
+      489830: "The Elder Scrolls V: Skyrim Special Edition",
+      377160: "Fallout 4",
+      3620: "Zuma's Revenge!",
+      413150: "Stardew Valley",
+      275850: "No Man's Sky",
+      2113850: "Spirit City: Lofi Sessions"
+    };
+
+    async function resolveSteamAppNames(appids) {
+      const names = {};
+      const missing = [];
+      appids.forEach((id) => {
+        if (KNOWN_STEAM_APPS[id]) names[id] = KNOWN_STEAM_APPS[id];
+        else missing.push(id);
+      });
+      if (!missing.length) return names;
+
+      try {
+        const res = await fetch(`${STEAM_WORKER_URL}/appnames?appids=${missing.join(",")}`);
+        if (res.ok) {
+          const remote = await res.json();
+          Object.assign(names, remote);
+        }
+      } catch (_) {}
+      return names;
+    }
+
     async function syncSteamReplayFromWorker(input) {
       const parsed = parseSteamReplayInput(input);
       if (!parsed) {
@@ -1429,14 +1461,19 @@
           throw new Error(raw && raw.error ? raw.error : "HTTP " + res.status);
         }
 
-        // A Web API do Steam costuma embrulhar tudo em { response: { ... } }
-        const payload = raw.response || raw;
-        const s = payload.total_stats || payload.stats || payload;
-        const games = payload.games || s.top_games || [];
+        const statsRoot = raw?.response?.stats || raw?.stats || raw;
+        const playtime = statsRoot?.playtime_stats || statsRoot || {};
+        const total = playtime?.total_stats || {};
+        const games = Array.isArray(playtime?.games) ? playtime.games : [];
 
-        // Se veio vazio ou só erro, avisa o usuário
-        if (!s || (!s.total_playtime_seconds && !s.games_played && games.length === 0)) {
-          showToast("Sem dados: o perfil pode estar privado ou não ter retrospectiva neste ano.");
+        const hasData =
+          total.total_playtime_seconds != null ||
+          total.total_sessions != null ||
+          games.length > 0;
+
+        if (!hasData) {
+          console.warn("JSON recebido sem dados de playtime:", raw);
+          showToast("A API retornou sem dados de jogo para este perfil/ano.");
           return false;
         }
 
@@ -1445,30 +1482,92 @@
           appState.years[parsed.year].profile.tagline = "TEMPORADA " + parsed.year;
         }
         appState.activeYear = parsed.year;
-
         const st = appState.years[parsed.year].steam;
 
-        if (s.total_playtime_seconds) st.hours = Math.round(s.total_playtime_seconds / 3600);
-        if (s.games_played != null) st.gamesPlayed = s.games_played;
-        if (s.completed_achievement_sets != null) st.completed = s.completed_achievement_sets;
-        if (s.achievements_unlocked != null) st.achievements = s.achievements_unlocked;
-        if (s.rare_achievements_unlocked != null) st.rareAchievements = s.rare_achievements_unlocked;
-
-        if (s.keyboard_mouse_percentage != null && s.controller_percentage != null) {
-          st.inputSetup = `Teclado/Mouse ${s.keyboard_mouse_percentage}% • Controle ${s.controller_percentage}%`;
+        // Horas totais e sessões
+        if (total.total_playtime_seconds != null) {
+          st.hours = Math.round(total.total_playtime_seconds / 3600);
+        }
+        if (total.total_sessions != null) {
+          st.totalSessions = total.total_sessions;
         }
 
-        if (games.length) {
-          const firstName = games[0].name || games[0].game_name || "";
-          if (firstName) st.topGame = firstName;
+        // Controle vs Teclado/Mouse
+        if (total.controller_playtime_percentagex100 != null) {
+          const ctrlPct = Math.round(total.controller_playtime_percentagex100 / 100);
+          const kbPct = Math.max(0, 100 - ctrlPct);
+          st.inputSetup = `Teclado/Mouse ${kbPct}% • Controle ${ctrlPct}%`;
+        }
 
-          st.items = games.slice(0, 8).map((g) => ({
-            title: g.name || g.game_name || "—",
-            hours: Math.round((g.playtime_seconds || 0) / 3600),
-            achievements: g.achievements_unlocked || 0,
-            status: g.playtime_percentage != null ? `${g.playtime_percentage}% do tempo` : "—"
+        // Maior sequência de dias
+        const streak = playtime?.playtime_streak?.longest_consecutive_days;
+        if (streak != null) {
+          st.streakDays = streak;
+        }
+
+        // Contagem total de jogos (procura em vários locais possíveis)
+        const gamesCount =
+          statsRoot?.games_played ??
+          statsRoot?.total_games ??
+          playtime?.games_played ??
+          statsRoot?.summary?.games_played;
+        if (gamesCount != null) st.gamesPlayed = gamesCount;
+        else if (games.length) st.gamesPlayed = Math.max(st.gamesPlayed || 0, games.length);
+
+        // Conquistas (se existirem no JSON completo)
+        const ach = statsRoot?.achievements_stats || statsRoot?.achievements || {};
+        if (ach.achievements_unlocked != null) st.achievements = ach.achievements_unlocked;
+        else if (statsRoot?.achievements_unlocked != null) st.achievements = statsRoot.achievements_unlocked;
+
+        if (ach.rare_achievements_unlocked != null) st.rareAchievements = ach.rare_achievements_unlocked;
+        if (ach.completed_achievement_sets != null) st.completed = ach.completed_achievement_sets;
+
+        // Top jogos + nomes
+        const topGamesRaw = games.slice(0, 8).map((g) => {
+          const gs = g.stats || {};
+          return {
+            appid: g.appid,
+            hours: Math.round((gs.total_playtime_seconds || 0) / 3600),
+            sessions: gs.total_sessions || 0,
+            pctX100: gs.total_playtime_percentagex100 || 0,
+            seconds: gs.total_playtime_seconds || 0
+          };
+        });
+
+        const names = await resolveSteamAppNames(topGamesRaw.map((g) => g.appid));
+
+        if (topGamesRaw.length) {
+          st.topGame = names[topGamesRaw[0].appid] || `Jogo #${topGamesRaw[0].appid}`;
+          st.items = topGamesRaw.map((g) => ({
+            title: names[g.appid] || `Jogo #${g.appid}`,
+            appid: g.appid,
+            hours: g.hours,
+            achievements: 0,
+            status: `${(g.pctX100 / 100).toFixed(1)}% • ${g.sessions} sessões`
           }));
         }
+
+        // Heatmap baseado nos meses reais
+        if (Array.isArray(playtime?.months) && playtime.months.length) {
+          const months = playtime.months
+            .slice()
+            .sort((a, b) => (a.rtime_month || 0) - (b.rtime_month || 0));
+          const secs = months.map((m) => m?.stats?.total_playtime_seconds || 0);
+          const maxSec = Math.max(...secs, 1);
+
+          const cells = [];
+          months.forEach((m) => {
+            const s = m?.stats?.total_playtime_seconds || 0;
+            const lvl = Math.min(4, Math.round((s / maxSec) * 4));
+            for (let i = 0; i < 8; i++) cells.push(lvl);
+          });
+          // Preenche até ~104 células para manter o grid bonito
+          while (cells.length < 104) cells.push(cells[cells.length % cells.length] || 0);
+          st.heatmap = cells.slice(0, 104);
+        }
+
+        st.replaySyncedAt = new Date().toISOString();
+        st.steamAccountId = statsRoot?.account_id || st.steamAccountId;
 
         persistLocalState();
         renderYearSelect();
