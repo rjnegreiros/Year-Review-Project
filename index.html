@@ -1466,32 +1466,11 @@
     "use strict";
 
     /* =====================================================================
-       CHAVES DE ARMAZENAMENTO LOCAL
-       ===================================================================== */
-    const STORAGE_KEY = "nexus_retrospectiva_v2_data";
-    const PREFS_KEY = "nexus_retrospectiva_v2_prefs";
-
-    /* =====================================================================
-       UTILITÁRIOS SEGUROS
-       ===================================================================== */
-    function esc(str) {
-      return String(str == null ? "" : str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    let coversMapCache = null;
-
-    /* =====================================================================
-       STEAM REPLAY — busca via Cloudflare Worker
+       STEAM REPLAY — busca via Cloudflare Worker (todos os jogos do ano)
        ===================================================================== */
     const STEAM_WORKER_URL = "https://steam-replay-proxy.juuniinhoo-negreiros.workers.dev";
+    const STEAM_APPNAMES_CACHE_KEY = "nexus_steam_appnames_cache_v2";
 
-    // Nomes conhecidos para não depender de rede em apps populares.
-    // Os demais são resolvidos via /appnames do próprio Worker.
     const KNOWN_STEAM_APPS = {
       960090: "Bloons TD 6",
       1623730: "Palworld",
@@ -1499,12 +1478,11 @@
       105600: "Terraria",
       489830: "The Elder Scrolls V: Skyrim Special Edition",
       377160: "Fallout 4",
-      3620: "Zuma's Revenge!",
+      3620: "Killing Floor",
       413150: "Stardew Valley",
       275850: "No Man's Sky",
       588430: "Fallout Shelter",
-      381210: "Dead by Daylight",
-      2113850: "Spirit City: Lofi Sessions"
+      381210: "Dead by Daylight"
     };
 
     function parseSteamReplayInput(input) {
@@ -1516,21 +1494,40 @@
     }
 
     async function resolveSteamAppNames(appids) {
+      const unique = [...new Set(appids.map(String).filter((id) => /^\d+$/.test(id)))];
       const names = {};
+      let localCache = {};
+      try {
+        localCache = JSON.parse(localStorage.getItem(STEAM_APPNAMES_CACHE_KEY) || "{}");
+      } catch (_) { localCache = {}; }
+
       const missing = [];
-      appids.forEach((id) => {
+      unique.forEach((id) => {
         if (KNOWN_STEAM_APPS[id]) names[id] = KNOWN_STEAM_APPS[id];
+        else if (localCache[id]) names[id] = localCache[id];
         else missing.push(id);
       });
+
       if (!missing.length) return names;
 
+      // Busca em lotes de 20 para respeitar o limite de subrequisições do Worker
+      const CHUNK = 20;
+      for (let i = 0; i < missing.length; i += CHUNK) {
+        const batch = missing.slice(i, i + CHUNK);
+        try {
+          const res = await fetch(`${STEAM_WORKER_URL}/appnames?appids=${batch.join(",")}`);
+          if (res.ok) {
+            const remote = await res.json();
+            Object.assign(names, remote);
+            Object.assign(localCache, remote);
+          }
+        } catch (_) { /* silencioso */ }
+      }
+
       try {
-        const res = await fetch(`${STEAM_WORKER_URL}/appnames?appids=${missing.join(",")}`);
-        if (res.ok) {
-          const remote = await res.json();
-          Object.assign(names, remote);
-        }
-      } catch (_) { /* silencioso: cai no fallback "Jogo #ID" */ }
+        localStorage.setItem(STEAM_APPNAMES_CACHE_KEY, JSON.stringify(localCache));
+      } catch (_) {}
+
       return names;
     }
 
@@ -1556,9 +1553,9 @@
         const statsRoot    = raw?.response?.stats || raw?.stats || raw;
         const playtime     = statsRoot?.playtime_stats || {};
         const total        = playtime?.total_stats || {};
-        const games        = Array.isArray(playtime?.games) ? playtime.games : [];
-        const months       = Array.isArray(playtime?.months) ? playtime.months : [];
+        const topGamesArr  = Array.isArray(playtime?.games) ? playtime.games : [];
         const gameSummary  = Array.isArray(playtime?.game_summary) ? playtime.game_summary : [];
+        const months       = Array.isArray(playtime?.months) ? playtime.months : [];
         const summary      = playtime?.summary_stats || {};
         const byNumbers    = playtime?.by_numbers || {};
         const distribution = raw?.response?.distribution || {};
@@ -1566,7 +1563,8 @@
         const hasData =
           total.total_playtime_seconds != null ||
           total.total_sessions != null ||
-          games.length > 0;
+          topGamesArr.length > 0 ||
+          gameSummary.length > 0;
 
         if (!hasData) {
           console.warn("JSON recebido sem dados de playtime:", raw);
@@ -1582,8 +1580,9 @@
         const st = appState.years[parsed.year].steam;
 
         // ---- Totais gerais ----
+        const totalSeconds = Number(total.total_playtime_seconds) || 0;
         if (total.total_playtime_seconds != null) {
-          st.hours = Math.round(total.total_playtime_seconds / 3600);
+          st.hours = Math.round(totalSeconds / 3600);
         }
         if (total.total_sessions != null) {
           st.totalSessions = total.total_sessions;
@@ -1611,10 +1610,6 @@
         if (summary.total_games_with_achievements != null) {
           st.gamesWithAchievements = summary.total_games_with_achievements;
         }
-
-        // ---- Contagem real de jogos do ano (game_summary tem todos) ----
-        const allGamesCount = gameSummary.length || games.length;
-        if (allGamesCount) st.gamesPlayed = allGamesCount;
 
         // ---- Comunidade (by_numbers) ----
         st.community = {
@@ -1647,30 +1642,83 @@
           classicReleases: distribution.classic_releases
         };
 
-        // ---- Top jogos + nomes ----
-        const topGamesRaw = games.slice(0, 8).map((g) => {
-          const gs = g.stats || {};
+        // ---- Mapa de segundos exatos do Top 10 (playtime.games) ----
+        const exactSecondsByApp = {};
+        topGamesArr.forEach((g) => {
+          if (g.appid && g.stats && g.stats.total_playtime_seconds != null) {
+            exactSecondsByApp[g.appid] = Number(g.stats.total_playtime_seconds) || 0;
+          }
+        });
+
+        // ---- Lista COMPLETA de jogos (game_summary traz todos os jogos do ano) ----
+        const sourceGames = gameSummary.length ? gameSummary : topGamesArr;
+
+        const allGamesRaw = sourceGames.map((g) => {
+          const appid = g.appid;
+          const pctX100 = Number(
+            g.total_playtime_percentagex100 ??
+            g.stats?.total_playtime_percentagex100 ??
+            0
+          );
+          const exactSec = exactSecondsByApp[appid];
+          const seconds = exactSec != null
+            ? exactSec
+            : Math.round(totalSeconds * (pctX100 / 10000));
+          const sessions = Number(
+            g.total_sessions ??
+            g.stats?.total_sessions ??
+            0
+          );
+          const playedController = Boolean(
+            g.played_controller ??
+            (g.stats?.controller_sessions > 0)
+          );
+          return {
+            appid,
+            pctX100,
+            pct: pctX100 / 100,
+            seconds,
+            hours: Math.round((seconds / 3600) * 10) / 10,
+            sessions,
+            newThisYear: Boolean(g.new_this_year),
+            playedController,
+            releaseDate: g.rtime_release_date || null,
+            firstPlayed: g.rtime_first_played_lifetime || g.rtime_first_played || null
+          };
+        })
+        .filter((g) => g.appid)
+        .sort((a, b) => (b.seconds - a.seconds) || (b.sessions - a.sessions));
+
+        // Resolve todos os nomes (com cache local + Worker em lotes)
+        if (allGamesRaw.length) {
+          showToast(`Carregando nomes de ${allGamesRaw.length} jogos…`, 4000);
+        }
+        const names = await resolveSteamAppNames(allGamesRaw.map((g) => g.appid));
+
+        st.items = allGamesRaw.map((g) => {
+          const title = names[g.appid] || `Jogo #${g.appid}`;
+          const statusParts = [];
+          if (g.pct > 0) statusParts.push(`${g.pct.toFixed(1)}% do tempo`);
+          if (g.sessions > 0) statusParts.push(`${g.sessions} sessões`);
+          if (g.newThisYear) statusParts.push("🆕 2026");
+          if (g.playedController) statusParts.push("🎮 Controle");
           return {
             appid: g.appid,
-            hours: Math.round((gs.total_playtime_seconds || 0) / 3600),
-            sessions: gs.total_sessions || 0,
-            pct: ((gs.total_playtime_percentagex100 || 0) / 100).toFixed(1),
-            seconds: gs.total_playtime_seconds || 0
+            title,
+            hours: g.hours,
+            seconds: g.seconds,
+            sessions: g.sessions,
+            pct: g.pct,
+            newThisYear: g.newThisYear,
+            playedController: g.playedController,
+            achievements: null, // o Replay não traz conquistas individuais por jogo
+            status: statusParts.join(" • ") || "—"
           };
         });
 
-        const names = await resolveSteamAppNames(topGamesRaw.map((g) => g.appid));
-
-        if (topGamesRaw.length) {
-          st.topGame = names[topGamesRaw[0].appid] || `Jogo #${topGamesRaw[0].appid}`;
-          st.items = topGamesRaw.map((g) => ({
-            title: names[g.appid] || `Jogo #${g.appid}`,
-            appid: g.appid,
-            hours: g.hours,
-            achievements: 0,
-            status: `${g.pct}% • ${g.sessions} sessões`
-          }));
-        }
+        // Contagem total de jogos do ano
+        st.gamesPlayed = st.items.length || gameSummary.length || topGamesArr.length;
+        st.topGame = st.items[0]?.title || st.topGame;
 
         // ---- Heatmap a partir dos meses reais ----
         if (months.length) {
@@ -1697,7 +1745,13 @@
         renderYearSelect();
         renderHero();
         renderGrid();
-        showToast("✨ Retrospectiva Steam carregada com sucesso!");
+
+        // Se o modal de detalhes da Steam estiver aberto, atualiza na hora
+        if (currentDetailCat === "steam" && document.getElementById("detailModal")?.classList.contains("open")) {
+          document.getElementById("detailBody").innerHTML = buildSteamDetailHtml(getYearData().steam);
+        }
+
+        showToast(`✨ Retrospectiva Steam carregada (${st.items.length} jogos)!`);
         return true;
       } catch (err) {
         console.error("Erro no Worker Steam:", err);
@@ -2308,6 +2362,221 @@
           </button>
         `;
       }).join("");
+    }
+
+    /* =====================================================================
+       STEAM — helpers de exibição + modal de detalhes
+       ===================================================================== */
+    function fmtSteamPlaytime(seconds) {
+      const s = Number(seconds) || 0;
+      if (s <= 0) return "0m";
+      if (s >= 3600) {
+        const h = s / 3600;
+        return h >= 10 ? `${Math.round(h)}h` : `${h.toFixed(1)}h`;
+      }
+      return `${Math.max(1, Math.round(s / 60))}m`;
+    }
+
+    function updateSteamGamesView() {
+      const y = getYearData();
+      const all = (y.steam && Array.isArray(y.steam.items)) ? y.steam.items : [];
+      const q = (document.getElementById("steamGamesSearch")?.value || "").trim().toLowerCase();
+      const sort = document.getElementById("steamGamesSort")?.value || "hours";
+
+      let list = all.slice();
+      if (q) {
+        list = list.filter((g) => String(g.title || "").toLowerCase().includes(q));
+      }
+      if (sort === "hours") {
+        list.sort((a, b) => (Number(b.seconds || (b.hours || 0) * 3600) || 0) - (Number(a.seconds || (a.hours || 0) * 3600) || 0));
+      } else if (sort === "sessions") {
+        list.sort((a, b) => (Number(b.sessions) || 0) - (Number(a.sessions) || 0));
+      } else if (sort === "alpha") {
+        list.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "pt-BR"));
+      }
+
+      const host = document.getElementById("steamGamesList");
+      const label = document.getElementById("steamGamesCountLabel");
+      if (label) {
+        label.textContent = q
+          ? `${list.length} de ${all.length} jogos (filtro: “${q}”)`
+          : `${all.length} jogos jogados no ano`;
+      }
+      if (!host) return;
+
+      host.innerHTML = list.length
+        ? list.map((g, i) => `
+            <div class="rank-item">
+              <div class="rank-num">${i + 1}</div>
+              <div class="rank-main">
+                <strong>${esc(g.title || ("Jogo #" + g.appid))}</strong>
+                <span>${esc(g.status || "")}</span>
+              </div>
+              <div class="rank-right">${esc(fmtSteamPlaytime(g.seconds != null ? g.seconds : (g.hours || 0) * 3600))}</div>
+            </div>
+          `).join("")
+        : `<div class="help-txt">Nenhum jogo encontrado para o filtro informado.</div>`;
+    }
+
+    window.updateSteamGamesView = updateSteamGamesView;
+
+    function buildSteamDetailHtml(st) {
+      st = st || {};
+      const comm = st.community || {};
+      const pct = st.steamPercentiles || {};
+      const mix = st.releaseMix || null;
+      const mixTotal = mix ? (num(mix.newReleases) + num(mix.recentReleases) + num(mix.classicReleases)) : 0;
+      const mixPct = (v) => mixTotal ? Math.round((num(v) / mixTotal) * 100) : 0;
+
+      let kb = 100, ctrl = 0;
+      if (st.inputSetup) {
+        const m = String(st.inputSetup).match(/(\d+)%.*?(\d+)%/);
+        if (m) { kb = num(m[1]); ctrl = num(m[2]); }
+      }
+
+      const commRows = [
+        ["📸 Prints compartilhados", comm.screenshotsShared],
+        ["✍️ Análises escritas", comm.writtenReviews],
+        ["👥 Novos amigos", comm.friendsAdded],
+        ["🎁 Presentes enviados", comm.giftsSent],
+        ["🏅 Emblemas ganhos", comm.badgesEarned],
+        ["💬 Posts em fóruns", comm.forumPosts],
+        ["🛠 Itens da Workshop", comm.workshopSubscriptions],
+        ["❤️ Reações dadas", comm.loyaltyReactions]
+      ].filter(([, v]) => v != null);
+
+      const pctRows = [
+        ["Jogos vs. Steam", pct.gamesPlayedPct, pct.gamesPlayedAvg],
+        ["Conquistas vs. Steam", pct.achievementsPct, pct.achievementsAvg],
+        ["Streak vs. Steam", pct.streakPct, pct.streakAvg]
+      ].filter(([, v]) => v != null);
+
+      const totalGames = Array.isArray(st.items) ? st.items.length : 0;
+
+      return `
+        <div class="steam-detail-grid">
+          <div class="steam-detail-tile">
+            <small>Horas jogadas</small>
+            <strong>${fmtNum(st.hours)}h</strong>
+            <span>${st.totalSessions != null ? fmtNum(st.totalSessions) + " sessões" : ""}</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Conquistas (total)</small>
+            <strong>${fmtNum(st.achievements)}</strong>
+            <span>${st.rareAchievements ? fmtNum(st.rareAchievements) + " raras" : ""}${st.gamesWithAchievements ? " • " + fmtNum(st.gamesWithAchievements) + " jogos" : ""}</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Jogos jogados</small>
+            <strong>${fmtNum(st.gamesPlayed != null ? st.gamesPlayed : totalGames)}</strong>
+            <span>${st.streakDays != null ? num(st.streakDays) + " dias de streak" : ""}</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Mais jogado</small>
+            <strong style="font-size:15px;">${esc(st.topGame || "—")}</strong>
+            <span>${esc(st.inputSetup || "")}</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="steam-release-legend" style="margin-bottom:4px;">
+            <span>CONTROLE ${ctrl}%</span>
+            <span>TECLADO/MOUSE ${kb}%</span>
+          </div>
+          <div class="steam-split-bar">
+            <span style="width:${kb}%;background:var(--cat-steam);"></span>
+            <span style="width:${ctrl}%;background:var(--accent-main);"></span>
+          </div>
+        </div>
+
+        ${mixTotal ? `
+          <div>
+            <div class="steam-release-legend" style="margin-bottom:4px;">
+              <span>MIX DE LANÇAMENTOS (${mixTotal} títulos)</span>
+              <span>Ano</span>
+            </div>
+            <div class="steam-release-bar" style="height:12px;">
+              <span class="steam-release-seg steam-release-new" style="width:${mixPct(mix.newReleases)}%"></span>
+              <span class="steam-release-seg steam-release-recent" style="width:${mixPct(mix.recentReleases)}%"></span>
+              <span class="steam-release-seg steam-release-classic" style="width:${mixPct(mix.classicReleases)}%"></span>
+            </div>
+            <div class="steam-release-legend" style="margin-top:4px;">
+              <span>🔵 Novos: ${num(mix.newReleases)}</span>
+              <span>🟢 Recentes: ${num(mix.recentReleases)}</span>
+              <span>🟠 Clássicos: ${num(mix.classicReleases)}</span>
+            </div>
+          </div>
+        ` : ""}
+
+        ${commRows.length ? `
+          <div>
+            <div class="card-tag" style="margin-bottom:8px;">🌐 Comunidade Steam</div>
+            <div class="steam-detail-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+              ${commRows.map(([label, val]) => `
+                <div class="steam-detail-tile">
+                  <small>${esc(label)}</small>
+                  <strong style="font-size:16px;">${fmtNum(val)}</strong>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        ${pctRows.length ? `
+          <div>
+            <div class="card-tag" style="margin-bottom:8px;">📊 Você vs. Média do Steam</div>
+            <div class="rank-list">
+              ${pctRows.map(([label, p, avg]) => `
+                <div class="rank-item">
+                  <div class="rank-main"><strong>${esc(label)}</strong><span>Média Steam: ${fmtNum(avg)}</span></div>
+                  <div class="rank-right">${num(p)}º percentil</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div class="card-tag">🎮 Biblioteca completa do ano</div>
+            <span id="steamGamesCountLabel" class="help-txt">${totalGames} jogos jogados no ano</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <input type="text" id="steamGamesSearch" class="input"
+                   style="flex:1;min-width:180px;padding:7px 10px;font-size:12.5px;"
+                   placeholder="Filtrar jogos por nome..."
+                   oninput="updateSteamGamesView()" />
+            <select id="steamGamesSort" class="select-pill" style="height:34px;font-size:12.5px;"
+                    onchange="updateSteamGamesView()">
+              <option value="hours">Mais jogados (horas)</option>
+              <option value="sessions">Mais sessões</option>
+              <option value="alpha">Ordem alfabética</option>
+            </select>
+          </div>
+          <div class="rank-list" id="steamGamesList" style="max-height:420px;overflow-y:auto;padding-right:4px;">
+            ${(st.items || []).map((g, i) => `
+              <div class="rank-item">
+                <div class="rank-num">${i + 1}</div>
+                <div class="rank-main">
+                  <strong>${esc(g.title || ("Jogo #" + g.appid))}</strong>
+                  <span>${esc(g.status || "")}</span>
+                </div>
+                <div class="rank-right">${esc(fmtSteamPlaytime(g.seconds != null ? g.seconds : (g.hours || 0) * 3600))}</div>
+              </div>
+            `).join("") || `<div class="help-txt">Nenhum jogo carregado ainda.</div>`}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="steamReplayInputModal" class="input mono"
+                 style="flex:1;min-width:220px;"
+                 placeholder="Cole o link do Replay ou SteamID..."
+                 onclick="event.stopPropagation()" />
+          <button type="button" class="btn btn-primary btn-sm"
+                  onclick="event.stopPropagation(); syncSteamReplayFromWorker(document.getElementById('steamReplayInputModal').value)">
+            Buscar novamente
+          </button>
+        </div>
+      `;
     }
 
     /* =====================================================================
