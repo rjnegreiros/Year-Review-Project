@@ -748,6 +748,87 @@
       .steam-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
+    /* 5c. Gráfico mensal + filtros + capas na lista Steam */
+    .steam-monthly-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 54px;
+    }
+    .smb-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .smb-bar {
+      width: 100%;
+      background: linear-gradient(180deg, var(--cat-steam), rgba(102,192,244,0.4));
+      border-radius: 2px 2px 0 0;
+      min-height: 2px;
+      transition: height 0.4s ease;
+    }
+    .steam-monthly-labels {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 2px;
+      margin-top: 3px;
+      font-size: 8px;
+      font-family: var(--font-mono);
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .steam-filter-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .steam-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .steam-filter-chip:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.08); }
+    .steam-filter-chip input[type="checkbox"] { margin: 0; accent-color: var(--cat-steam); }
+    .steam-filter-chip:has(input:checked) {
+      background: rgba(102,192,244,0.16);
+      border-color: rgba(102,192,244,0.55);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .rank-item.steam-game-row {
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+    }
+    .rank-cover {
+      width: 40px;
+      height: 60px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      object-fit: cover;
+      object-position: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    @media (max-width: 680px) {
+      .rank-cover { width: 32px; height: 48px; }
+    }
+
     /* 6. Xbox Ring */
     .xbox-row { display: flex; align-items: center; gap: 16px; }
     .xbox-ring { width: 96px; height: 96px; flex-shrink: 0; }
@@ -1559,7 +1640,7 @@
       return names;
     }
 
-    async function syncSteamReplayFromWorker(input) {
+    async function syncSteamReplayFromWorker(input, force = false) {
       const parsed = parseSteamReplayInput(input);
       if (!parsed) {
         showToast("Cole um link válido da retrospectiva ou um Steam ID de 17 dígitos.");
@@ -1569,8 +1650,9 @@
       showToast("Buscando retrospectiva na Steam…");
 
       try {
+        const forceParam = force ? "&force=1" : "";
         const res = await fetch(
-          `${STEAM_WORKER_URL}/?steamid=${encodeURIComponent(parsed.steamId)}&year=${encodeURIComponent(parsed.year)}`
+          `${STEAM_WORKER_URL}/?steamid=${encodeURIComponent(parsed.steamId)}&year=${encodeURIComponent(parsed.year)}${forceParam}`
         );
         const raw = await res.json();
 
@@ -1763,6 +1845,19 @@
           });
           while (cells.length < 104) cells.push(0);
           st.heatmap = cells.slice(0, 104);
+        }
+        // ---- Atividade mensal (12 valores, Jan..Dez) ----
+        if (months.length) {
+          const monthlySeconds = Array(12).fill(0);
+          months.forEach((m) => {
+            const ts = Number(m.rtime_month) || 0;
+            if (!ts) return;
+            const idx = new Date(ts * 1000).getUTCMonth();
+            if (idx >= 0 && idx < 12) {
+              monthlySeconds[idx] += (m?.stats?.total_playtime_seconds || 0);
+            }
+          });
+          st.monthlySeconds = monthlySeconds;
         }
 
         // ---- Metadados ----
@@ -2410,11 +2505,16 @@
       const all = (y.steam && Array.isArray(y.steam.items)) ? y.steam.items : [];
       const q = (document.getElementById("steamGamesSearch")?.value || "").trim().toLowerCase();
       const sort = document.getElementById("steamGamesSort")?.value || "hours";
+      const onlyNew = document.getElementById("steamFilterNew")?.checked || false;
+      const onlyCtrl = document.getElementById("steamFilterController")?.checked || false;
+      const minHours = Number(document.getElementById("steamFilterMinHours")?.value || 0);
 
       let list = all.slice();
-      if (q) {
-        list = list.filter((g) => String(g.title || "").toLowerCase().includes(q));
-      }
+      if (q) list = list.filter((g) => String(g.title || "").toLowerCase().includes(q));
+      if (onlyNew) list = list.filter((g) => g.newThisYear);
+      if (onlyCtrl) list = list.filter((g) => g.playedController);
+      if (minHours > 0) list = list.filter((g) => (Number(g.hours) || 0) >= minHours);
+
       if (sort === "hours") {
         list.sort((a, b) => (Number(b.seconds || (b.hours || 0) * 3600) || 0) - (Number(a.seconds || (a.hours || 0) * 3600) || 0));
       } else if (sort === "sessions") {
@@ -2425,25 +2525,17 @@
 
       const host = document.getElementById("steamGamesList");
       const label = document.getElementById("steamGamesCountLabel");
+      const filtered = q || onlyNew || onlyCtrl || minHours > 0;
       if (label) {
-        label.textContent = q
-          ? `${list.length} de ${all.length} jogos (filtro: “${q}”)`
+        label.textContent = filtered
+          ? `${list.length} de ${all.length} jogos (filtros ativos)`
           : `${all.length} jogos jogados no ano`;
       }
       if (!host) return;
 
       host.innerHTML = list.length
-        ? list.map((g, i) => `
-            <div class="rank-item">
-              <div class="rank-num">${i + 1}</div>
-              <div class="rank-main">
-                <strong>${esc(g.title || ("Jogo #" + g.appid))}</strong>
-                <span>${esc(g.status || "")}</span>
-              </div>
-              <div class="rank-right">${esc(fmtSteamPlaytime(g.seconds != null ? g.seconds : (g.hours || 0) * 3600))}</div>
-            </div>
-          `).join("")
-        : `<div class="help-txt">Nenhum jogo encontrado para o filtro informado.</div>`;
+        ? list.map((g, i) => renderSteamGameRow(g, i)).join("")
+        : `<div class="help-txt">Nenhum jogo encontrado para os filtros selecionados.</div>`;
     }
 
     window.updateSteamGamesView = updateSteamGamesView;
@@ -2516,6 +2608,16 @@
           </div>
         </div>
 
+        ${st.monthlySeconds ? `
+          <div>
+            <div class="steam-release-legend" style="margin-bottom:4px;">
+              <span>ATIVIDADE MENSAL (horas)</span>
+              <span>Ano</span>
+            </div>
+            ${buildMonthlyBarsHtml(st.monthlySeconds)}
+          </div>
+        ` : ""}
+
         ${mixTotal ? `
           <div>
             <div class="steam-release-legend" style="margin-bottom:4px;">
@@ -2568,6 +2670,7 @@
             <div class="card-tag">🎮 Biblioteca completa do ano</div>
             <span id="steamGamesCountLabel" class="help-txt">${totalGames} jogos jogados no ano</span>
           </div>
+
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <input type="text" id="steamGamesSearch" class="input"
                    style="flex:1;min-width:180px;padding:7px 10px;font-size:12.5px;"
@@ -2580,17 +2683,29 @@
               <option value="alpha">Ordem alfabética</option>
             </select>
           </div>
-          <div class="rank-list" id="steamGamesList" style="max-height:420px;overflow-y:auto;padding-right:4px;">
-            ${(st.items || []).map((g, i) => `
-              <div class="rank-item">
-                <div class="rank-num">${i + 1}</div>
-                <div class="rank-main">
-                  <strong>${esc(g.title || ("Jogo #" + g.appid))}</strong>
-                  <span>${esc(g.status || "")}</span>
-                </div>
-                <div class="rank-right">${esc(fmtSteamPlaytime(g.seconds != null ? g.seconds : (g.hours || 0) * 3600))}</div>
-              </div>
-            `).join("") || `<div class="help-txt">Nenhum jogo carregado ainda.</div>`}
+
+          <div class="steam-filter-chips">
+            <label class="steam-filter-chip">
+              <input type="checkbox" id="steamFilterNew" onchange="updateSteamGamesView()" />
+              <span>🆕 2026</span>
+            </label>
+            <label class="steam-filter-chip">
+              <input type="checkbox" id="steamFilterController" onchange="updateSteamGamesView()" />
+              <span>🎮 Controle</span>
+            </label>
+            <select id="steamFilterMinHours" class="select-pill" style="height:30px;font-size:12px;"
+                    onchange="updateSteamGamesView()">
+              <option value="0">Qualquer duração</option>
+              <option value="1">≥ 1h</option>
+              <option value="5">≥ 5h</option>
+              <option value="20">≥ 20h</option>
+              <option value="50">≥ 50h</option>
+              <option value="100">≥ 100h</option>
+            </select>
+          </div>
+
+          <div class="rank-list" id="steamGamesList" style="max-height:480px;overflow-y:auto;padding-right:4px;">
+            ${(st.items || []).map((g, i) => renderSteamGameRow(g, i)).join("") || `<div class="help-txt">Nenhum jogo carregado ainda.</div>`}
           </div>
         </div>
 
@@ -2601,8 +2716,65 @@
                  onclick="event.stopPropagation()" />
           <button type="button" class="btn btn-primary btn-sm"
                   onclick="event.stopPropagation(); syncSteamReplayFromWorker(document.getElementById('steamReplayInputModal').value)">
-            Buscar novamente
+            Buscar
           </button>
+          <button type="button" class="btn btn-sm"
+                  title="Buscar dados atualizados (ignorar cache de 1h)"
+                  onclick="event.stopPropagation(); syncSteamReplayFromWorker(document.getElementById('steamReplayInputModal').value || document.getElementById('steamReplayInput')?.value, true)">
+            🔄 Atualizar
+          </button>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       STEAM — helpers extras: gráfico mensal, capas, linha de jogo
+       ===================================================================== */
+    const STEAM_MONTH_LABELS = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+
+    function buildMonthlyBarsHtml(monthlySeconds) {
+      if (!Array.isArray(monthlySeconds) || !monthlySeconds.length) return "";
+      const max = Math.max(...monthlySeconds, 1);
+      const cols = monthlySeconds.map((v, i) => {
+        const pct = (v / max) * 100;
+        const pctClamped = (pct > 0 && pct < 3) ? 3 : pct;
+        const hours = Math.round(v / 3600);
+        return `<div class="smb-col" title="${STEAM_MONTH_LABELS[i]} • ${hours}h">
+                  <div class="smb-bar" style="height:${pctClamped.toFixed(1)}%"></div>
+                </div>`;
+      }).join("");
+      const labels = STEAM_MONTH_LABELS.map((m) => `<span>${m.slice(0,1)}</span>`).join("");
+      return `<div class="steam-monthly-bars">${cols}</div>
+              <div class="steam-monthly-labels">${labels}</div>`;
+    }
+
+    function steamCoverUrl(appid) {
+      return `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`;
+    }
+    function steamCoverFallback(appid) {
+      return `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`;
+    }
+
+    function renderSteamGameRow(g, i) {
+      const id = g.appid;
+      const safeTitle = esc(g.title || ("Jogo #" + id));
+      const cover = steamCoverUrl(id);
+      const fallback = steamCoverFallback(id);
+      return `
+        <div class="rank-item steam-game-row">
+          <div class="rank-num">${i + 1}</div>
+          <img class="rank-cover"
+               src="${cover}"
+               alt=""
+               loading="lazy"
+               decoding="async"
+               referrerpolicy="no-referrer"
+               onerror="if(this.dataset.fb!=='2'){this.dataset.fb='2';this.src='${fallback}';}else{this.style.display='none';}" />
+          <div class="rank-main">
+            <strong>${safeTitle}</strong>
+            <span>${esc(g.status || "")}</span>
+          </div>
+          <div class="rank-right">${esc(fmtSteamPlaytime(g.seconds != null ? g.seconds : (g.hours || 0) * 3600))}</div>
         </div>
       `;
     }
@@ -2815,6 +2987,7 @@
             </div>
             <div class="card-visual">
               <div class="heatmap-wrap"><div class="heatmap-grid">${cells}</div></div>
+              ${y.steam.monthlySeconds ? `<div style="margin-top:2px;">${buildMonthlyBarsHtml(y.steam.monthlySeconds)}</div>` : ""}
 
               <div class="steam-meta-row">
                 <span>${gamesCount} jogos${streakTxt ? " • " + streakTxt : ""}</span>
