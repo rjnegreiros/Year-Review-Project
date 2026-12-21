@@ -1416,6 +1416,7 @@
         showToast("Cole um link válido da retrospectiva ou um Steam ID de 17 dígitos.");
         return false;
       }
+      window.syncSteamReplayFromWorker = syncSteamReplayFromWorker;
 
       showToast("Buscando retrospectiva na Steam…");
       try {
@@ -2135,15 +2136,6 @@
 
       const cards = [];
 
-      <div style="display:flex;gap:6px;margin-top:8px;">
-        <input type="text" id="steamReplayInput" class="input" style="flex:1;padding:6px 8px;font-size:12px;"
-               placeholder="Cole o link do Replay ou SteamID..." />
-        <button type="button" class="btn btn-sm btn-primary"
-                onclick="syncSteamReplayFromWorker(document.getElementById('steamReplayInput').value)">
-          Buscar
-        </button>
-      </div>
-
       // 1. LIVROS
       if (match("leitura")) {
         cards.push(`
@@ -2270,6 +2262,17 @@
               <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);">
                 <span>${fmtNum(y.steam.gamesPlayed)} jogos • ${fmtNum(y.steam.completed)} finalizados</span>
                 <span class="mono">${esc(y.steam.inputSetup || "Teclado & Mouse")}</span>
+              </div>
+
+              <div style="display:flex;gap:6px;margin-top:8px;" onclick="event.stopPropagation()">
+                <input type="text" id="steamReplayInput" class="input"
+                       style="flex:1;padding:6px 8px;font-size:12px;"
+                       placeholder="Cole o link do Replay ou SteamID..."
+                       onclick="event.stopPropagation()" />
+                <button type="button" class="btn btn-sm btn-primary"
+                        onclick="event.stopPropagation(); syncSteamReplayFromWorker(document.getElementById('steamReplayInput').value)">
+                  Buscar
+                </button>
               </div>
             </div>
             <div class="card-footer"><span class="highlight">Mais jogado: ${esc(y.steam.topGame)}</span><span class="card-cta">BIBLIOTECA →</span></div>
