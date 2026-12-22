@@ -2180,10 +2180,10 @@
       }
       try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
 
-      const startAt = `${year}-01-01T00:00:00.000Z`;
-      const endAt   = `${year}-12-31T23:59:59.999Z`;
+      const startAt = `${year}-01-01`;
+      const endAt   = `${year}-12-31`;
       const MAX_PAGES = 60;
-      const DELAY_MS = 450;
+      const DELAY_MS = 300;
 
       showToast(`Buscando histórico Trakt de @${username} (${year})...`);
 
@@ -2198,7 +2198,7 @@
             `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
             `&start_at=${encodeURIComponent(startAt)}` +
             `&end_at=${encodeURIComponent(endAt)}` +
-            `&page=${page}&limit=100` +
+            `&page=${page}&limit=25` +
             (force ? `&force=1` : "");
 
           const res = await fetch(url, { cache: "no-store" });
