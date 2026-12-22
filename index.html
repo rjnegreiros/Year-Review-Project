@@ -3418,9 +3418,11 @@
 
       // 2. FILMES & SÉRIES
       if (match("telas")) {
-        const trakt = y.movies.trakt || {};
-        const hasTrakt = Boolean(y.movies.traktSyncedAt);
-        const topShows = Array.isArray(trakt.topShows) ? trakt.topShows.slice(0, 5) : [];
+        const movies = y.movies || {};
+        const traktData = movies.trakt || {};
+        const hasTrakt = Boolean(movies.traktSyncedAt);
+        const topShows = Array.isArray(traktData.topShows) ? traktData.topShows.slice(0, 5) : [];
+
         cards.push(`
           <article class="cat-card card-movies span-4" data-cat="movies" style="--cat-accent:var(--cat-movies);">
             <div class="card-head">
@@ -3432,17 +3434,18 @@
                 <h3 class="card-title">Sessão IMAX</h3>
               </div>
               <div class="card-big-stat">
-                <strong>${fmtNum(y.movies.moviesCount)}</strong>
-                <span>+${fmtNum(y.movies.seriesCount)} séries</span>
+                <strong>${fmtNum(movies.moviesCount)}</strong>
+                <span>+${fmtNum(movies.seriesCount)} séries</span>
               </div>
             </div>
             <div class="card-visual">
               ${hasTrakt ? `
                 <div class="steam-meta-row">
-                  <span>${fmtNum(trakt.totalEpisodes || 0)} eps • ${fmtNum(trakt.totalMovies || 0)} filmes</span>
-                  <span class="mono">${fmtNum(y.movies.hoursWatched)}h</span>
+                  <span>${fmtNum(traktData.totalEpisodes || 0)} eps • ${fmtNum(traktData.totalMovies || 0)} filmes</span>
+                  <span class="mono">${fmtNum(movies.hoursWatched)}h</span>
                 </div>
               ` : ""}
+
               ${topShows.length ? `
                 <div class="steam-top-covers">
                   ${topShows.map((s) => {
@@ -3458,21 +3461,23 @@
                   }).join("")}
                 </div>
               ` : ""}
+
               <div class="ticket-box">
                 <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:#fca5a5;">
-                  <span>ADMIT ONE • VIP</span><span>${fmtNum(y.movies.hoursWatched)}h</span>
+                  <span>ADMIT ONE • VIP</span><span>${fmtNum(movies.hoursWatched)}h</span>
                 </div>
-                <div style="font-weight:700;font-size:15px;">${esc(y.movies.topTitle)}</div>
+                <div style="font-weight:700;font-size:15px;">${esc(movies.topTitle || "—")}</div>
                 <div class="spoiler-blur ${activeSpoilerRevealed ? "revealed" : ""}" data-action="toggle-spoiler" style="font-size:11.5px;color:var(--text-secondary);" title="Clique para revelar spoiler">
-                  ${esc(y.movies.spoilerNote)}
+                  ${esc(movies.spoilerNote || "")}
                 </div>
                 <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${activeSpoilerRevealed ? "Spoiler visível (clique p/ ocultar)" : "⚠ Clique no texto borrado para revelar spoiler"}</span>
               </div>
+
               <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
                 <input type="text" id="traktUserInputCard" class="input"
                        style="flex:1;padding:6px 8px;font-size:12px;"
                        placeholder="Usuário Trakt (ex.: rjnegreiros)..."
-                       value="${esc(y.movies.traktUsername || localStorage.getItem(TRAKT_USER_KEY) || "")}"
+                       value="${esc(movies.traktUsername || localStorage.getItem(TRAKT_USER_KEY) || "")}"
                        onclick="event.stopPropagation()" />
                 <button type="button" class="btn btn-sm btn-primary"
                         onclick="event.stopPropagation(); syncTraktHistoryFromWorker(document.getElementById('traktUserInputCard').value, '${esc(appState.activeYear)}')">
@@ -3481,7 +3486,7 @@
               </div>
             </div>
             <div class="card-footer">
-              <span class="highlight">${hasTrakt && topShows[0] ? `Top: ${esc(topShows[0].title)}` : `${fmtNum(y.movies.hoursWatched)} horas de maratona`}</span>
+              <span class="highlight">${hasTrakt && topShows[0] ? `Top: ${esc(topShows[0].title)}` : `${fmtNum(movies.hoursWatched)} horas de maratona`}</span>
               <span class="card-cta">DETALHES →</span>
             </div>
           </article>
