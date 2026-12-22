@@ -2192,26 +2192,11 @@
       }
       try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
 
-      // --- Verificar cache local (TTL 6h) ---
-      const cacheKey = `trakt_cache_${username}_${year}`;
-      const cacheTTL = 6 * 60 * 60 * 1000; // 6 horas
-      if (!force) {
-        try {
-          const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
-          if (cached && cached.timestamp && (Date.now() - cached.timestamp < cacheTTL)) {
-            console.log("Usando dados do Trakt do cache local.");
-            // Aplica os dados em cache diretamente (você pode extrair a lógica de aplicação para uma função separada)
-            applyTraktDataToState(year, username, cached.data);
-            showToast("✨ Dados do Trakt carregados do cache local.");
-            return true;
-          }
-        } catch (_) {}
-      }
-
       const yearStart = new Date(`${year}-01-01T00:00:00.000Z`).getTime();
-      const yearEnd = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`).getTime();
-      const MAX_PAGES = 15; // Reduzido para evitar bloqueios
-      const BASE_DELAY = 1500; // 1.5s entre páginas
+      const yearEnd   = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`).getTime();
+
+      const MAX_PAGES = 80;
+      const DELAY_MS = 350;
 
       showToast(`Buscando histórico Trakt de @${username} (${year})...`);
 
@@ -2224,31 +2209,18 @@
         while (page <= MAX_PAGES) {
           const url =
             `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
-            `&page=${page}&limit=100` +
+            `&page=${page}` +
             (force ? `&force=1` : "");
 
           const res = await fetch(url, { cache: "no-store" });
 
           if (res.status === 429) {
+            const retryAfter = parseInt(res.headers.get("Retry-After") || "8", 10);
             rateLimitHits++;
-            if (rateLimitHits > 4) {
-              throw new Error("Limite de requisições do Trakt (429) atingido. Tente novamente mais tarde.");
-            }
-
-            // Backoff exponencial com jitter
-            const retryAfterHeader = res.headers.get("Retry-After");
-            let waitMs;
-            if (retryAfterHeader) {
-              waitMs = parseInt(retryAfterHeader, 10) * 1000;
-            } else {
-              const base = Math.pow(2, rateLimitHits) * 1000; // 2s, 4s, 8s...
-              const jitter = Math.random() * 1000;
-              waitMs = base + jitter;
-            }
-
-            showToast(`Trakt limitou requisições. Aguardando ${Math.round(waitMs / 1000)}s...`, 3000);
-            await new Promise((r) => setTimeout(r, waitMs));
-            continue; // Tenta a mesma página novamente
+            if (rateLimitHits > 4) throw new Error("Limite de requisições do Trakt (429). Tente novamente em alguns minutos.");
+            showToast(`Trakt limitou requisições. Aguardando ${retryAfter}s...`, 3000);
+            await new Promise((r) => setTimeout(r, retryAfter * 1000));
+            continue;
           }
 
           if (!res.ok) {
@@ -2267,7 +2239,6 @@
             const ts = new Date(it.watched_at).getTime();
             if (!isFinite(ts)) continue;
             if (ts < oldestTs) oldestTs = ts;
-
             if (ts < yearStart || ts >= yearEnd) continue;
 
             const key = [
@@ -2290,10 +2261,9 @@
           }
 
           if (oldestTs < yearStart) break;
-          if (addedThisYear === 0 && page > 1 && oldestTs < yearStart) break;
 
           page++;
-          await new Promise((r) => setTimeout(r, BASE_DELAY));
+          await new Promise((r) => setTimeout(r, DELAY_MS));
         }
 
         if (!allItems.length) {
@@ -2301,104 +2271,123 @@
           return false;
         }
 
-        // Agrega e aplica os dados (essa parte permanece a mesma da versão anterior)
+        // ---- Fase 2: buscar runtime e pôster dos shows/filmes únicos ----
+        const showIds = [...new Set(allItems.filter(it => it.show?.ids?.trakt).map(it => it.show.ids.trakt))];
+        const movieIds = [...new Set(allItems.filter(it => it.movie?.ids?.trakt).map(it => it.movie.ids.trakt))];
+
+        let meta = { shows: {}, movies: {} };
+        if (showIds.length || movieIds.length) {
+          try {
+            const metaRes = await fetch(
+              `${TRAKT_WORKER_URL}/meta?shows=${showIds.join(",")}&movies=${movieIds.join(",")}`
+            );
+            if (metaRes.ok) meta = await metaRes.json();
+          } catch (_) {}
+        }
+
+        // Enriquece cada item com runtime e images (ou fallback pelo ID do Trakt)
+        for (const it of allItems) {
+          if (it.type === "episode" && it.show && it.episode) {
+            const sid = it.show.ids?.trakt;
+            const eid = it.episode.ids?.trakt;
+            const sm = meta.shows[sid] || {};
+            it.episode.runtime = sm.runtime || 24;
+            it.show.images = {
+              poster: sm.poster ? [sm.poster] : [`media.trakt.tv/shows/${sid}/medium/poster.webp`]
+            };
+            if (eid) {
+              it.episode.images = {
+                screenshot: [`media.trakt.tv/episodes/${eid}/medium/screenshot.webp`]
+              };
+            }
+          } else if (it.type === "movie" && it.movie) {
+            const mid = it.movie.ids?.trakt;
+            const mm = meta.movies[mid] || {};
+            it.movie.runtime = mm.runtime || 100;
+            it.movie.images = {
+              poster: mm.poster ? [mm.poster] : [`media.trakt.tv/movies/${mid}/medium/poster.webp`]
+            };
+          }
+        }
+
+        if (!appState.years[year]) {
+          appState.years[year] = buildDefaultYear2026();
+          appState.years[year].profile.tagline = "TEMPORADA " + year;
+        }
+        const y = appState.years[year];
+        y.movies = y.movies || {};
+        y.movies.traktUsername = username;
+        y.movies.traktSyncedAt = new Date().toISOString();
+
         const agg = aggregateTraktHistory(allItems);
-        applyTraktDataToState(year, username, agg, allItems);
 
-        // Salva no cache local
-        try {
-          const cacheData = {
-            timestamp: Date.now(),
-            data: { agg, allItems } // Salva os dados brutos para reaplicar
-          };
-          localStorage.setItem(cacheKey, JSON.stringify(cacheData));
-        } catch (_) {}
+        y.movies.moviesCount = agg.moviesCount;
+        y.movies.seriesCount = agg.seriesCount;
+        y.movies.hoursWatched = agg.hoursWatched;
 
+        y.movies.trakt = {
+          totalEpisodes: agg.totalEpisodes,
+          totalMovies: agg.totalMovies,
+          totalMinutes: agg.totalMinutes,
+          seriesCount: agg.seriesCount,
+          moviesCount: agg.moviesCount,
+          topShows: agg.topShows.slice(0, 20).map((s) => ({
+            traktId: s.traktId, title: s.title, year: s.year, ids: s.ids, images: s.images,
+            episodes: s.episodes,
+            hours: Math.round((s.minutes / 60) * 10) / 10,
+            minutes: s.minutes,
+            seasonsCount: s.seasons.size
+          })),
+          moviesList: agg.moviesList.slice(0, 60).map((m) => ({
+            traktId: m.traktId, title: m.title, year: m.year, ids: m.ids, images: m.images,
+            watches: m.watches, runtime: m.runtime, lastWatchedAt: m.lastWatchedAt
+          })),
+          monthly: agg.monthly,
+          days: agg.days.slice(0, 400).map((d) => ({
+            date: d.date, count: d.count,
+            items: d.items.slice(0, 40).map((it) => ({
+              type: it.type,
+              title: it.type === "movie" ? it.title : `${it.showTitle} • T${it.season}E${it.number}`,
+              episodeTitle: it.type === "episode" ? it.episodeTitle : null,
+              season: it.season, number: it.number,
+              showTitle: it.showTitle, showYear: it.showYear,
+              ids: it.ids || it.showIds, runtime: it.runtime,
+              images: it.images, watchedAt: it.watchedAt
+            }))
+          }))
+        };
+
+        y.movies.topTitle =
+          (agg.moviesList[0] && agg.moviesList[0].title) ||
+          (agg.topShows[0] && agg.topShows[0].title) ||
+          y.movies.topTitle;
+
+        y.movies.items = [
+          ...agg.moviesList.slice(0, 5).map((m) => ({
+            title: m.title, type: "Filme", rating: 5,
+            note: `${m.watches} visualizaç${m.watches === 1 ? "ão" : "ões"}${m.runtime ? " • " + m.runtime + " min" : ""}`,
+            images: m.images, ids: m.ids, year: m.year
+          })),
+          ...agg.topShows.slice(0, 5).map((s) => ({
+            title: s.title, type: "Série", rating: 5,
+            note: `${s.episodes} eps • ${Math.round((s.minutes / 60) * 10) / 10}h`,
+            images: s.images, ids: s.ids, year: s.year
+          }))
+        ];
+
+        persistLocalState();
+        renderYearSelect();
+        renderHero();
+        renderGrid();
+        if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+          document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
+        }
         showToast(`✨ Trakt: ${agg.totalMovies} filmes, ${agg.totalEpisodes} episódios em ${agg.seriesCount} séries (${page} páginas).`);
         return true;
       } catch (err) {
         console.error("Erro Trakt:", err);
         showToast("Erro Trakt: " + err.message);
         return false;
-      }
-    }
-
-    // Função auxiliar para aplicar os dados (extraída para reutilização com o cache)
-    function applyTraktDataToState(year, username, agg, allItems = null) {
-      if (!appState.years[year]) {
-        appState.years[year] = buildDefaultYear2026();
-        appState.years[year].profile.tagline = "TEMPORADA " + year;
-      }
-      const y = appState.years[year];
-      y.movies = y.movies || {};
-      y.movies.traktUsername = username;
-      y.movies.traktSyncedAt = new Date().toISOString();
-
-      y.movies.moviesCount = agg.moviesCount;
-      y.movies.seriesCount = agg.seriesCount;
-      y.movies.hoursWatched = agg.hoursWatched;
-
-      y.movies.trakt = {
-        totalEpisodes: agg.totalEpisodes,
-        totalMovies: agg.totalMovies,
-        totalMinutes: agg.totalMinutes,
-        seriesCount: agg.seriesCount,
-        moviesCount: agg.moviesCount,
-        topShows: agg.topShows.slice(0, 20).map((s) => ({
-          traktId: s.traktId, title: s.title, year: s.year, ids: s.ids,
-          images: s.images || (s.traktId ? { poster: [`media.trakt.tv/shows/${s.traktId}/medium/poster.webp`] } : null),
-          episodes: s.episodes,
-          hours: Math.round((s.minutes / 60) * 10) / 10,
-          minutes: s.minutes,
-          seasonsCount: s.seasons.size
-        })),
-        moviesList: agg.moviesList.slice(0, 60).map((m) => ({
-          traktId: m.traktId, title: m.title, year: m.year, ids: m.ids,
-          images: m.images || (m.traktId ? { poster: [`media.trakt.tv/movies/${m.traktId}/medium/poster.webp`] } : null),
-          watches: m.watches, runtime: m.runtime, lastWatchedAt: m.lastWatchedAt
-        })),
-        monthly: agg.monthly,
-        days: agg.days.slice(0, 400).map((d) => ({
-          date: d.date, count: d.count,
-          items: d.items.slice(0, 40).map((it) => ({
-            type: it.type,
-            title: it.type === "movie" ? it.title : `${it.showTitle} • T${it.season}E${it.number}`,
-            episodeTitle: it.type === "episode" ? it.episodeTitle : null,
-            season: it.season, number: it.number,
-            showTitle: it.showTitle, showYear: it.showYear,
-            ids: it.ids || it.showIds, runtime: it.runtime,
-            images: it.images || (it.type === "episode" && it.ids?.trakt
-              ? { screenshot: [`media.trakt.tv/episodes/${it.ids.trakt}/medium/screenshot.webp`] }
-              : null),
-            watchedAt: it.watchedAt
-          }))
-        }))
-      };
-
-      y.movies.topTitle =
-        (agg.moviesList[0] && agg.moviesList[0].title) ||
-        (agg.topShows[0] && agg.topShows[0].title) ||
-        y.movies.topTitle;
-
-      y.movies.items = [
-        ...agg.moviesList.slice(0, 5).map((m) => ({
-          title: m.title, type: "Filme", rating: 5,
-          note: `${m.watches} visualizaç${m.watches === 1 ? "ão" : "ões"}${m.runtime ? " • " + m.runtime + " min" : ""}`,
-          images: m.images, ids: m.ids, year: m.year
-        })),
-        ...agg.topShows.slice(0, 5).map((s) => ({
-          title: s.title, type: "Série", rating: 5,
-          note: `${s.episodes} eps • ${Math.round((s.minutes / 60) * 10) / 10}h`,
-          images: s.images, ids: s.ids, year: s.year
-        }))
-      ];
-
-      persistLocalState();
-      renderYearSelect();
-      renderHero();
-      renderGrid();
-      if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
-        document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
       }
     }
 
