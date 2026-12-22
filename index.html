@@ -2043,18 +2043,6 @@
       const daysMap = new Map();
       const monthlyEpisodes = Array(12).fill(0);
       const monthlyMovies = Array(12).fill(0);
-      const entry = {
-            watchedAt: it.watched_at,
-            type: "episode",
-            showTitle: show.title,
-            showYear: show.year || null,
-            showIds: show.ids || {},
-            season: ep.season,
-            number: ep.number,
-            episodeTitle: ep.title || "",
-            runtime: ep.runtime || null,
-            images: ep.images && ep.images.screenshot ? ep.images : show.images
-      };
       let totalEpisodes = 0, totalMovies = 0, totalMinutes = 0;
 
       for (const it of items) {
@@ -2066,7 +2054,8 @@
         const monthIdx = date.getMonth();
 
         if (it.type === "episode" && it.episode && it.show) {
-          const ep = it.episode, show = it.show;
+          const ep = it.episode;
+          const show = it.show;
           const runtime = Number(ep.runtime || show.runtime || 0);
           totalEpisodes++;
           monthlyEpisodes[monthIdx]++;
@@ -2082,7 +2071,9 @@
             number: ep.number,
             episodeTitle: ep.title || "",
             runtime: ep.runtime || null,
-            images: show.images || null
+            images: (ep.images && ep.images.screenshot && ep.images.screenshot.length)
+              ? ep.images
+              : (show.images || null)
           };
           history.push(entry);
 
@@ -2090,9 +2081,13 @@
           if (!showsByKey.has(key)) {
             showsByKey.set(key, {
               traktId: show.ids?.trakt || null,
-              title: show.title, year: show.year || null,
-              ids: show.ids || {}, images: show.images || null,
-              episodes: 0, minutes: 0, seasons: new Set()
+              title: show.title,
+              year: show.year || null,
+              ids: show.ids || {},
+              images: show.images || null,
+              episodes: 0,
+              minutes: 0,
+              seasons: new Set()
             });
           }
           const s = showsByKey.get(key);
@@ -2124,14 +2119,20 @@
           if (!moviesByKey.has(key)) {
             moviesByKey.set(key, {
               traktId: mv.ids?.trakt || null,
-              title: mv.title, year: mv.year || null,
-              ids: mv.ids || {}, images: mv.images || null,
-              runtime: runtime, watches: 0, lastWatchedAt: it.watched_at
+              title: mv.title,
+              year: mv.year || null,
+              ids: mv.ids || {},
+              images: mv.images || null,
+              runtime: runtime,
+              watches: 0,
+              lastWatchedAt: it.watched_at
             });
           }
           const m = moviesByKey.get(key);
           m.watches++;
-          if (new Date(it.watched_at) > new Date(m.lastWatchedAt)) m.lastWatchedAt = it.watched_at;
+          if (new Date(it.watched_at) > new Date(m.lastWatchedAt)) {
+            m.lastWatchedAt = it.watched_at;
+          }
 
           if (!daysMap.has(dayKey)) daysMap.set(dayKey, []);
           daysMap.get(dayKey).push(entry);
@@ -2144,14 +2145,24 @@
         .sort((a, b) => (b.watches - a.watches) || (new Date(b.lastWatchedAt) - new Date(a.lastWatchedAt)));
 
       const days = [...daysMap.entries()].map(([date, list]) => ({
-        date, count: list.length,
+        date,
+        count: list.length,
         items: list.sort((a, b) => new Date(b.watchedAt) - new Date(a.watchedAt))
       })).sort((a, b) => b.date.localeCompare(a.date));
 
       return {
-        history, topShows, moviesList, days,
-        monthly: monthlyEpisodes.map((e, i) => ({ episodes: e, movies: monthlyMovies[i], total: e + monthlyMovies[i] })),
-        totalEpisodes, totalMovies, totalMinutes,
+        history,
+        topShows,
+        moviesList,
+        days,
+        monthly: monthlyEpisodes.map((e, i) => ({
+          episodes: e,
+          movies: monthlyMovies[i],
+          total: e + monthlyMovies[i]
+        })),
+        totalEpisodes,
+        totalMovies,
+        totalMinutes,
         hoursWatched: Math.round(totalMinutes / 60),
         seriesCount: showsByKey.size,
         moviesCount: moviesByKey.size
