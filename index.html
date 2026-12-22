@@ -1991,25 +1991,31 @@
       return null;
     }
 
-    function traktPosterUrl(images, kind = "poster", traktId = null, entityType = "shows") {
-      if (images) {
-        const arr = images[kind] || images.poster || images.screenshot || images.thumb || images.fanart;
-        if (Array.isArray(arr) && arr.length) {
-          let url = arr[0];
-          if (typeof url === "object" && url !== null) url = url.full || url.medium || url.thumb || "";
-          url = String(url || "").trim();
-          if (url) {
-            if (/^\/\//.test(url)) return "https:" + url;
-            if (!/^https?:\/\//i.test(url)) return "https://" + url;
-            return url;
-          }
-        }
+    function traktPosterUrl(images, kind = "poster") {
+      if (!images) return "";
+
+      const arr =
+        images[kind] ||
+        images.poster ||
+        images.screenshot ||
+        images.thumb ||
+        images.fanart;
+
+      if (!Array.isArray(arr) || !arr.length) return "";
+
+      let url = arr[0];
+      if (typeof url === "object" && url !== null) {
+        url = url.full || url.medium || url.thumb || "";
       }
-      if (traktId) {
-        const suffix = (kind === "screenshot" || entityType === "episodes") ? "screenshot.webp" : "poster.webp";
-        return `https://media.trakt.tv/${entityType}/${traktId}/medium/${suffix}`;
-      }
-      return "";
+
+      url = String(url || "").trim();
+      if (!url) return "";
+
+      // URLs do Trakt às vezes vêm sem protocolo: "media.trakt.tv/..."
+      if (/^\/\//.test(url)) return "https:" + url;
+      if (!/^https?:\/\//i.test(url)) return "https://" + url;
+
+      return url;
     }
 
     function steamPlaceholderUri(title) {
