@@ -2195,7 +2195,7 @@
       const yearStart = new Date(`${year}-01-01T00:00:00.000Z`).getTime();
       const yearEnd   = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`).getTime();
 
-      const MAX_PAGES = 80;
+      const MAX_PAGES = 50;
       const DELAY_MS = 350;
 
       showToast(`Buscando histórico Trakt de @${username} (${year})...`);
@@ -2207,17 +2207,16 @@
 
       try {
         while (page <= MAX_PAGES) {
-          const url =
-            `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
-            `&page=${page}` +
-            (force ? `&force=1` : "");
-
+          // SEM limit, SEM start_at, SEM end_at, SEM extended
+          const url = `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}&page=${page}`;
           const res = await fetch(url, { cache: "no-store" });
 
           if (res.status === 429) {
             const retryAfter = parseInt(res.headers.get("Retry-After") || "8", 10);
             rateLimitHits++;
-            if (rateLimitHits > 4) throw new Error("Limite de requisições do Trakt (429). Tente novamente em alguns minutos.");
+            if (rateLimitHits > 5) {
+              throw new Error("Limite de requisições do Trakt (429). Aguarde alguns minutos.");
+            }
             showToast(`Trakt limitou requisições. Aguardando ${retryAfter}s...`, 3000);
             await new Promise((r) => setTimeout(r, retryAfter * 1000));
             continue;
@@ -2239,6 +2238,8 @@
             const ts = new Date(it.watched_at).getTime();
             if (!isFinite(ts)) continue;
             if (ts < oldestTs) oldestTs = ts;
+
+            // Só guarda o que pertence ao ano selecionado
             if (ts < yearStart || ts >= yearEnd) continue;
 
             const key = [
@@ -2260,6 +2261,7 @@
             showToast(`Trakt: página 1 (${items.length} itens). Buscando mais...`, 2500);
           }
 
+          // Se já chegamos antes de 1º de janeiro do ano alvo, não precisa buscar mais páginas
           if (oldestTs < yearStart) break;
 
           page++;
@@ -2271,42 +2273,34 @@
           return false;
         }
 
-        // ---- Fase 2: buscar runtime e pôster dos shows/filmes únicos ----
-        const showIds = [...new Set(allItems.filter(it => it.show?.ids?.trakt).map(it => it.show.ids.trakt))];
-        const movieIds = [...new Set(allItems.filter(it => it.movie?.ids?.trakt).map(it => it.movie.ids.trakt))];
+        // Busca runtime + pôster apenas para os IDs únicos do ano
+        const showIds = [...new Set(allItems.filter((it) => it.show?.ids?.trakt).map((it) => it.show.ids.trakt))];
+        const movieIds = [...new Set(allItems.filter((it) => it.movie?.ids?.trakt).map((it) => it.movie.ids.trakt))];
 
         let meta = { shows: {}, movies: {} };
         if (showIds.length || movieIds.length) {
           try {
-            const metaRes = await fetch(
+            const mRes = await fetch(
               `${TRAKT_WORKER_URL}/meta?shows=${showIds.join(",")}&movies=${movieIds.join(",")}`
             );
-            if (metaRes.ok) meta = await metaRes.json();
+            if (mRes.ok) meta = await mRes.json();
           } catch (_) {}
         }
 
-        // Enriquece cada item com runtime e images (ou fallback pelo ID do Trakt)
+        // Enriquece cada item com runtime e pôster
         for (const it of allItems) {
-          if (it.type === "episode" && it.show && it.episode) {
+          if (it.type === "episode" && it.episode && it.show) {
             const sid = it.show.ids?.trakt;
-            const eid = it.episode.ids?.trakt;
             const sm = meta.shows[sid] || {};
             it.episode.runtime = sm.runtime || 24;
-            it.show.images = {
-              poster: sm.poster ? [sm.poster] : [`media.trakt.tv/shows/${sid}/medium/poster.webp`]
-            };
-            if (eid) {
-              it.episode.images = {
-                screenshot: [`media.trakt.tv/episodes/${eid}/medium/screenshot.webp`]
-              };
-            }
+            const poster = sm.poster || `media.trakt.tv/shows/${sid}/medium/poster.webp`;
+            it.show.images = { poster: [poster] };
           } else if (it.type === "movie" && it.movie) {
             const mid = it.movie.ids?.trakt;
             const mm = meta.movies[mid] || {};
             it.movie.runtime = mm.runtime || 100;
-            it.movie.images = {
-              poster: mm.poster ? [mm.poster] : [`media.trakt.tv/movies/${mid}/medium/poster.webp`]
-            };
+            const poster = mm.poster || `media.trakt.tv/movies/${mid}/medium/poster.webp`;
+            it.movie.images = { poster: [poster] };
           }
         }
 
