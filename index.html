@@ -2180,25 +2180,29 @@
       }
       try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
 
-      const startAt = `${year}-01-01`;
-      const endAt   = `${year}-12-31`;
-      const MAX_PAGES = 60;
-      const DELAY_MS = 300;
+      const startAt = `${year}-01-01T00:00:00.000Z`;
+      const startTs = new Date(startAt).getTime();
+      let cursorEnd = `${year}-12-31T23:59:59.999Z`;
+
+      const MAX_ROUNDS = 80;
+      const DELAY_MS = 350;
 
       showToast(`Buscando histórico Trakt de @${username} (${year})...`);
 
       const allItems = [];
       const seen = new Set();
-      let page = 1;
+      let round = 0;
       let rateLimitHits = 0;
 
       try {
-        while (page <= MAX_PAGES) {
+        while (round < MAX_ROUNDS) {
+          round++;
+
           const url =
             `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
             `&start_at=${encodeURIComponent(startAt)}` +
-            `&end_at=${encodeURIComponent(endAt)}` +
-            `&page=${page}&limit=25` +
+            `&end_at=${encodeURIComponent(cursorEnd)}` +
+            `&limit=25` +
             (force ? `&force=1` : "");
 
           const res = await fetch(url, { cache: "no-store" });
@@ -2206,11 +2210,12 @@
           if (res.status === 429) {
             const retryAfter = parseInt(res.headers.get("Retry-After") || "6", 10);
             rateLimitHits++;
-            if (rateLimitHits > 4) {
+            if (rateLimitHits > 5) {
               throw new Error("Limite de requisições do Trakt (429). Tente novamente em alguns minutos.");
             }
             showToast(`Trakt limitou requisições. Aguardando ${retryAfter}s...`, 3000);
             await new Promise((r) => setTimeout(r, retryAfter * 1000));
+            round--;
             continue;
           }
 
@@ -2222,7 +2227,15 @@
           const items = await res.json();
           if (!Array.isArray(items) || items.length === 0) break;
 
+          let oldestTs = Infinity;
+          let addedThisRound = 0;
+
           for (const it of items) {
+            if (!it || !it.watched_at) continue;
+            const ts = new Date(it.watched_at).getTime();
+            if (!isFinite(ts)) continue;
+            if (ts < oldestTs) oldestTs = ts;
+
             const key = [
               it.type || "",
               it.watched_at || "",
@@ -2230,17 +2243,26 @@
               it.episode?.ids?.trakt || "",
               it.show?.ids?.trakt || ""
             ].join("|");
+
             if (!seen.has(key)) {
               seen.add(key);
               allItems.push(it);
+              addedThisRound++;
             }
           }
 
-          if (page === 1) {
-            showToast(`Trakt: página 1 carregada (${allItems.length} itens). Buscando mais...`, 2500);
+          if (round === 1) {
+            showToast(`Trakt: rodada 1 (${items.length} itens). Buscando mais...`, 2500);
           }
 
-          page++;
+          if (addedThisRound === 0) break; // proteção contra loop infinito
+          if (!isFinite(oldestTs) || oldestTs <= startTs) break;
+
+          // Recua o cursor 1 segundo antes do item mais antigo do lote
+          const nextEnd = new Date(oldestTs - 1000).toISOString();
+          if (nextEnd === cursorEnd) break;
+          cursorEnd = nextEnd;
+
           await new Promise((r) => setTimeout(r, DELAY_MS));
         }
 
@@ -2256,7 +2278,7 @@
         const y = appState.years[year];
         y.movies = y.movies || {};
         y.movies.traktUsername = username;
-        y.movies.traktPeriod = { startAt, endAt };
+        y.movies.traktPeriod = { startAt, endAt: cursorEnd };
         y.movies.traktSyncedAt = new Date().toISOString();
 
         const agg = aggregateTraktHistory(allItems);
@@ -2322,7 +2344,7 @@
         if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
           document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
         }
-        showToast(`✨ Trakt: ${agg.totalMovies} filmes, ${agg.totalEpisodes} episódios em ${agg.seriesCount} séries.`);
+        showToast(`✨ Trakt: ${agg.totalMovies} filmes, ${agg.totalEpisodes} episódios em ${agg.seriesCount} séries (${round} rodadas).`);
         return true;
       } catch (err) {
         console.error("Erro Trakt:", err);
@@ -2330,6 +2352,8 @@
         return false;
       }
     }
+
+    window.syncTraktHistoryFromWorker = syncTraktHistoryFromWorker;
 
     window.syncTraktHistoryFromWorker = syncTraktHistoryFromWorker;
 
