@@ -2169,6 +2169,12 @@
       };
     }
 
+    function traktShiftDate(dateStr, days) {
+      const d = new Date(dateStr + "T00:00:00Z");
+      d.setUTCDate(d.getUTCDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
     async function syncTraktHistoryFromWorker(input, yearOverride, force = false) {
       const parsed = parseTraktInput(input) || { username: null, year: String(appState.activeYear) };
       const year = String(yearOverride || parsed.year || appState.activeYear);
@@ -2180,11 +2186,10 @@
       }
       try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
 
-      const startAt = `${year}-01-01T00:00:00.000Z`;
-      const startTs = new Date(startAt).getTime();
-      let cursorEnd = `${year}-12-31T23:59:59.999Z`;
+      const startAt = `${year}-01-01`;
+      let cursorEnd = `${year}-12-31`;
 
-      const MAX_ROUNDS = 80;
+      const MAX_ROUNDS = 120;
       const DELAY_MS = 350;
 
       showToast(`Buscando histórico Trakt de @${username} (${year})...`);
@@ -2227,14 +2232,15 @@
           const items = await res.json();
           if (!Array.isArray(items) || items.length === 0) break;
 
-          let oldestTs = Infinity;
+          let oldestDate = null;
           let addedThisRound = 0;
 
           for (const it of items) {
             if (!it || !it.watched_at) continue;
-            const ts = new Date(it.watched_at).getTime();
-            if (!isFinite(ts)) continue;
-            if (ts < oldestTs) oldestTs = ts;
+            const dateObj = new Date(it.watched_at);
+            if (isNaN(dateObj.getTime())) continue;
+            const dateStr = dateObj.toISOString().slice(0, 10);
+            if (!oldestDate || dateStr < oldestDate) oldestDate = dateStr;
 
             const key = [
               it.type || "",
@@ -2255,13 +2261,20 @@
             showToast(`Trakt: rodada 1 (${items.length} itens). Buscando mais...`, 2500);
           }
 
-          if (addedThisRound === 0) break; // proteção contra loop infinito
-          if (!isFinite(oldestTs) || oldestTs <= startTs) break;
+          if (oldestDate && oldestDate <= startAt) break;
 
-          // Recua o cursor 1 segundo antes do item mais antigo do lote
-          const nextEnd = new Date(oldestTs - 1000).toISOString();
-          if (nextEnd === cursorEnd) break;
-          cursorEnd = nextEnd;
+          if (addedThisRound === 0) {
+            // Nenhum item novo neste lote: recua um dia em relação ao mais antigo
+            const prevDate = traktShiftDate(oldestDate || cursorEnd, -1);
+            if (prevDate < startAt) break;
+            if (prevDate === cursorEnd) break;
+            cursorEnd = prevDate;
+          } else {
+            // Mantém o mesmo dia para garantir que itens mais antigos desse dia não sejam pulados
+            const nextEnd = oldestDate || cursorEnd;
+            if (nextEnd === cursorEnd && addedThisRound === 0) break;
+            cursorEnd = nextEnd;
+          }
 
           await new Promise((r) => setTimeout(r, DELAY_MS));
         }
@@ -2352,8 +2365,6 @@
         return false;
       }
     }
-
-    window.syncTraktHistoryFromWorker = syncTraktHistoryFromWorker;
 
     window.syncTraktHistoryFromWorker = syncTraktHistoryFromWorker;
 
