@@ -859,6 +859,69 @@
       .steam-top-cover { width: 36px; height: 54px; }
     }
 
+    /* 5e. Trakt (filmes & séries) */
+    .smb-bar.trakt-bar { background: linear-gradient(180deg, var(--cat-movies), rgba(230,57,70,0.4)); }
+
+    .trakt-shows-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .trakt-show-card {
+      display: flex; gap: 10px; align-items: center;
+      padding: 8px; border-radius: 10px;
+      background: var(--bg-glass); border: 1px solid var(--border-subtle);
+    }
+    .trakt-show-card img, .trakt-show-poster-empty {
+      width: 48px; height: 72px; object-fit: cover; border-radius: 6px;
+      flex-shrink: 0; background: var(--bg-elevated);
+    }
+    .trakt-show-poster-empty { display: grid; place-items: center; font-size: 22px; opacity: 0.5; }
+    .trakt-show-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .trakt-show-meta strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trakt-show-meta span { font-size: 11px; color: var(--text-muted); }
+
+    .trakt-movies-list { display: flex; flex-direction: column; gap: 6px; }
+    .trakt-movie-row {
+      display: flex; gap: 10px; align-items: center;
+      padding: 6px 8px; border-radius: 10px;
+      background: var(--bg-glass); border: 1px solid var(--border-subtle);
+    }
+    .trakt-movie-poster, .trakt-movie-poster-empty {
+      width: 40px; height: 60px; border-radius: 6px; object-fit: cover;
+      flex-shrink: 0; background: var(--bg-elevated);
+    }
+    .trakt-movie-poster-empty { display: grid; place-items: center; font-size: 20px; opacity: 0.5; }
+    .trakt-movie-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .trakt-movie-info strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trakt-movie-info span { font-size: 11px; color: var(--text-muted); }
+
+    .trakt-days-list { display: flex; flex-direction: column; gap: 10px; }
+    .trakt-day-group {
+      border-radius: 12px; background: var(--bg-glass);
+      border: 1px solid var(--border-subtle); padding: 10px;
+    }
+    .trakt-day-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px;
+    }
+    .trakt-day-date {
+      font-family: var(--font-mono); font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--accent-alt); font-weight: 700;
+    }
+    .trakt-day-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+    .trakt-day-items { display: flex; flex-direction: column; gap: 6px; }
+    .trakt-day-item { display: flex; gap: 8px; align-items: center; }
+    .trakt-day-poster, .trakt-day-poster-empty {
+      width: 32px; height: 48px; border-radius: 4px; object-fit: cover;
+      flex-shrink: 0; background: var(--bg-elevated);
+    }
+    .trakt-day-poster-empty { display: grid; place-items: center; font-size: 16px; opacity: 0.5; }
+    .trakt-day-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .trakt-day-info strong { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trakt-day-info span { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     /* 6. Xbox Ring */
     .xbox-row { display: flex; align-items: center; gap: 16px; }
     .xbox-ring { width: 96px; height: 96px; flex-shrink: 0; }
@@ -1905,6 +1968,276 @@
 
     window.syncSteamReplayFromWorker = syncSteamReplayFromWorker;
 
+        /* =====================================================================
+       TRAKT — histórico de filmes e séries
+       ===================================================================== */
+    const TRAKT_WORKER_URL = "https://trackt.juuniinhoo-negreiros.workers.dev";
+    const TRAKT_USER_KEY = "nexus_trakt_username";
+
+    function parseTraktInput(input) {
+      const txt = String(input || "").trim();
+      if (!txt) return null;
+      // URL do app de histórico: app.trakt.tv/history?date=2026-01-02
+      const appMatch = txt.match(/app\.trakt\.tv\/history(?:\?.*?\bdate=(\d{4})-(\d{2})-(\d{2}))?/i);
+      if (appMatch) {
+        const year = appMatch[1] || String(appState.activeYear);
+        return { username: null, year, startDate: appMatch[1] ? `${appMatch[1]}-${appMatch[2]}-${appMatch[3]}` : null };
+      }
+      // URL de perfil: trakt.tv/users/rjnegreiros
+      const userMatch = txt.match(/trakt\.tv\/users\/([^\/\?#]+)/i);
+      if (userMatch) return { username: userMatch[1], year: String(appState.activeYear) };
+      // Username puro
+      if (/^[a-zA-Z0-9_.-]+$/.test(txt)) return { username: txt, year: String(appState.activeYear) };
+      return null;
+    }
+
+    function traktPosterUrl(images) {
+      if (!images) return "";
+      const p = images.poster;
+      if (Array.isArray(p) && p.length) {
+        const full = p.find((x) => x && x.full) || p[0];
+        return (full && full.full) || "";
+      }
+      return "";
+    }
+
+    function buildTraktMonthlyBars(monthly) {
+      if (!Array.isArray(monthly) || !monthly.length) return "";
+      const vals = monthly.map((m) => Number(m.total) || 0);
+      const max = Math.max(...vals, 1);
+      const cols = vals.map((v, i) => {
+        const pct = (v / max) * 100;
+        const h = (pct > 0 && pct < 3) ? 3 : pct;
+        return `<div class="smb-col" title="${STEAM_MONTH_LABELS[i]} • ${v} itens">
+                  <div class="smb-bar trakt-bar" style="height:${h.toFixed(1)}%"></div>
+                </div>`;
+      }).join("");
+      const labels = STEAM_MONTH_LABELS.map((m) => `<span>${m.slice(0, 1)}</span>`).join("");
+      return `<div class="steam-monthly-bars">${cols}</div>
+              <div class="steam-monthly-labels">${labels}</div>`;
+    }
+
+    function aggregateTraktHistory(items) {
+      const history = [];
+      const showsByKey = new Map();
+      const moviesByKey = new Map();
+      const daysMap = new Map();
+      const monthlyEpisodes = Array(12).fill(0);
+      const monthlyMovies = Array(12).fill(0);
+      let totalEpisodes = 0, totalMovies = 0, totalMinutes = 0;
+
+      for (const it of items) {
+        if (!it || !it.watched_at) continue;
+        const date = new Date(it.watched_at);
+        if (isNaN(date.getTime())) continue;
+
+        const dayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        const monthIdx = date.getMonth();
+
+        if (it.type === "episode" && it.episode && it.show) {
+          const ep = it.episode, show = it.show;
+          const runtime = Number(ep.runtime || show.runtime || 0);
+          totalEpisodes++;
+          monthlyEpisodes[monthIdx]++;
+          totalMinutes += runtime;
+
+          const entry = {
+            watchedAt: it.watched_at,
+            type: "episode",
+            showTitle: show.title,
+            showYear: show.year || null,
+            showIds: show.ids || {},
+            season: ep.season,
+            number: ep.number,
+            episodeTitle: ep.title || "",
+            runtime: ep.runtime || null,
+            images: show.images || null
+          };
+          history.push(entry);
+
+          const key = (show.ids && show.ids.trakt) || show.title;
+          if (!showsByKey.has(key)) {
+            showsByKey.set(key, {
+              traktId: show.ids?.trakt || null,
+              title: show.title, year: show.year || null,
+              ids: show.ids || {}, images: show.images || null,
+              episodes: 0, minutes: 0, seasons: new Set()
+            });
+          }
+          const s = showsByKey.get(key);
+          s.episodes++;
+          s.minutes += runtime;
+          if (ep.season != null) s.seasons.add(ep.season);
+
+          if (!daysMap.has(dayKey)) daysMap.set(dayKey, []);
+          daysMap.get(dayKey).push(entry);
+        } else if (it.type === "movie" && it.movie) {
+          const mv = it.movie;
+          const runtime = Number(mv.runtime || 0);
+          totalMovies++;
+          monthlyMovies[monthIdx]++;
+          totalMinutes += runtime;
+
+          const entry = {
+            watchedAt: it.watched_at,
+            type: "movie",
+            title: mv.title,
+            year: mv.year || null,
+            ids: mv.ids || {},
+            runtime: mv.runtime || null,
+            images: mv.images || null
+          };
+          history.push(entry);
+
+          const key = (mv.ids && mv.ids.trakt) || mv.title;
+          if (!moviesByKey.has(key)) {
+            moviesByKey.set(key, {
+              traktId: mv.ids?.trakt || null,
+              title: mv.title, year: mv.year || null,
+              ids: mv.ids || {}, images: mv.images || null,
+              runtime: runtime, watches: 0, lastWatchedAt: it.watched_at
+            });
+          }
+          const m = moviesByKey.get(key);
+          m.watches++;
+          if (new Date(it.watched_at) > new Date(m.lastWatchedAt)) m.lastWatchedAt = it.watched_at;
+
+          if (!daysMap.has(dayKey)) daysMap.set(dayKey, []);
+          daysMap.get(dayKey).push(entry);
+        }
+      }
+
+      const topShows = [...showsByKey.values()]
+        .sort((a, b) => (b.episodes - a.episodes) || (b.minutes - a.minutes));
+      const moviesList = [...moviesByKey.values()]
+        .sort((a, b) => (b.watches - a.watches) || (new Date(b.lastWatchedAt) - new Date(a.lastWatchedAt)));
+
+      const days = [...daysMap.entries()].map(([date, list]) => ({
+        date, count: list.length,
+        items: list.sort((a, b) => new Date(b.watchedAt) - new Date(a.watchedAt))
+      })).sort((a, b) => b.date.localeCompare(a.date));
+
+      return {
+        history, topShows, moviesList, days,
+        monthly: monthlyEpisodes.map((e, i) => ({ episodes: e, movies: monthlyMovies[i], total: e + monthlyMovies[i] })),
+        totalEpisodes, totalMovies, totalMinutes,
+        hoursWatched: Math.round(totalMinutes / 60),
+        seriesCount: showsByKey.size,
+        moviesCount: moviesByKey.size
+      };
+    }
+
+    async function syncTraktHistoryFromWorker(input, yearOverride, force = false) {
+      const parsed = parseTraktInput(input) || { username: null, year: String(appState.activeYear) };
+      const year = String(yearOverride || parsed.year || appState.activeYear);
+      let username = (parsed.username || localStorage.getItem(TRAKT_USER_KEY) || "").trim();
+
+      if (!username) {
+        showToast("Informe seu usuário do Trakt (ex.: rjnegreiros) no campo ao lado do botão.");
+        return false;
+      }
+      try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
+
+      showToast(`Buscando histórico Trakt de @${username} em ${year}…`);
+
+      try {
+        const startAt = `${year}-01-01`;
+        const endAt = `${year}-12-31`;
+        const forceParam = force ? "&force=1" : "";
+        const res = await fetch(
+          `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
+          `&start_at=${startAt}&end_at=${endAt}&all=1${forceParam}`
+        );
+        if (!res.ok) {
+          const t = await res.text().catch(() => "");
+          throw new Error("HTTP " + res.status + (t ? " — " + t.slice(0, 80) : ""));
+        }
+        const items = await res.json();
+        if (!Array.isArray(items)) throw new Error("Resposta inesperada da API do Trakt.");
+
+        if (!appState.years[year]) {
+          appState.years[year] = buildDefaultYear2026();
+          appState.years[year].profile.tagline = "TEMPORADA " + year;
+        }
+        const y = appState.years[year];
+        y.movies = y.movies || {};
+        y.movies.traktUsername = username;
+        y.movies.traktPeriod = { startAt, endAt };
+        y.movies.traktSyncedAt = new Date().toISOString();
+
+        const agg = aggregateTraktHistory(items);
+
+        y.movies.moviesCount = agg.moviesCount;
+        y.movies.seriesCount = agg.seriesCount;
+        y.movies.hoursWatched = agg.hoursWatched;
+
+        y.movies.trakt = {
+          totalEpisodes: agg.totalEpisodes,
+          totalMovies: agg.totalMovies,
+          totalMinutes: agg.totalMinutes,
+          seriesCount: agg.seriesCount,
+          moviesCount: agg.moviesCount,
+          topShows: agg.topShows.slice(0, 20).map((s) => ({
+            traktId: s.traktId, title: s.title, year: s.year, ids: s.ids, images: s.images,
+            episodes: s.episodes,
+            hours: Math.round((s.minutes / 60) * 10) / 10,
+            minutes: s.minutes,
+            seasonsCount: s.seasons.size
+          })),
+          moviesList: agg.moviesList.slice(0, 60).map((m) => ({
+            traktId: m.traktId, title: m.title, year: m.year, ids: m.ids, images: m.images,
+            watches: m.watches, runtime: m.runtime, lastWatchedAt: m.lastWatchedAt
+          })),
+          monthly: agg.monthly,
+          days: agg.days.slice(0, 400).map((d) => ({
+            date: d.date, count: d.count,
+            items: d.items.slice(0, 40).map((it) => ({
+              type: it.type,
+              title: it.type === "movie" ? it.title : `${it.showTitle} • T${it.season}E${it.number}`,
+              episodeTitle: it.type === "episode" ? it.episodeTitle : null,
+              season: it.season, number: it.number,
+              showTitle: it.showTitle, showYear: it.showYear,
+              ids: it.ids || it.showIds, runtime: it.runtime,
+              images: it.images, watchedAt: it.watchedAt
+            }))
+          }))
+        };
+
+        // Legacy items para summary/CMS
+        y.movies.topTitle = (agg.moviesList[0] && agg.moviesList[0].title)
+                          || (agg.topShows[0] && agg.topShows[0].title)
+                          || y.movies.topTitle;
+        y.movies.items = [
+          ...agg.moviesList.slice(0, 5).map((m) => ({
+            title: m.title, type: "Filme", rating: 5,
+            note: `${m.watches} visualizaç${m.watches === 1 ? "ão" : "ões"}${m.runtime ? " • " + m.runtime + " min" : ""}`,
+            images: m.images, ids: m.ids, year: m.year
+          })),
+          ...agg.topShows.slice(0, 5).map((s) => ({
+            title: s.title, type: "Série", rating: 5,
+            note: `${s.episodes} eps • ${Math.round((s.minutes / 60) * 10) / 10}h`,
+            images: s.images, ids: s.ids, year: s.year
+          }))
+        ];
+
+        persistLocalState();
+        renderYearSelect();
+        renderHero();
+        renderGrid();
+        if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+          document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
+        }
+        showToast(`✨ Trakt: ${agg.totalMovies} filmes, ${agg.totalEpisodes} episódios em ${agg.seriesCount} séries.`);
+        return true;
+      } catch (err) {
+        console.error("Erro Trakt:", err);
+        showToast("Erro Trakt: " + err.message);
+        return false;
+      }
+    }
+
+    window.syncTraktHistoryFromWorker = syncTraktHistoryFromWorker;
+
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
       try {
@@ -2740,6 +3073,185 @@
       `;
     }
 
+        function buildTraktDetailHtml(m) {
+      m = m || {};
+      const t = m.trakt || {};
+      const hasTrakt = Boolean(m.traktSyncedAt);
+      const totalEpisodes = Number(t.totalEpisodes) || 0;
+      const totalMovies = Number(t.totalMovies) || 0;
+      const totalHours = t.totalMinutes ? Math.round(t.totalMinutes / 60) : (num(m.hoursWatched) || 0);
+      const topShows = Array.isArray(t.topShows) ? t.topShows : [];
+      const moviesList = Array.isArray(t.moviesList) ? t.moviesList : [];
+      const monthly = Array.isArray(t.monthly) ? t.monthly : [];
+      const days = Array.isArray(t.days) ? t.days : [];
+
+      const syncFields = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="traktUserInputModal" class="input mono"
+                 style="flex:1;min-width:180px;"
+                 placeholder="Usuário Trakt (ex.: rjnegreiros)"
+                 value="${esc(m.traktUsername || localStorage.getItem(TRAKT_USER_KEY) || "")}"
+                 onclick="event.stopPropagation()" />
+          <button type="button" class="btn btn-primary btn-sm"
+                  onclick="event.stopPropagation(); syncTraktHistoryFromWorker(document.getElementById('traktUserInputModal').value, '${esc(appState.activeYear)}')">
+            Buscar
+          </button>
+          <button type="button" class="btn btn-sm"
+                  title="Ignorar cache e buscar de novo"
+                  onclick="event.stopPropagation(); syncTraktHistoryFromWorker(document.getElementById('traktUserInputModal').value, '${esc(appState.activeYear)}', true)">
+            🔄 Atualizar
+          </button>
+        </div>
+      `;
+
+      // Fallback: sem dados do Trakt ainda — mostra os itens legados
+      if (!hasTrakt) {
+        return `
+          <div class="steam-detail-grid">
+            <div class="steam-detail-tile"><small>Horas assistidas</small><strong>${fmtNum(m.hoursWatched)}h</strong></div>
+            <div class="steam-detail-tile"><small>Filmes</small><strong>${fmtNum(m.moviesCount)}</strong></div>
+            <div class="steam-detail-tile"><small>Séries</small><strong>${fmtNum(m.seriesCount)}</strong></div>
+            <div class="steam-detail-tile"><small>Top do ano</small><strong style="font-size:15px;">${esc(m.topTitle || "—")}</strong></div>
+          </div>
+          <div class="rank-list">
+            ${(m.items || []).map((it, i) => `
+              <div class="rank-item">
+                <div class="rank-num">${i + 1}</div>
+                <div class="rank-main"><strong>${esc(it.title || "")}</strong><span>${esc(it.type || "")} • ${esc(it.note || "")}</span></div>
+                <div class="rank-right">★ ${fmtNum(it.rating)}</div>
+              </div>
+            `).join("") || `<div class="help-txt">Sem itens manuais. Informe seu usuário Trakt e clique em Buscar para importar o histórico real.</div>`}
+          </div>
+          ${syncFields}
+        `;
+      }
+
+      const monthlyTotals = monthly.map((x) => Number(x.total) || 0);
+
+      const topShowCards = topShows.slice(0, 8).map((s) => {
+        const poster = traktPosterUrl(s.images);
+        return `
+          <div class="trakt-show-card">
+            ${poster
+              ? `<img src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
+              : `<div class="trakt-show-poster-empty">📺</div>`}
+            <div class="trakt-show-meta">
+              <strong>${esc(s.title || "")}</strong>
+              <span>${s.year ? esc(s.year) + " • " : ""}${fmtNum(s.episodes)} eps${s.hours ? " • " + s.hours + "h" : ""}</span>
+            </div>
+          </div>`;
+      }).join("");
+
+      const moviesRows = moviesList.slice(0, 25).map((mv) => {
+        const poster = traktPosterUrl(mv.images);
+        return `
+          <div class="trakt-movie-row">
+            ${poster
+              ? `<img class="trakt-movie-poster" src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
+              : `<div class="trakt-movie-poster trakt-movie-poster-empty">🎬</div>`}
+            <div class="trakt-movie-info">
+              <strong>${esc(mv.title || "")}${mv.year ? " (" + esc(mv.year) + ")" : ""}</strong>
+              <span>${fmtNum(mv.watches)} visualizaç${mv.watches === 1 ? "ão" : "ões"}${mv.runtime ? " • " + mv.runtime + " min" : ""}</span>
+            </div>
+          </div>`;
+      }).join("");
+
+      const daysHtml = days.slice(0, 60).map((d) => {
+        const dObj = new Date(d.date + "T00:00:00");
+        const label = isNaN(dObj.getTime())
+          ? d.date
+          : dObj.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" });
+        const itemsHtml = d.items.map((it) => {
+          const poster = traktPosterUrl(it.images);
+          const title = it.type === "movie"
+            ? it.title
+            : `${it.showTitle} • T${it.season}E${it.number}`;
+          const sub = it.type === "episode" && it.episodeTitle
+            ? `"${it.episodeTitle}"`
+            : (it.year ? String(it.year) : "");
+          return `
+            <div class="trakt-day-item">
+              ${poster
+                ? `<img class="trakt-day-poster" src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
+                : `<div class="trakt-day-poster trakt-day-poster-empty">${it.type === "movie" ? "🎬" : "📺"}</div>`}
+              <div class="trakt-day-info">
+                <strong>${esc(title)}</strong>
+                <span>${esc(sub)}</span>
+              </div>
+            </div>`;
+        }).join("");
+        return `
+          <div class="trakt-day-group">
+            <div class="trakt-day-head">
+              <span class="trakt-day-date">${esc(label)}</span>
+              <span class="trakt-day-count">${fmtNum(d.count)} item${d.count > 1 ? "s" : ""}</span>
+            </div>
+            <div class="trakt-day-items">${itemsHtml}</div>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="steam-detail-grid">
+          <div class="steam-detail-tile">
+            <small>Horas assistidas</small>
+            <strong>${fmtNum(totalHours)}h</strong>
+            <span>${fmtNum(totalEpisodes + totalMovies)} visualizações</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Episódios</small>
+            <strong>${fmtNum(totalEpisodes)}</strong>
+            <span>${fmtNum(t.seriesCount || m.seriesCount || 0)} séries</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Filmes</small>
+            <strong>${fmtNum(totalMovies)}</strong>
+            <span>${fmtNum(t.moviesCount || m.moviesCount || 0)} títulos únicos</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Top do ano</small>
+            <strong style="font-size:15px;">${esc((topShows[0] && topShows[0].title) || (moviesList[0] && moviesList[0].title) || m.topTitle || "—")}</strong>
+            <span>${topShows[0] ? `${fmtNum(topShows[0].episodes)} eps assistidos` : (moviesList[0] ? `${fmtNum(moviesList[0].watches)} visualizações` : "")}</span>
+          </div>
+        </div>
+
+        ${monthlyTotals.some((v) => v > 0) ? `
+          <div>
+            <div class="steam-release-legend" style="margin-bottom:4px;">
+              <span>ATIVIDADE MENSAL (itens assistidos)</span>
+              <span>${m.traktUsername ? "@" + esc(m.traktUsername) : ""}</span>
+            </div>
+            ${buildTraktMonthlyBars(monthly)}
+          </div>
+        ` : ""}
+
+        ${topShows.length ? `
+          <div>
+            <div class="card-tag" style="margin-bottom:8px;">📺 Séries mais assistidas</div>
+            <div class="trakt-shows-grid">${topShowCards}</div>
+          </div>
+        ` : ""}
+
+        ${moviesList.length ? `
+          <div>
+            <div class="card-tag" style="margin-bottom:8px;">🎬 Filmes assistidos</div>
+            <div class="trakt-movies-list">${moviesRows}</div>
+          </div>
+        ` : ""}
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div class="card-tag">📅 Histórico por dia</div>
+            <span class="help-txt">${fmtNum(days.length)} dias com atividade</span>
+          </div>
+          <div class="trakt-days-list" style="max-height:460px;overflow-y:auto;padding-right:4px;">
+            ${daysHtml || `<div class="help-txt">Nenhum item no histórico.</div>`}
+          </div>
+        </div>
+
+        ${syncFields}
+      `;
+    }
+
     /* =====================================================================
        STEAM — helpers extras: gráfico mensal, capas, linha de jogo
        ===================================================================== */
@@ -2875,16 +3387,46 @@
 
       // 2. FILMES & SÉRIES
       if (match("telas")) {
+        const trakt = y.movies.trakt || {};
+        const hasTrakt = Boolean(y.movies.traktSyncedAt);
+        const topShows = Array.isArray(trakt.topShows) ? trakt.topShows.slice(0, 5) : [];
         cards.push(`
           <article class="cat-card card-movies span-4" data-cat="movies" style="--cat-accent:var(--cat-movies);">
             <div class="card-head">
               <div>
-                <div class="card-tag">🎬 Filmes & Séries</div>
+                <div class="card-tag">
+                  🎬 Filmes & Séries
+                  ${hasTrakt ? `<span style="margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(230,57,70,0.2);font-size:9px;border:1px solid rgba(230,57,70,0.45);">✨ TRAKT</span>` : ""}
+                </div>
                 <h3 class="card-title">Sessão IMAX</h3>
               </div>
-              <div class="card-big-stat"><strong>${fmtNum(y.movies.moviesCount)}</strong><span>+${fmtNum(y.movies.seriesCount)} séries</span></div>
+              <div class="card-big-stat">
+                <strong>${fmtNum(y.movies.moviesCount)}</strong>
+                <span>+${fmtNum(y.movies.seriesCount)} séries</span>
+              </div>
             </div>
             <div class="card-visual">
+              ${hasTrakt ? `
+                <div class="steam-meta-row">
+                  <span>${fmtNum(trakt.totalEpisodes || 0)} eps • ${fmtNum(trakt.totalMovies || 0)} filmes</span>
+                  <span class="mono">${fmtNum(y.movies.hoursWatched)}h</span>
+                </div>
+              ` : ""}
+              ${topShows.length ? `
+                <div class="steam-top-covers">
+                  ${topShows.map((s) => {
+                    const poster = traktPosterUrl(s.images);
+                    if (!poster) return "";
+                    return `<img class="steam-top-cover"
+                                 src="${esc(poster)}"
+                                 data-fb="${esc(steamPlaceholderUri(s.title))}"
+                                 alt="${esc(s.title || "")}"
+                                 title="${esc(s.title || "")} • ${fmtNum(s.episodes)} eps"
+                                 loading="lazy" referrerpolicy="no-referrer"
+                                 onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fb;}" />`;
+                  }).join("")}
+                </div>
+              ` : ""}
               <div class="ticket-box">
                 <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:#fca5a5;">
                   <span>ADMIT ONE • VIP</span><span>${fmtNum(y.movies.hoursWatched)}h</span>
@@ -2895,8 +3437,22 @@
                 </div>
                 <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${activeSpoilerRevealed ? "Spoiler visível (clique p/ ocultar)" : "⚠ Clique no texto borrado para revelar spoiler"}</span>
               </div>
+              <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
+                <input type="text" id="traktUserInputCard" class="input"
+                       style="flex:1;padding:6px 8px;font-size:12px;"
+                       placeholder="Usuário Trakt (ex.: rjnegreiros)..."
+                       value="${esc(y.movies.traktUsername || localStorage.getItem(TRAKT_USER_KEY) || "")}"
+                       onclick="event.stopPropagation()" />
+                <button type="button" class="btn btn-sm btn-primary"
+                        onclick="event.stopPropagation(); syncTraktHistoryFromWorker(document.getElementById('traktUserInputCard').value, '${esc(appState.activeYear)}')">
+                  Buscar
+                </button>
+              </div>
             </div>
-            <div class="card-footer"><span class="highlight">${fmtNum(y.movies.hoursWatched)} horas de maratona</span><span class="card-cta">DETALHES →</span></div>
+            <div class="card-footer">
+              <span class="highlight">${hasTrakt && topShows[0] ? `Top: ${esc(topShows[0].title)}` : `${fmtNum(y.movies.hoursWatched)} horas de maratona`}</span>
+              <span class="card-cta">DETALHES →</span>
+            </div>
           </article>
         `);
       }
@@ -3267,30 +3823,7 @@
           </div>
         `;
       } else if (cat === "movies") {
-        bodyEl.innerHTML = `
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.movies.moviesCount)}</div><div class="kpi-lbl">Filmes</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.movies.seriesCount)}</div><div class="kpi-lbl">Séries</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.movies.hoursWatched)}h</div><div class="kpi-lbl">Assistidas</div></div>
-          </div>
-          <div class="ticket-box">
-            <strong>⚠ Nota com Spoiler (${esc(y.movies.topTitle)})</strong>
-            <div class="spoiler-blur" id="modalSpoilerBox">${esc(y.movies.spoilerNote)}</div>
-            <button type="button" class="btn btn-sm" id="modalSpoilerBtn" style="align-self:flex-start;">Revelar / Ocultar Spoiler</button>
-          </div>
-          <div class="rank-list">
-            ${(y.movies.items || []).map((m, i) => `
-              <div class="rank-item">
-                <div class="rank-num">${i + 1}</div>
-                <div class="rank-main"><strong>${esc(m.title)}</strong><span>${esc(m.note)}</span></div>
-                <div class="rank-right">${esc(m.type)} • ★ ${esc(m.rating)}</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
-        document.getElementById("modalSpoilerBtn")?.addEventListener("click", () => {
-          document.getElementById("modalSpoilerBox")?.classList.toggle("revealed");
-        });
+        bodyEl.innerHTML = buildTraktDetailHtml(y.movies);
       } else if (cat === "anime") {
         const sVals = ["Inverno", "Primavera", "Verão", "Outono"].map((k) => num((y.anime.seasons || {})[k]));
         const maxS = Math.max(...sVals, 1);
