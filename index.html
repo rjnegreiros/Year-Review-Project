@@ -1991,14 +1991,19 @@
       return null;
     }
 
-    function traktPosterUrl(images) {
+    function traktPosterUrl(images, kind = "poster") {
       if (!images) return "";
-      const p = images.poster;
-      if (Array.isArray(p) && p.length) {
-        const full = p.find((x) => x && x.full) || p[0];
-        return (full && full.full) || "";
+      const arr = images[kind] || images.poster || images.screenshot || images.thumb || images.fanart;
+      if (!Array.isArray(arr) || !arr.length) return "";
+      let url = arr[0];
+      if (typeof url === "object" && url !== null) {
+        url = url.full || url.medium || url.thumb || "";
       }
-      return "";
+      url = String(url || "").trim();
+      if (!url) return "";
+      if (/^\/\//.test(url)) return "https:" + url;
+      if (!/^https?:\/\//i.test(url)) return "https://" + url;
+      return url;
     }
 
     function buildTraktMonthlyBars(monthly) {
@@ -2024,6 +2029,18 @@
       const daysMap = new Map();
       const monthlyEpisodes = Array(12).fill(0);
       const monthlyMovies = Array(12).fill(0);
+      const entry = {
+            watchedAt: it.watched_at,
+            type: "episode",
+            showTitle: show.title,
+            showYear: show.year || null,
+            showIds: show.ids || {},
+            season: ep.season,
+            number: ep.number,
+            episodeTitle: ep.title || "",
+            runtime: ep.runtime || null,
+            images: ep.images && ep.images.screenshot ? ep.images : show.images
+      };
       let totalEpisodes = 0, totalMovies = 0, totalMinutes = 0;
 
       for (const it of items) {
