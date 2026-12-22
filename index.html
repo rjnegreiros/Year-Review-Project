@@ -2172,30 +2172,82 @@
     async function syncTraktHistoryFromWorker(input, yearOverride, force = false) {
       const parsed = parseTraktInput(input) || { username: null, year: String(appState.activeYear) };
       const year = String(yearOverride || parsed.year || appState.activeYear);
-      let username = (parsed.username || localStorage.getItem(TRAKT_USER_KEY) || "").trim();
+      const username = (parsed.username || localStorage.getItem(TRAKT_USER_KEY) || "").trim();
 
       if (!username) {
-        showToast("Informe seu usuário do Trakt (ex.: rjnegreiros) no campo ao lado do botão.");
+        showToast("Informe seu usuário do Trakt (ex.: rjnegreiros).");
         return false;
       }
       try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
 
-      showToast(`Buscando histórico Trakt de @${username} em ${year}…`);
+      const startAt = `${year}-01-01T00:00:00.000Z`;
+      const endAt   = `${year}-12-31T23:59:59.999Z`;
+      const MAX_PAGES = 60;
+      const DELAY_MS = 450;
+
+      showToast(`Buscando histórico Trakt de @${username} (${year})...`);
+
+      const allItems = [];
+      const seen = new Set();
+      let page = 1;
+      let rateLimitHits = 0;
 
       try {
-        const startAt = `${year}-01-01`;
-        const endAt = `${year}-12-31`;
-        const forceParam = force ? "&force=1" : "";
-        const res = await fetch(
-          `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
-          `&start_at=${startAt}&end_at=${endAt}&all=1${forceParam}`
-        );
-        if (!res.ok) {
-          const t = await res.text().catch(() => "");
-          throw new Error("HTTP " + res.status + (t ? " — " + t.slice(0, 80) : ""));
+        while (page <= MAX_PAGES) {
+          const url =
+            `${TRAKT_WORKER_URL}/?username=${encodeURIComponent(username)}` +
+            `&start_at=${encodeURIComponent(startAt)}` +
+            `&end_at=${encodeURIComponent(endAt)}` +
+            `&page=${page}&limit=100` +
+            (force ? `&force=1` : "");
+
+          const res = await fetch(url, { cache: "no-store" });
+
+          if (res.status === 429) {
+            const retryAfter = parseInt(res.headers.get("Retry-After") || "6", 10);
+            rateLimitHits++;
+            if (rateLimitHits > 4) {
+              throw new Error("Limite de requisições do Trakt (429). Tente novamente em alguns minutos.");
+            }
+            showToast(`Trakt limitou requisições. Aguardando ${retryAfter}s...`, 3000);
+            await new Promise((r) => setTimeout(r, retryAfter * 1000));
+            continue;
+          }
+
+          if (!res.ok) {
+            const txt = await res.text().catch(() => "");
+            throw new Error("HTTP " + res.status + (txt ? " — " + txt.slice(0, 80) : ""));
+          }
+
+          const items = await res.json();
+          if (!Array.isArray(items) || items.length === 0) break;
+
+          for (const it of items) {
+            const key = [
+              it.type || "",
+              it.watched_at || "",
+              it.movie?.ids?.trakt || "",
+              it.episode?.ids?.trakt || "",
+              it.show?.ids?.trakt || ""
+            ].join("|");
+            if (!seen.has(key)) {
+              seen.add(key);
+              allItems.push(it);
+            }
+          }
+
+          if (page === 1) {
+            showToast(`Trakt: página 1 carregada (${allItems.length} itens). Buscando mais...`, 2500);
+          }
+
+          page++;
+          await new Promise((r) => setTimeout(r, DELAY_MS));
         }
-        const items = await res.json();
-        if (!Array.isArray(items)) throw new Error("Resposta inesperada da API do Trakt.");
+
+        if (!allItems.length) {
+          showToast("Nenhum item retornado pelo Trakt para este ano.");
+          return false;
+        }
 
         if (!appState.years[year]) {
           appState.years[year] = buildDefaultYear2026();
@@ -2207,7 +2259,7 @@
         y.movies.traktPeriod = { startAt, endAt };
         y.movies.traktSyncedAt = new Date().toISOString();
 
-        const agg = aggregateTraktHistory(items);
+        const agg = aggregateTraktHistory(allItems);
 
         y.movies.moviesCount = agg.moviesCount;
         y.movies.seriesCount = agg.seriesCount;
@@ -2245,10 +2297,11 @@
           }))
         };
 
-        // Legacy items para summary/CMS
-        y.movies.topTitle = (agg.moviesList[0] && agg.moviesList[0].title)
-                          || (agg.topShows[0] && agg.topShows[0].title)
-                          || y.movies.topTitle;
+        y.movies.topTitle =
+          (agg.moviesList[0] && agg.moviesList[0].title) ||
+          (agg.topShows[0] && agg.topShows[0].title) ||
+          y.movies.topTitle;
+
         y.movies.items = [
           ...agg.moviesList.slice(0, 5).map((m) => ({
             title: m.title, type: "Filme", rating: 5,
