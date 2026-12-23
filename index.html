@@ -1023,6 +1023,36 @@
     @media (max-width: 680px) {
       .xbox-game-cover { width: 58px; height: 58px; }
     }
+
+    .xbox-game-row.featured {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.08);
+    }
+    .xbox-pin-btn {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+      opacity: 0.45;
+      transition: all 0.15s ease;
+      margin-left: 6px;
+    }
+    .xbox-pin-btn:hover {
+      opacity: 1;
+      border-color: rgba(34, 197, 94, 0.55);
+    }
+    .xbox-pin-btn.active {
+      opacity: 1;
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #86efac;
+    }
+
     /* 7. YouTube Music Vinyl */
     .vinyl-stage { display: flex; align-items: center; gap: 16px; }
     .vinyl-disc-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
@@ -2643,6 +2673,17 @@
         y.xbox.gamesPlayed = items.length;
         y.xbox.topGame = top ? top.title : y.xbox.topGame;
         y.xbox.items = items;
+
+        const validIds = new Set(items.map((g) => String(g.titleId || g.title)));
+        if (Array.isArray(y.xbox.featuredIds) && y.xbox.featuredIds.length) {
+          y.xbox.featuredIds = y.xbox.featuredIds
+            .map(String)
+            .filter((id) => validIds.has(id));
+        }
+        if (!Array.isArray(y.xbox.featuredIds) || !y.xbox.featuredIds.length) {
+          y.xbox.featuredIds = items.slice(0, 8).map((g) => String(g.titleId || g.title));
+        }
+
         y.xbox.syncedAt = new Date().toISOString();
 
         persistLocalState();
@@ -2663,10 +2704,70 @@
 
     window.syncXboxFromWorker = syncXboxFromWorker;
 
-        function renderXboxGameRow(g, i) {
+    function getXboxFeaturedIds(y) {
+      const x = y && y.xbox ? y.xbox : {};
+      const items = Array.isArray(x.items) ? x.items : [];
+      const validIds = new Set(items.map((g) => String(g.titleId || g.title)));
+
+      if (Array.isArray(x.featuredIds) && x.featuredIds.length) {
+        const filtered = x.featuredIds.map(String).filter((id) => validIds.has(id));
+        if (filtered.length) return filtered.slice(0, 8);
+      }
+      return items.slice(0, 8).map((g) => String(g.titleId || g.title));
+    }
+
+    function getXboxFeaturedItems(y) {
+      const x = y && y.xbox ? y.xbox : {};
+      const items = Array.isArray(x.items) ? x.items : [];
+      const ids = getXboxFeaturedIds(y);
+      const byId = new Map(items.map((g) => [String(g.titleId || g.title), g]));
+      const ordered = ids.map((id) => byId.get(id)).filter(Boolean);
+      return ordered.length ? ordered : items.slice(0, 8);
+    }
+
+    function xboxToggleFeatured(titleId) {
+      const id = String(titleId || "").trim();
+      if (!id) return;
+
+      const y = getYearData();
+      y.xbox = y.xbox || {};
+      const items = Array.isArray(y.xbox.items) ? y.xbox.items : [];
+      if (!items.length) return;
+
+      let featured = getXboxFeaturedIds(y);
+      const idx = featured.indexOf(id);
+
+      if (idx >= 0) {
+        featured.splice(idx, 1);
+      } else {
+        if (featured.length >= 8) {
+          showToast("Você já escolheu 8 jogos para o card. Desafixe um antes de adicionar outro.");
+          return;
+        }
+        featured.push(id);
+      }
+
+      y.xbox.featuredIds = featured;
+      persistLocalState();
+      renderGrid();
+
+      if (currentDetailCat === "xbox" && document.getElementById("detailModal")?.classList.contains("open")) {
+        updateXboxGamesView();
+        const countEl = document.getElementById("xboxFeaturedCountLabel");
+        if (countEl) countEl.textContent = `${featured.length}/8 fixados no card`;
+      }
+    }
+    window.xboxToggleFeatured = xboxToggleFeatured;
+
+    function renderXboxGameRow(g, i) {
       const cover = g.cover ? esc(g.cover) : "";
+      const y = getYearData();
+      const featuredIds = getXboxFeaturedIds(y);
+      const id = String(g.titleId || g.title);
+      const isFeatured = featuredIds.includes(id);
+
       return `
-        <div class="rank-item steam-game-row">
+        <div class="rank-item steam-game-row xbox-game-row${isFeatured ? " featured" : ""}">
           <div class="rank-num">${i + 1}</div>
           ${cover
             ? `<img class="xbox-game-cover" src="${cover}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
@@ -2676,6 +2777,9 @@
             <span>${esc(g.status || "")}${g.hours ? " • " + g.hours + "h" : ""}${g.lastPlayed ? " • último: " + fmtXboxDate(g.lastPlayed) : ""}</span>
           </div>
           <div class="rank-right">${fmtNum(g.gs)} GS</div>
+          <button type="button" class="xbox-pin-btn${isFeatured ? " active" : ""}"
+                  title="${isFeatured ? "Remover do card" : "Fixar capa no card"}"
+                  onclick="event.stopPropagation(); xboxToggleFeatured('${esc(id)}')">📌</button>
         </div>`;
     }
 
@@ -2748,7 +2852,7 @@
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div class="card-tag">🎮 Jogos do ano (${fmtNum(items.length)})</div>
-            <span id="xboxGamesCountLabel" class="help-txt">${items.length} jogos jogados no ano</span>
+            <span id="xboxFeaturedCountLabel" class="help-txt">${getXboxFeaturedIds(x).length}/8 fixados no card</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <input type="text" id="xboxGamesSearch" class="input"
@@ -4231,7 +4335,7 @@
       if (match("games")) {
         const x = y.xbox || {};
         const items = Array.isArray(x.items) ? x.items : [];
-        const topCovers = items.slice(0, 8);
+        const topCovers = getXboxFeaturedItems(y);
 
         cards.push(`
           <article class="cat-card span-4" data-cat="xbox" style="--cat-accent:var(--cat-xbox);">
