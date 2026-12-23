@@ -2274,16 +2274,37 @@
           return false;
         }
 
-        // ---- Enriquecer com runtime e pôster via /meta ----
+        // ---- Enriquecer com runtime e pôster via /meta em LOTES (evita limite de 50 subrequests) ----
         const showIds = [...new Set(allItems.filter(it => it.show?.ids?.trakt).map(it => it.show.ids.trakt))];
         const movieIds = [...new Set(allItems.filter(it => it.movie?.ids?.trakt).map(it => it.movie.ids.trakt))];
 
-        let meta = { shows: {}, movies: {} };
-        if (showIds.length || movieIds.length) {
+        const meta = { shows: {}, movies: {} };
+        const BATCH_SIZE = 15;
+
+        const fetchMetaBatch = async (showsBatch, moviesBatch) => {
+          const params = new URLSearchParams();
+          if (showsBatch.length) params.set("shows", showsBatch.join(","));
+          if (moviesBatch.length) params.set("movies", moviesBatch.join(","));
+          if (![...params.keys()].length) return;
+
           try {
-            const mRes = await fetch(`${TRAKT_WORKER_URL}/meta?shows=${showIds.join(",")}&movies=${movieIds.join(",")}`);
-            if (mRes.ok) meta = await mRes.json();
+            const res = await fetch(`${TRAKT_WORKER_URL}/meta?${params.toString()}`, { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              Object.assign(meta.shows, data.shows || {});
+              Object.assign(meta.movies, data.movies || {});
+            }
           } catch (_) {}
+          await new Promise((r) => setTimeout(r, 150));
+        };
+
+        // Lotes de séries
+        for (let i = 0; i < showIds.length; i += BATCH_SIZE) {
+          await fetchMetaBatch(showIds.slice(i, i + BATCH_SIZE), []);
+        }
+        // Lotes de filmes
+        for (let i = 0; i < movieIds.length; i += BATCH_SIZE) {
+          await fetchMetaBatch([], movieIds.slice(i, i + BATCH_SIZE));
         }
 
         for (const it of allItems) {
