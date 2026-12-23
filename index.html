@@ -3322,7 +3322,7 @@
           </div>`;
       }).join("");
 
-      const daysHtml = days.slice(0, 60).map((d) => {
+      const daysHtml = days.map((d) => {
         const dObj = new Date(d.date + "T00:00:00");
         const label = isNaN(dObj.getTime())
           ? d.date
