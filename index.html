@@ -3009,7 +3009,61 @@
         /* =====================================================================
        YOUTUBE MUSIC — importação via Google Takeout (watch-history.json)
        ===================================================================== */
-    function parseYtMusicHistory(jsonArray) {
+    function parseYtMusicLibraryCsv(csvText) {
+      const map = new Map();
+      if (!csvText || typeof csvText !== "string") return map;
+
+      const clean = csvText.replace(/^\uFEFF/, "");
+      const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (!lines.length) return map;
+
+      const firstLine = lines[0];
+      const sep = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+
+      const splitCsvLine = (line) => {
+        const cols = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === sep && !inQuotes) {
+            cols.push(cur.trim());
+            cur = "";
+          } else {
+            cur += ch;
+          }
+        }
+        cols.push(cur.trim());
+        return cols;
+      };
+
+      const header = splitCsvLine(lines[0]).map((h) => h.toLowerCase().trim());
+
+      const findCol = (candidates) =>
+        header.findIndex((h) => candidates.some((c) => h.includes(c)));
+
+      const idxVideo = findCol(["video id", "videoid", "id do vídeo", "id do video"]);
+      const idxTitle = findCol(["song title", "título da música", "titulo da musica", "title", "título", "titulo"]);
+      const idxArtist = findCol(["artist name", "nome do artista", "artist", "artista", "banda"]);
+
+      if (idxVideo === -1 || idxTitle === -1) return map;
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCsvLine(lines[i]);
+        const videoId = (cols[idxVideo] || "").trim();
+        if (!videoId) continue;
+        const title = (cols[idxTitle] || "").trim();
+        const artist = idxArtist >= 0 ? (cols[idxArtist] || "").trim() : "";
+        map.set(videoId, { title, artist });
+      }
+
+      return map;
+    }
+
+    function parseYtMusicHistory(jsonArray, metaMap = new Map()) {
       const items = [];
       const artistsMap = new Map();
       const songsMap = new Map();
@@ -3019,22 +3073,32 @@
       for (const entry of jsonArray) {
         if (!entry || entry.header !== "YouTube Music") continue;
 
-        const rawTitle = String(entry.title || "").replace(/^Watched\s+/i, "").trim();
+        let rawTitle = String(entry.title || "").replace(/^Watched\s+/i, "").trim();
         const artistRaw = (entry.subtitles && entry.subtitles[0] && entry.subtitles[0].name) || "Desconhecido";
-        const artist = artistRaw.replace(/\s*-\s*Topic$/i, "").trim();
+        let artist = artistRaw.replace(/\s*-\s*Topic$/i, "").trim();
 
         let videoId = "";
         try {
-          const u = new URL(entry.titleUrl || "");
+          const u = new URL(entry.titleUrl || entry.url || "");
           videoId = u.searchParams.get("v") || "";
         } catch (_) {}
+
+        const isUrlTitle = /^https?:\/\//i.test(rawTitle) || /music\.youtube\.com|youtube\.com\/watch/i.test(rawTitle);
+        const meta = videoId ? metaMap.get(videoId) : null;
+
+        if (meta) {
+          if (isUrlTitle && meta.title) rawTitle = meta.title;
+          if (meta.artist && (isUrlTitle || !artist || artist.toLowerCase() === "desconhecido" || /^https?:\/\//i.test(artist))) {
+            artist = meta.artist;
+          }
+        }
+
+        if (!rawTitle) rawTitle = "Música sem título";
 
         const ts = entry.time ? new Date(entry.time) : null;
         if (!ts || isNaN(ts.getTime())) continue;
 
         const monthIdx = ts.getMonth();
-
-        // Estimativa de duração: 3,5 min por faixa (o Takeout não traz duração)
         const estMinutes = 3.5;
         monthlyMinutes[monthIdx] += estMinutes;
         totalPlays++;
@@ -3048,7 +3112,6 @@
         };
         items.push(item);
 
-        // Agrega artistas
         const aKey = artist.toLowerCase();
         if (!artistsMap.has(aKey)) {
           artistsMap.set(aKey, { name: artist, plays: 0, minutes: 0, cover: null });
@@ -3058,7 +3121,6 @@
         a.minutes += estMinutes;
         if (!a.cover && item.cover) a.cover = item.cover;
 
-        // Agrega músicas
         const sKey = `${rawTitle.toLowerCase()}|${aKey}`;
         if (!songsMap.has(sKey)) {
           songsMap.set(sKey, { title: rawTitle, artist, plays: 0, cover: item.cover });
@@ -3083,15 +3145,47 @@
       };
     }
 
-    async function importYtMusicTakeout(file) {
-      if (!file) return false;
+    async function importYtMusicTakeout(fileOrFiles, secondFile = null) {
+      let files = [];
+      if (fileOrFiles instanceof FileList || Array.isArray(fileOrFiles)) {
+        files = Array.from(fileOrFiles);
+      } else if (fileOrFiles) {
+        files.push(fileOrFiles);
+      }
+      if (secondFile) files.push(secondFile);
+
+      if (!files.length) {
+        showToast("Selecione o watch-history.json (e, opcionalmente, o CSV de metadados).");
+        return false;
+      }
+
+      let historyFile = files.find((f) => /\.json$/i.test(f.name) || (f.type && f.type.includes("json")));
+      const csvFiles = files.filter((f) => /\.csv$/i.test(f.name) || (f.type && f.type.includes("csv")));
+
+      if (!historyFile && files.length) historyFile = files[0];
+
+      if (!historyFile) {
+        showToast("Arquivo watch-history.json não encontrado na seleção.");
+        return false;
+      }
+
       showToast("Lendo histórico do YouTube Music…");
+
       try {
-        const text = await file.text();
-        const json = JSON.parse(text);
+        const historyText = await historyFile.text();
+        const json = JSON.parse(historyText);
         if (!Array.isArray(json)) throw new Error("Formato inválido do watch-history.json");
 
-        const agg = parseYtMusicHistory(json);
+        const metaMap = new Map();
+        for (const csvFile of csvFiles) {
+          try {
+            const csvText = await csvFile.text();
+            const part = parseYtMusicLibraryCsv(csvText);
+            part.forEach((val, key) => metaMap.set(key, val));
+          } catch (_) {}
+        }
+
+        const agg = parseYtMusicHistory(json, metaMap);
         if (!agg.totalPlays) {
           showToast("Nenhuma reprodução do YouTube Music encontrada no arquivo.");
           return false;
@@ -3118,10 +3212,10 @@
           genre: "",
           cover: a.cover
         }));
-        y.music.trakt = null; // garante que não haja resíduo
         y.music.ytmSyncedAt = new Date().toISOString();
         y.music.ytmPlays = agg.totalPlays;
         y.music.ytmArtistsCount = agg.artistsCount;
+        y.music.ytmMetaMatched = metaMap.size;
 
         persistLocalState();
         renderYearSelect();
@@ -3130,7 +3224,9 @@
         if (currentDetailCat === "music" && document.getElementById("detailModal")?.classList.contains("open")) {
           document.getElementById("detailBody").innerHTML = buildYtMusicDetailHtml(getYearData().music);
         }
-        showToast(`✨ YouTube Music: ${agg.totalPlays} reproduções, ${agg.songsCount} músicas e ${agg.artistsCount} artistas.`);
+
+        const metaInfo = metaMap.size ? ` (${metaMap.size} metadados CSV carregados)` : "";
+        showToast(`✨ YouTube Music: ${agg.totalPlays} reproduções, ${agg.songsCount} músicas e ${agg.artistsCount} artistas${metaInfo}.`);
         return true;
       } catch (err) {
         console.error("Erro YT Music:", err);
@@ -4691,8 +4787,8 @@
               <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
                 <label class="btn btn-sm" style="cursor:pointer;">
                   📤 Importar Takeout
-                  <input type="file" accept=".json,application/json" class="hidden"
-                         onchange="importYtMusicTakeout(this.files[0])" />
+                  <input type="file" accept=".json,.csv,application/json,text/csv" multiple
+                         onchange="importYtMusicTakeout(this.files)" />
                 </label>
               </div>
             </div>
