@@ -2891,7 +2891,10 @@
       `;
     }
 
-        function fmtYtMinutes(minutes) {
+const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
+    let ytmStaticMapCache = null;
+
+    function fmtYtMinutes(minutes) {
       const m = Number(minutes) || 0;
       if (!m) return "0m";
       if (m >= 60) {
@@ -2901,21 +2904,257 @@
       return `${Math.round(m)}m`;
     }
 
+    function extractYtVideoId(input) {
+      const s = String(input || "").trim();
+      if (!s) return "";
+      if (/^[a-zA-Z0-9_-]{8,16}$/.test(s)) return s;
+      try {
+        const u = new URL(s.startsWith("http") ? s : "https://" + s);
+        const v = u.searchParams.get("v");
+        if (v) return v.trim();
+        if (u.hostname.includes("youtu.be")) {
+          const seg = u.pathname.split("/").filter(Boolean)[0];
+          if (seg) return seg.trim();
+        }
+      } catch (_) {}
+      const m = s.match(/[?&]v=([a-zA-Z0-9_-]{8,16})/) || s.match(/youtu\.be\/([a-zA-Z0-9_-]{8,16})/);
+      return m ? m[1] : "";
+    }
+
+    function cleanYtTitleNoise(title) {
+      return String(title || "")
+        .replace(/\s*[\(\[](?:[^)\]]*\b(?:official|lyric\s*video|visualizer|audio|music\s*video|m\/v|mv|clipe\s*oficial|vídeo\s*oficial|video\s*oficial|stereo\s*-\s*sdr)\b[^)\]]*)[\)\]]/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function normalizeYtMusicTrack(rawTitle, artistRaw) {
+      let title = String(rawTitle || "").trim();
+      let artist = String(artistRaw || "").replace(/\s*-\s*Topic$/i, "").trim();
+
+      const isVideoChannel = /vevo$/i.test(artistRaw || "") || /\bofficial\b|\boficial\b/i.test(artistRaw || "");
+      if (isVideoChannel) {
+        const m = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+        if (m) {
+          const candidateArtist = m[1].split(/\s*(?:,|feat\.?|ft\.?)\s*/i)[0].trim();
+          const candidateTitle = cleanYtTitleNoise(m[2]);
+          if (candidateArtist && candidateTitle) {
+            artist = candidateArtist;
+            title = candidateTitle;
+          }
+        } else {
+          artist = artist.replace(/VEVO$/i, "").trim();
+          title = cleanYtTitleNoise(title);
+        }
+      }
+      return { title, artist };
+    }
+
+    function getYtmUploadsMap(yearMusic) {
+      let localMap = {};
+      try {
+        const raw = localStorage.getItem(YTM_UPLOADS_MAP_KEY);
+        if (raw) localMap = JSON.parse(raw) || {};
+      } catch (_) {}
+      const stateMap = (yearMusic && yearMusic.uploadsMap && typeof yearMusic.uploadsMap === "object")
+        ? yearMusic.uploadsMap
+        : {};
+      return Object.assign({}, ytmStaticMapCache || {}, localMap, stateMap);
+    }
+
+    function saveYtmUploadsMap(mapObj, yearMusic) {
+      try {
+        localStorage.setItem(YTM_UPLOADS_MAP_KEY, JSON.stringify(mapObj));
+      } catch (_) {}
+      if (yearMusic) yearMusic.uploadsMap = Object.assign({}, mapObj);
+    }
+
+    async function loadYtmUploadsMapFile() {
+      if (ytmStaticMapCache) return ytmStaticMapCache;
+      try {
+        const res = await fetch("./ytm-uploads-map.json", { cache: "no-store" });
+        if (!res.ok) { ytmStaticMapCache = {}; return ytmStaticMapCache; }
+        const data = await res.json();
+        ytmStaticMapCache = (data && typeof data === "object" && !Array.isArray(data)) ? data : {};
+      } catch (_) {
+        ytmStaticMapCache = {};
+      }
+      return ytmStaticMapCache;
+    }
+
+    function normalizeMapEntry(val) {
+      if (!val) return null;
+      if (typeof val === "string") {
+        const m = val.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+        return m ? { artist: m[1].trim(), title: m[2].trim(), cover: "" } : { artist: "", title: val.trim(), cover: "" };
+      }
+      if (typeof val === "object") {
+        const title = String(val.title || "").trim();
+        const artist = String(val.artist || "").trim();
+        const cover = String(val.cover || "").trim();
+        if (!title && !artist) return null;
+        return { title, artist, cover };
+      }
+      return null;
+    }
+
+    function mergeMapIntoMetaMap(metaMap, obj) {
+      let added = 0;
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return 0;
+      Object.entries(obj).forEach(([rawKey, val]) => {
+        const vid = extractYtVideoId(rawKey);
+        const norm = normalizeMapEntry(val);
+        if (!vid || !norm) return;
+        metaMap.set(vid, norm);
+        added++;
+      });
+      return added;
+    }
+
+    function applyResolvedUploadsToState(y, newEntriesMap) {
+      const m = y.music || {};
+      const unresolved = Array.isArray(m.unresolvedUploads) ? m.unresolvedUploads : [];
+      if (!unresolved.length || !newEntriesMap.size) return 0;
+
+      const topArtists = Array.isArray(m.topArtists) ? m.topArtists.slice() : [];
+      const topSongs = Array.isArray(m.topSongs) ? m.topSongs.slice() : [];
+      const remaining = [];
+      let resolvedCount = 0;
+
+      for (const u of unresolved) {
+        const meta = newEntriesMap.get(u.videoId);
+        if (!meta || !meta.title) {
+          remaining.push(u);
+          continue;
+        }
+        resolvedCount++;
+        const title = meta.title;
+        const artist = meta.artist || "Artista não informado";
+        const cover = safeUrl(meta.cover || "") || null;
+        const plays = num(u.plays, 1);
+        const minutes = num(u.minutes, plays * 3.5);
+
+        const existingArtist = topArtists.find((a) => String(a.name || "").toLowerCase() === artist.toLowerCase());
+        if (existingArtist) {
+          existingArtist.plays = num(existingArtist.plays) + plays;
+          existingArtist.minutes = Math.round(num(existingArtist.minutes) + minutes);
+          if (!existingArtist.cover && cover) existingArtist.cover = cover;
+        } else {
+          topArtists.push({ name: artist, plays, minutes: Math.round(minutes), genre: "", cover });
+          m.ytmArtistsCount = num(m.ytmArtistsCount) + 1;
+        }
+
+        const existingSong = topSongs.find(
+          (s) => String(s.title || "").toLowerCase() === title.toLowerCase() &&
+                 String(s.artist || "").toLowerCase() === artist.toLowerCase()
+        );
+        if (existingSong) {
+          existingSong.plays = num(existingSong.plays) + plays;
+          if (!existingSong.cover && cover) existingSong.cover = cover;
+        } else {
+          topSongs.push({ title, artist, plays, cover });
+          m.songsCount = num(m.songsCount) + 1;
+        }
+      }
+
+      if (resolvedCount > 0) {
+        topArtists.sort((a, b) => num(b.plays) - num(a.plays));
+        topSongs.sort((a, b) => num(b.plays) - num(a.plays));
+        m.topArtists = topArtists.slice(0, 50);
+        m.topSongs = topSongs.slice(0, 50);
+        m.topArtist = m.topArtists[0]?.name || m.topArtist || "—";
+        m.topSong = m.topSongs[0]?.title || m.topSong || "—";
+        m.unresolvedUploads = remaining;
+        m.ytmUnresolvedPlays = remaining.reduce((acc, item) => acc + num(item.plays), 0);
+      }
+
+      return resolvedCount;
+    }
+
+    function saveYtmUploadEntry(videoId) {
+      const vid = extractYtVideoId(videoId);
+      if (!vid) return;
+      const titleEl = document.getElementById("ytm_t_" + vid);
+      const artistEl = document.getElementById("ytm_a_" + vid);
+      const title = (titleEl?.value || "").trim();
+      const artist = (artistEl?.value || "").trim() || "Artista não informado";
+
+      if (!title) {
+        showToast("Informe o título da música antes de salvar.");
+        titleEl?.focus();
+        return;
+      }
+
+      const y = getYearData();
+      y.music = y.music || {};
+      const mapObj = getYtmUploadsMap(y.music);
+      mapObj[vid] = { title, artist, cover: "" };
+      saveYtmUploadsMap(mapObj, y.music);
+
+      const single = new Map([[vid, { title, artist, cover: "" }]]);
+      applyResolvedUploadsToState(y, single);
+
+      persistLocalState();
+      renderHero();
+      renderGrid();
+      if (currentDetailCat === "music" && document.getElementById("detailModal")?.classList.contains("open")) {
+        document.getElementById("detailBody").innerHTML = buildYtMusicDetailHtml(getYearData().music);
+      }
+      showToast(`✨ "${title}" (${artist}) salva no mapa!`);
+    }
+    window.saveYtmUploadEntry = saveYtmUploadEntry;
+
+    function exportYtmUploadsMap() {
+      const y = getYearData();
+      const mapObj = getYtmUploadsMap(y.music);
+      const blob = new Blob([JSON.stringify(mapObj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ytm-uploads-map.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Mapa exportado (${Object.keys(mapObj).length} faixas)!`);
+    }
+    window.exportYtmUploadsMap = exportYtmUploadsMap;
+
+    function copyYtmPendingIds() {
+      const y = getYearData();
+      const pending = (y.music && Array.isArray(y.music.unresolvedUploads)) ? y.music.unresolvedUploads : [];
+      if (!pending.length) {
+        showToast("Nenhuma faixa pendente!");
+        return;
+      }
+      copyText(JSON.stringify(pending.map((u) => u.videoId)), `${pending.length} IDs copiados!`);
+    }
+    window.copyYtmPendingIds = copyYtmPendingIds;
+
     function buildYtMusicDetailHtml(m) {
       m = m || {};
       const hasYt = Boolean(m.ytmSyncedAt);
       const topArtists = Array.isArray(m.topArtists) ? m.topArtists.slice(0, 10) : [];
       const topSongs = Array.isArray(m.topSongs) ? m.topSongs.slice(0, 15) : [];
       const monthly = Array.isArray(m.monthlyMinutes) ? m.monthlyMinutes : Array(12).fill(0);
+      const pending = Array.isArray(m.unresolvedUploads) ? m.unresolvedUploads : [];
+      const mapCount = Object.keys(getYtmUploadsMap(m)).length;
 
       const uploadBox = `
-        <div style="background:var(--bg-glass);padding:12px;border-radius:12px;border:1px solid var(--border-subtle);">
-          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">
-            Importe o <strong>watch-history.json</strong> exportado pelo Google Takeout (YouTube e YouTube Music → Histórico → JSON).
+        <div style="background:var(--bg-glass);padding:12px;border-radius:12px;border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:12px;color:var(--text-secondary);">
+            Selecione o <strong>watch-history.json</strong> do Google Takeout e, se tiver, o <strong>.csv</strong> da biblioteca ou um <strong>ytm-uploads-map.json</strong> (pode enviar só o mapa/CSV para atualizar as pendências).
           </div>
-          <input type="file" accept=".json,application/json"
-                 onchange="importYtMusicTakeout(this.files[0])"
-                 style="font-size:12px;" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+              📤 Selecionar arquivos (JSON / CSV)
+              <input type="file" class="hidden" accept=".json,.csv,application/json,text/csv" multiple
+                     onchange="importYtMusicTakeout(this.files); this.value='';" />
+            </label>
+            <button type="button" class="btn btn-sm" onclick="exportYtmUploadsMap()">
+              ⬇ Exportar mapa (${fmtNum(mapCount)})
+            </button>
+          </div>
         </div>
       `;
 
@@ -2954,6 +3193,35 @@
         </div>
       `).join("");
 
+      const pendingBox = pending.length ? `
+        <details open style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:12px;">
+          <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#fcd34d;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span>⚠️ Uploads não identificados: ${fmtNum(pending.length)} faixas (${fmtNum(m.ytmUnresolvedPlays || 0)} plays)</span>
+          </summary>
+          <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="help-txt">Essas faixas já somam no tempo total e no gráfico mensal, mas não entram no ranking até receberem título e artista.</span>
+            <button type="button" class="btn btn-sm" onclick="copyYtmPendingIds()">📋 Copiar IDs</button>
+          </div>
+          <div class="rank-list" style="margin-top:10px;max-height:320px;overflow-y:auto;padding-right:4px;">
+            ${pending.map((u) => `
+              <div class="rank-item" style="flex-wrap:wrap;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;min-width:140px;">
+                  <a href="${esc(u.url || ("https://music.youtube.com/watch?v=" + u.videoId))}"
+                     target="_blank" rel="noopener noreferrer"
+                     class="btn btn-sm" style="text-decoration:none;">↗ Ouvir</a>
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);">${esc(u.videoId)} • ${fmtNum(u.plays)}×</span>
+                </div>
+                <div style="display:flex;gap:6px;flex:1;min-width:260px;flex-wrap:wrap;">
+                  <input type="text" id="ytm_t_${esc(u.videoId)}" class="input" style="flex:1;min-width:120px;padding:6px 8px;font-size:12px;" placeholder="Título da música" />
+                  <input type="text" id="ytm_a_${esc(u.videoId)}" class="input" style="flex:1;min-width:110px;padding:6px 8px;font-size:12px;" placeholder="Artista" />
+                  <button type="button" class="btn btn-sm btn-primary" onclick="saveYtmUploadEntry('${esc(u.videoId)}')">Salvar</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      ` : "";
+
       return `
         <div class="steam-detail-grid">
           <div class="steam-detail-tile">
@@ -2964,7 +3232,7 @@
           <div class="steam-detail-tile">
             <small>Artistas únicos</small>
             <strong>${fmtNum(m.ytmArtistsCount || 0)}</strong>
-            <span>${fmtNum(m.songsCount || 0)} músicas</span>
+            <span>${fmtNum(m.songsCount || 0)} músicas identificadas</span>
           </div>
           <div class="steam-detail-tile">
             <small>Artista top</small>
@@ -2981,10 +3249,12 @@
         <div>
           <div class="steam-release-legend" style="margin-bottom:4px;">
             <span>ATIVIDADE MENSAL (estimada)</span>
-            <span>@${esc(m.ytmUsername || "YouTube Music")}</span>
+            <span>${pending.length ? `${fmtNum(pending.length)} uploads pendentes` : "YouTube Music"}</span>
           </div>
           ${monthlyBars}
         </div>
+
+        ${pendingBox}
 
         ${topArtists.length ? `
           <div>
@@ -3006,9 +3276,6 @@
       `;
     }
 
-        /* =====================================================================
-       YOUTUBE MUSIC — importação via Google Takeout (watch-history.json)
-       ===================================================================== */
     function parseYtMusicLibraryCsv(csvText) {
       const map = new Map();
       if (!csvText || typeof csvText !== "string") return map;
@@ -3042,75 +3309,101 @@
 
       const header = splitCsvLine(lines[0]).map((h) => h.toLowerCase().trim());
 
-      const findCol = (candidates) =>
-        header.findIndex((h) => candidates.some((c) => h.includes(c)));
-
-      const idxVideo = findCol(["video id", "videoid", "id do vídeo", "id do video"]);
-      const idxTitle = findCol(["song title", "título da música", "titulo da musica", "title", "título", "titulo"]);
-      const idxArtist = findCol(["artist name", "nome do artista", "artist", "artista", "banda"]);
+      const idxVideo = header.findIndex((h) =>
+        ["video id", "videoid", "id do vídeo", "id do video", "video url", "song url", "url", "link"].some((c) => h.includes(c))
+      );
+      const idxTitle = header.findIndex((h) =>
+        ["song title", "título da música", "titulo da musica", "title", "título", "titulo"].some((c) => h.includes(c))
+      );
+      const artistCols = header
+        .map((h, i) => ({ h, i }))
+        .filter(({ h }) => ["artist name", "nome do artista", "artist", "artista", "banda"].some((c) => h.includes(c)) && !h.includes("album artist"))
+        .map(({ i }) => i);
 
       if (idxVideo === -1 || idxTitle === -1) return map;
 
       for (let i = 1; i < lines.length; i++) {
         const cols = splitCsvLine(lines[i]);
-        const videoId = (cols[idxVideo] || "").trim();
+        const videoId = extractYtVideoId(cols[idxVideo] || "");
         if (!videoId) continue;
         const title = (cols[idxTitle] || "").trim();
-        const artist = idxArtist >= 0 ? (cols[idxArtist] || "").trim() : "";
-        map.set(videoId, { title, artist });
+        let artist = "";
+        for (const idxA of artistCols) {
+          if ((cols[idxA] || "").trim()) {
+            artist = cols[idxA].trim();
+            break;
+          }
+        }
+        if (title || artist) {
+          map.set(videoId, { title, artist, cover: "" });
+        }
       }
 
       return map;
     }
 
-    function parseYtMusicHistory(jsonArray, metaMap = new Map()) {
-      const items = [];
+    function parseYtMusicHistory(jsonArray, metaMap = new Map(), targetYear = null) {
       const artistsMap = new Map();
       const songsMap = new Map();
+      const unresolvedMap = new Map();
       const monthlyMinutes = Array(12).fill(0);
       let totalPlays = 0;
+      let unresolvedPlays = 0;
+      let skippedOtherYears = 0;
+      const yearNum = targetYear != null ? Number(targetYear) : null;
 
       for (const entry of jsonArray) {
         if (!entry || entry.header !== "YouTube Music") continue;
 
-        let rawTitle = String(entry.title || "").replace(/^Watched\s+/i, "").trim();
-        const artistRaw = (entry.subtitles && entry.subtitles[0] && entry.subtitles[0].name) || "Desconhecido";
-        let artist = artistRaw.replace(/\s*-\s*Topic$/i, "").trim();
+        const ts = entry.time ? new Date(entry.time) : null;
+        if (!ts || isNaN(ts.getTime())) continue;
 
-        let videoId = "";
-        try {
-          const u = new URL(entry.titleUrl || entry.url || "");
-          videoId = u.searchParams.get("v") || "";
-        } catch (_) {}
+        if (yearNum && ts.getFullYear() !== yearNum) {
+          skippedOtherYears++;
+          continue;
+        }
+
+        let rawTitle = String(entry.title || "").replace(/^Watched\s+/i, "").trim();
+        const artistRaw = (entry.subtitles && entry.subtitles[0] && entry.subtitles[0].name) || "";
+        const videoId = extractYtVideoId(entry.titleUrl || entry.url || rawTitle);
 
         const isUrlTitle = /^https?:\/\//i.test(rawTitle) || /music\.youtube\.com|youtube\.com\/watch/i.test(rawTitle);
         const meta = videoId ? metaMap.get(videoId) : null;
-
-        if (meta) {
-          if (isUrlTitle && meta.title) rawTitle = meta.title;
-          if (meta.artist && (isUrlTitle || !artist || artist.toLowerCase() === "desconhecido" || /^https?:\/\//i.test(artist))) {
-            artist = meta.artist;
-          }
-        }
-
-        if (!rawTitle) rawTitle = "Música sem título";
-
-        const ts = entry.time ? new Date(entry.time) : null;
-        if (!ts || isNaN(ts.getTime())) continue;
 
         const monthIdx = ts.getMonth();
         const estMinutes = 3.5;
         monthlyMinutes[monthIdx] += estMinutes;
         totalPlays++;
 
-        const item = {
-          title: rawTitle,
-          artist,
-          videoId,
-          time: ts.toISOString(),
-          cover: videoId ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : null
-        };
-        items.push(item);
+        let title = rawTitle;
+        let artist = artistRaw;
+        let cover = (!isUrlTitle && videoId) ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : null;
+
+        if (meta && meta.title) {
+          title = meta.title;
+          artist = meta.artist || artist.replace(/\s*-\s*Topic$/i, "").trim() || "Artista não informado";
+          cover = safeUrl(meta.cover || "") || cover;
+        } else if (isUrlTitle || (!artistRaw && !title)) {
+          // Upload privado sem metadado: contabiliza no total, mas não polui o ranking
+          unresolvedPlays++;
+          const uKey = videoId || rawTitle || ("sem_id_" + totalPlays);
+          if (!unresolvedMap.has(uKey)) {
+            unresolvedMap.set(uKey, {
+              videoId: videoId || uKey,
+              plays: 0,
+              minutes: 0,
+              url: entry.titleUrl || (videoId ? `https://music.youtube.com/watch?v=${videoId}` : "")
+            });
+          }
+          const u = unresolvedMap.get(uKey);
+          u.plays++;
+          u.minutes += estMinutes;
+          continue;
+        } else {
+          const norm = normalizeYtMusicTrack(rawTitle, artistRaw || "Desconhecido");
+          title = norm.title || "Música sem título";
+          artist = norm.artist || "Desconhecido";
+        }
 
         const aKey = artist.toLowerCase();
         if (!artistsMap.has(aKey)) {
@@ -3119,24 +3412,27 @@
         const a = artistsMap.get(aKey);
         a.plays++;
         a.minutes += estMinutes;
-        if (!a.cover && item.cover) a.cover = item.cover;
+        if (!a.cover && cover) a.cover = cover;
 
-        const sKey = `${rawTitle.toLowerCase()}|${aKey}`;
+        const sKey = `${title.toLowerCase()}|${aKey}`;
         if (!songsMap.has(sKey)) {
-          songsMap.set(sKey, { title: rawTitle, artist, plays: 0, cover: item.cover });
+          songsMap.set(sKey, { title, artist, plays: 0, cover });
         }
         const s = songsMap.get(sKey);
         s.plays++;
-        if (!s.cover && item.cover) s.cover = item.cover;
+        if (!s.cover && cover) s.cover = cover;
       }
 
       const topArtists = [...artistsMap.values()].sort((a, b) => b.plays - a.plays);
       const topSongs = [...songsMap.values()].sort((a, b) => b.plays - a.plays);
+      const unresolvedUploads = [...unresolvedMap.values()].sort((a, b) => b.plays - a.plays);
 
       return {
-        items,
         topArtists,
         topSongs,
+        unresolvedUploads,
+        unresolvedPlays,
+        skippedOtherYears,
         monthlyMinutes,
         totalPlays,
         totalMinutes: Math.round(totalPlays * 3.5),
@@ -3155,63 +3451,102 @@
       if (secondFile) files.push(secondFile);
 
       if (!files.length) {
-        showToast("Selecione o watch-history.json (e, opcionalmente, o CSV de metadados).");
+        showToast("Selecione o watch-history.json, CSV ou ytm-uploads-map.json.");
         return false;
       }
 
-      let historyFile = files.find((f) => /\.json$/i.test(f.name) || (f.type && f.type.includes("json")));
-      const csvFiles = files.filter((f) => /\.csv$/i.test(f.name) || (f.type && f.type.includes("csv")));
-
-      if (!historyFile && files.length) historyFile = files[0];
-
-      if (!historyFile) {
-        showToast("Arquivo watch-history.json não encontrado na seleção.");
-        return false;
+      const year = appState.activeYear;
+      if (!appState.years[year]) {
+        appState.years[year] = buildDefaultYear2026();
+        appState.years[year].profile.tagline = "TEMPORADA " + year;
       }
+      const y = appState.years[year];
+      y.music = y.music || {};
 
-      showToast("Lendo histórico do YouTube Music…");
+      await loadYtmUploadsMapFile();
+      const persistedMapObj = getYtmUploadsMap(y.music);
+      const metaMap = new Map();
+      mergeMapIntoMetaMap(metaMap, persistedMapObj);
+
+      const newUpdatesMap = new Map();
+      let historyJson = null;
+
+      showToast("Lendo arquivos do YouTube Music…");
 
       try {
-        const historyText = await historyFile.text();
-        const json = JSON.parse(historyText);
-        if (!Array.isArray(json)) throw new Error("Formato inválido do watch-history.json");
+        for (const file of files) {
+          const name = String(file.name || "");
+          const isCsv = /\.csv$/i.test(name) || (file.type && file.type.includes("csv"));
+          const isJson = /\.json$/i.test(name) || (file.type && file.type.includes("json"));
 
-        const metaMap = new Map();
-        for (const csvFile of csvFiles) {
-          try {
-            const csvText = await csvFile.text();
+          if (isCsv) {
+            const csvText = await file.text();
             const part = parseYtMusicLibraryCsv(csvText);
-            part.forEach((val, key) => metaMap.set(key, val));
-          } catch (_) {}
+            part.forEach((val, key) => {
+              metaMap.set(key, val);
+              newUpdatesMap.set(key, val);
+              persistedMapObj[key] = val;
+            });
+          } else if (isJson) {
+            const parsed = JSON.parse(await file.text());
+            if (Array.isArray(parsed)) {
+              historyJson = parsed;
+            } else if (parsed && typeof parsed === "object") {
+              mergeMapIntoMetaMap(metaMap, parsed);
+              mergeMapIntoMetaMap(newUpdatesMap, parsed);
+              Object.entries(parsed).forEach(([k, v]) => {
+                const vid = extractYtVideoId(k);
+                const norm = normalizeMapEntry(v);
+                if (vid && norm) persistedMapObj[vid] = norm;
+              });
+            }
+          }
         }
 
-        const agg = parseYtMusicHistory(json, metaMap);
+        // Caso o usuário tenha enviado só o CSV ou só o ytm-uploads-map.json
+        if (!historyJson) {
+          if (!newUpdatesMap.size) {
+            showToast("Nenhum metadado válido encontrado (verifique se o arquivo é CSV com Video ID/URL ou mapa JSON).");
+            return false;
+          }
+          saveYtmUploadsMap(persistedMapObj, y.music);
+          const resolvedNow = applyResolvedUploadsToState(y, newUpdatesMap);
+          persistLocalState();
+          renderHero();
+          renderGrid();
+          if (currentDetailCat === "music" && document.getElementById("detailModal")?.classList.contains("open")) {
+            document.getElementById("detailBody").innerHTML = buildYtMusicDetailHtml(getYearData().music);
+          }
+          showToast(`✨ Mapa atualizado: ${newUpdatesMap.size} faixas (${resolvedNow} pendências resolvidas agora).`);
+          return true;
+        }
+
+        saveYtmUploadsMap(persistedMapObj, y.music);
+        const agg = parseYtMusicHistory(historyJson, metaMap, year);
+
         if (!agg.totalPlays) {
-          showToast("Nenhuma reprodução do YouTube Music encontrada no arquivo.");
+          const extra = agg.skippedOtherYears
+            ? ` (${fmtNum(agg.skippedOtherYears)} registros de outros anos foram ignorados.)`
+            : "";
+          showToast(`Nenhuma reprodução do YouTube Music encontrada em ${year}${extra}`, 4500);
           return false;
         }
-
-        const year = appState.activeYear;
-        if (!appState.years[year]) {
-          appState.years[year] = buildDefaultYear2026();
-          appState.years[year].profile.tagline = "TEMPORADA " + year;
-        }
-        const y = appState.years[year];
-        y.music = y.music || {};
 
         y.music.minutes = agg.totalMinutes;
         y.music.songsCount = agg.songsCount;
         y.music.topArtist = agg.topArtists[0] ? agg.topArtists[0].name : "—";
         y.music.topSong = agg.topSongs[0] ? agg.topSongs[0].title : "—";
         y.music.monthlyMinutes = agg.monthlyMinutes;
-        y.music.topSongs = agg.topSongs.slice(0, 20);
-        y.music.topArtists = agg.topArtists.slice(0, 20).map((a) => ({
+        y.music.topSongs = agg.topSongs.slice(0, 50);
+        y.music.topArtists = agg.topArtists.slice(0, 50).map((a) => ({
           name: a.name,
           minutes: Math.round(a.minutes),
           plays: a.plays,
           genre: "",
           cover: a.cover
         }));
+        y.music.unresolvedUploads = agg.unresolvedUploads;
+        y.music.ytmUnresolvedPlays = agg.unresolvedPlays;
         y.music.ytmSyncedAt = new Date().toISOString();
         y.music.ytmPlays = agg.totalPlays;
         y.music.ytmArtistsCount = agg.artistsCount;
@@ -3225,8 +3560,10 @@
           document.getElementById("detailBody").innerHTML = buildYtMusicDetailHtml(getYearData().music);
         }
 
-        const metaInfo = metaMap.size ? ` (${metaMap.size} metadados CSV carregados)` : "";
-        showToast(`✨ YouTube Music: ${agg.totalPlays} reproduções, ${agg.songsCount} músicas e ${agg.artistsCount} artistas${metaInfo}.`);
+        const pendingTxt = agg.unresolvedUploads.length
+          ? ` • ${agg.unresolvedUploads.length} uploads pendentes`
+          : "";
+        showToast(`✨ YouTube Music (${year}): ${agg.totalPlays} plays, ${agg.songsCount} músicas e ${agg.artistsCount} artistas${pendingTxt}.`, 4200);
         return true;
       } catch (err) {
         console.error("Erro YT Music:", err);
@@ -4738,6 +5075,7 @@
         const mu = y.music || {};
         const hasYt = Boolean(mu.ytmSyncedAt);
         const topArtists = Array.isArray(mu.topArtists) ? mu.topArtists.slice(0, 5) : [];
+        const pendingCount = Array.isArray(mu.unresolvedUploads) ? mu.unresolvedUploads.length : 0;
 
         cards.push(`
           <article class="cat-card span-4" data-cat="music" style="--cat-accent:var(--cat-music);">
@@ -4760,6 +5098,7 @@
                   <span>${fmtNum(mu.ytmPlays || 0)} reproduções</span>
                   <span class="mono">${fmtNum(mu.ytmArtistsCount || 0)} artistas</span>
                 </div>
+                ${pendingCount ? `<div style="font-size:11px;color:#fcd34d;margin-top:6px;">⚠️ ${pendingCount} uploads sem título/artista</div>` : ""}
               ` : ""}
 
               ${topArtists.length ? `
@@ -4777,7 +5116,7 @@
 
               <div class="audio-ctrl-row">
                 <button type="button" class="play-vinyl-btn"
-                        onclick="event.stopPropagation(); SynthPlayer.toggle()"
+                        data-action="toggle-vinyl"
                         title="Tocar synth offline">▶</button>
                 <div style="font-size:11.5px;color:var(--text-secondary);">
                   Top: <strong>${esc(mu.topArtist || "—")}</strong> • ${esc(mu.topSong || "—")}
@@ -4787,14 +5126,13 @@
               <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
                 <label class="btn btn-sm" style="cursor:pointer;">
                   📤 Importar Takeout
-                  <input type="file" accept=".json,.csv,application/json,text/csv" multiple
-                         onchange="importYtMusicTakeout(this.files)" />
+                  <input class="hidden" type="file" accept=".json,.csv,application/json,text/csv" multiple
+                         onchange="importYtMusicTakeout(this.files); this.value='';" />
                 </label>
               </div>
             </div>
             <div class="card-footer">
-              <span class="highlight">${hasYt ? "Histórico real importado" : "Importe seu watch-history.json"}</span>
-              <span class="card-cta">DETALHES →</span>
+              <span class="highlight">${pendingCount ? `⚠️ ${pendingCount} uploads pendentes` : (hasYt ? "Histórico real importado" : "Importe seu watch-history.json")}</span>
             </div>
           </article>
         `);
