@@ -922,6 +922,47 @@
     .trakt-day-info strong { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .trakt-day-info span { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+    /* 5f. Trakt: cinema-watched */
+    .trakt-movie-row.cinema-watched {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.06);
+    }
+    .cinema-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+      vertical-align: middle;
+    }
+    .cinema-toggle {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+      opacity: 0.45;
+      transition: all 0.15s ease;
+    }
+    .cinema-toggle:hover { opacity: 1; border-color: rgba(245, 158, 11, 0.55); }
+    .cinema-toggle.active {
+      opacity: 1;
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fcd34d;
+    }
+
     /* 6. Xbox Ring */
     .xbox-row { display: flex; align-items: center; gap: 16px; }
     .xbox-ring { width: 96px; height: 96px; flex-shrink: 0; }
@@ -2017,6 +2058,22 @@
 
       return url;
     }
+
+    function traktToggleCinema(traktId) {
+      if (traktId == null) return;
+      const y = getYearData();
+      y.movies = y.movies || {};
+      y.movies.cinemaIds = y.movies.cinemaIds || {};
+      const id = String(traktId);
+      if (y.movies.cinemaIds[id]) delete y.movies.cinemaIds[id];
+      else y.movies.cinemaIds[id] = true;
+
+      persistLocalState();
+      if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+        document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
+      }
+    }
+    window.traktToggleCinema = traktToggleCinema;
 
     function steamPlaceholderUri(title) {
       const safe = String(title || "Steam").replace(/[<>&'"]/g, "").slice(0, 20);
@@ -3331,17 +3388,32 @@
           </div>`;
       }).join("");
 
-      const moviesRows = moviesList.map((mv) => {
+      const cinemaIds = m.cinemaIds || {};
+      const moviesSorted = [...moviesList].sort((a, b) => {
+        const aC = cinemaIds[String(a.traktId)] ? 1 : 0;
+        const bC = cinemaIds[String(b.traktId)] ? 1 : 0;
+        if (aC !== bC) return bC - aC; // cinema assistidos primeiro
+        return (b.watches - a.watches) || (new Date(b.lastWatchedAt) - new Date(a.lastWatchedAt));
+      });
+
+      const moviesRows = moviesSorted.map((mv) => {
         const poster = traktPosterUrl(mv.images);
+        const inCinema = Boolean(cinemaIds[String(mv.traktId)]);
+        const badge = inCinema
+          ? `<span class="cinema-badge" title="Assistido no cinema">🎟️ Cinema</span>`
+          : "";
         return `
-          <div class="trakt-movie-row">
+          <div class="trakt-movie-row${inCinema ? " cinema-watched" : ""}">
             ${poster
               ? `<img class="trakt-movie-poster" src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
               : `<div class="trakt-movie-poster trakt-movie-poster-empty">🎬</div>`}
             <div class="trakt-movie-info">
-              <strong>${esc(mv.title || "")}${mv.year ? " (" + esc(mv.year) + ")" : ""}</strong>
+              <strong>${esc(mv.title || "")}${mv.year ? " (" + esc(mv.year) + ")" : ""} ${badge}</strong>
               <span>${fmtNum(mv.watches)} visualizaç${mv.watches === 1 ? "ão" : "ões"}${mv.runtime ? " • " + mv.runtime + " min" : ""}</span>
             </div>
+            <button type="button" class="cinema-toggle${inCinema ? " active" : ""}"
+                    title="${inCinema ? "Remover marcação de cinema" : "Marcar como assistido no cinema"}"
+                    onclick="event.stopPropagation(); traktToggleCinema('${esc(mv.traktId)}')">🎟️</button>
           </div>`;
       }).join("");
 
@@ -3424,8 +3496,7 @@
           <div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <div class="card-tag">🎬 Filmes assistidos</div>
-              <span class="help-txt">${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações</span>
-            </div>
+              <span class="help-txt">${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações${Object.keys(m.cinemaIds || {}).length ? " • " + fmtNum(Object.keys(m.cinemaIds || {}).length) + " no cinema 🎟️" : ""}</span>
             <div class="trakt-movies-list" style="max-height:420px;overflow-y:auto;padding-right:4px;">
               ${moviesRows}
             </div>
@@ -3646,6 +3717,7 @@
                   <div style="font-weight:700;font-size:14.5px;line-height:1.25;margin-top:2px;">
                     ${esc((traktLastMovie && traktLastMovie.title) || "—")}
                     ${traktLastMovie && traktLastMovie.year ? `<span style="font-weight:400;font-size:11px;color:var(--text-secondary);"> (${esc(traktLastMovie.year)})</span>` : ""}
+                    ${(traktLastMovie && movies.cinemaIds && movies.cinemaIds[String(traktLastMovie.traktId)]) ? `<span class="cinema-badge">🎟️ Cinema</span>` : ""}
                   </div>
                 </div>
               </div>
