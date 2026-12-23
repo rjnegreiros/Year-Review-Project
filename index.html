@@ -2348,7 +2348,7 @@
             minutes: s.minutes,
             seasonsCount: s.seasons.size
           })),
-          moviesList: agg.moviesList.slice(0, 60).map((m) => ({
+          moviesList: agg.moviesList.map((m) => ({
             traktId: m.traktId, title: m.title, year: m.year, ids: m.ids, images: m.images,
             watches: m.watches, runtime: m.runtime, lastWatchedAt: m.lastWatchedAt
           })),
@@ -3308,7 +3308,7 @@
           </div>`;
       }).join("");
 
-      const moviesRows = moviesList.slice(0, 25).map((mv) => {
+      const moviesRows = moviesList.map((mv) => {
         const poster = traktPosterUrl(mv.images);
         return `
           <div class="trakt-movie-row">
@@ -3399,8 +3399,13 @@
 
         ${moviesList.length ? `
           <div>
-            <div class="card-tag" style="margin-bottom:8px;">🎬 Filmes assistidos</div>
-            <div class="trakt-movies-list">${moviesRows}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div class="card-tag">🎬 Filmes assistidos</div>
+              <span class="help-txt">${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações</span>
+            </div>
+            <div class="trakt-movies-list" style="max-height:420px;overflow-y:auto;padding-right:4px;">
+              ${moviesRows}
+            </div>
           </div>
         ` : ""}
 
