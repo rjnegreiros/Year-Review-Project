@@ -2222,7 +2222,7 @@
 
           if (res.status === 429) {
             const retryAfter = parseInt(res.headers.get("Retry-After") || "8", 10);
-            showToast(`Trakt limitou requisições. Aguardando ${retryAfter}s...`, 3000);
+            showToast(`Trakt limitou. Aguardando ${retryAfter}s...`, 3000);
             await new Promise((r) => setTimeout(r, retryAfter * 1000));
             continue;
           }
@@ -2236,8 +2236,6 @@
           if (!Array.isArray(items) || items.length === 0) break;
 
           let oldestTs = Infinity;
-          let added = 0;
-
           for (const it of items) {
             if (!it || !it.watched_at) continue;
             const ts = new Date(it.watched_at).getTime();
@@ -2257,7 +2255,6 @@
             if (!seen.has(key)) {
               seen.add(key);
               allItems.push(it);
-              added++;
             }
           }
 
@@ -2265,33 +2262,41 @@
             showToast(`Trakt: página 1 (${items.length} itens). Buscando mais...`, 2500);
           }
 
-          // Se a página já contém itens anteriores ao ano alvo, já temos tudo do ano
+          // Para apenas quando a página já contém itens anteriores ao ano alvo
           if (oldestTs < yearStart) break;
 
-          // Sem "items.length < 100" aqui — só continua até passar de 1º de janeiro
           page++;
           await new Promise((r) => setTimeout(r, 350));
         }
 
         if (!allItems.length) {
-          showToast("Nenhum item do Trakt encontrado para este ano.");
+          showToast("Nenhum item encontrado para este ano.");
           return false;
         }
 
-        // Fallback de capas/runtime caso algum item não traga images
+        // ---- Enriquecer com runtime e pôster via /meta ----
+        const showIds = [...new Set(allItems.filter(it => it.show?.ids?.trakt).map(it => it.show.ids.trakt))];
+        const movieIds = [...new Set(allItems.filter(it => it.movie?.ids?.trakt).map(it => it.movie.ids.trakt))];
+
+        let meta = { shows: {}, movies: {} };
+        if (showIds.length || movieIds.length) {
+          try {
+            const mRes = await fetch(`${TRAKT_WORKER_URL}/meta?shows=${showIds.join(",")}&movies=${movieIds.join(",")}`);
+            if (mRes.ok) meta = await mRes.json();
+          } catch (_) {}
+        }
+
         for (const it of allItems) {
-          if (it.type === "episode" && it.show && it.episode) {
+          if (it.type === "episode" && it.episode && it.show) {
             const sid = it.show.ids?.trakt;
-            const eid = it.episode.ids?.trakt;
-            if (!it.episode.runtime) it.episode.runtime = it.show.runtime || 24;
-            if (!it.show.images) it.show.images = { poster: [`media.trakt.tv/shows/${sid}/medium/poster.webp`] };
-            if (!it.episode.images && eid) {
-              it.episode.images = { screenshot: [`media.trakt.tv/episodes/${eid}/medium/screenshot.webp`] };
-            }
+            const sm = meta.shows[sid] || {};
+            it.episode.runtime = sm.runtime || 24;
+            it.show.images = { poster: [sm.poster || `media.trakt.tv/shows/${sid}/medium/poster.webp`] };
           } else if (it.type === "movie" && it.movie) {
             const mid = it.movie.ids?.trakt;
-            if (!it.movie.runtime) it.movie.runtime = 100;
-            if (!it.movie.images) it.movie.images = { poster: [`media.trakt.tv/movies/${mid}/medium/poster.webp`] };
+            const mm = meta.movies[mid] || {};
+            it.movie.runtime = mm.runtime || 100;
+            it.movie.images = { poster: [mm.poster || `media.trakt.tv/movies/${mid}/medium/poster.webp`] };
           }
         }
 
