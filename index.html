@@ -2369,11 +2369,26 @@
 
         const topMovie = agg.moviesList[0];
         const topShow  = agg.topShows[0];
+        const lastMovie = [...agg.moviesList]
+          .sort((a, b) => new Date(b.lastWatchedAt || 0) - new Date(a.lastWatchedAt || 0))[0] || topMovie;
 
         y.movies.topTitle =
           (topMovie && topMovie.title) ||
           (topShow && topShow.title) ||
           y.movies.topTitle;
+
+        y.movies.topShow = topShow ? {
+          title: topShow.title,
+          episodes: topShow.episodes,
+          year: topShow.year || null
+        } : null;
+
+        y.movies.lastMovie = lastMovie ? {
+          title: lastMovie.title,
+          year: lastMovie.year || null,
+          watches: lastMovie.watches || 0,
+          lastWatchedAt: lastMovie.lastWatchedAt || null
+        } : null;
 
         y.movies.spoilerNote =
           `Em 2026 foram ${fmtNum(agg.totalMovies)} visualizações de filmes ` +
@@ -3570,6 +3585,11 @@
         const traktData = movies.trakt || {};
         const hasTrakt = Boolean(movies.traktSyncedAt);
         const topShows = Array.isArray(traktData.topShows) ? traktData.topShows.slice(0, 5) : [];
+        const traktTopShow = movies.topShow || (traktData.topShows && traktData.topShows[0]) || null;
+        const traktMoviesList = Array.isArray(traktData.moviesList) ? traktData.moviesList : [];
+        const traktLastMovie = movies.lastMovie || (traktMoviesList.length
+          ? [...traktMoviesList].sort((a, b) => new Date(b.lastWatchedAt || 0) - new Date(a.lastWatchedAt || 0))[0]
+          : null);
 
         cards.push(`
           <article class="cat-card card-movies span-4" data-cat="movies" style="--cat-accent:var(--cat-movies);">
@@ -3614,11 +3634,20 @@
                 <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;color:#fca5a5;">
                   <span>ADMIT ONE • VIP</span><span>${fmtNum(movies.hoursWatched)}h</span>
                 </div>
-                <div style="font-weight:700;font-size:15px;">${esc(movies.topTitle || "—")}</div>
-                <div class="spoiler-blur ${activeSpoilerRevealed ? "revealed" : ""}" data-action="toggle-spoiler" style="font-size:11.5px;color:var(--text-secondary);" title="Clique para revelar spoiler">
-                  ${esc(movies.spoilerNote || "")}
+                <div>
+                  <div style="font-size:9.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">📺 Série mais assistida</div>
+                  <div style="font-weight:700;font-size:14.5px;line-height:1.25;margin-top:2px;">
+                    ${esc((traktTopShow && traktTopShow.title) || "—")}
+                    ${traktTopShow && traktTopShow.episodes ? `<span style="font-weight:400;font-size:11px;color:var(--text-secondary);"> • ${fmtNum(traktTopShow.episodes)} eps</span>` : ""}
+                  </div>
                 </div>
-                <span style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">${activeSpoilerRevealed ? "Spoiler visível (clique p/ ocultar)" : "⚠ Clique no texto borrado para revelar spoiler"}</span>
+                <div>
+                  <div style="font-size:9.5px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);">🎬 Último filme assistido</div>
+                  <div style="font-weight:700;font-size:14.5px;line-height:1.25;margin-top:2px;">
+                    ${esc((traktLastMovie && traktLastMovie.title) || "—")}
+                    ${traktLastMovie && traktLastMovie.year ? `<span style="font-weight:400;font-size:11px;color:var(--text-secondary);"> (${esc(traktLastMovie.year)})</span>` : ""}
+                  </div>
+                </div>
               </div>
 
               <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
