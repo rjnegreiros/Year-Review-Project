@@ -2199,8 +2199,6 @@
 
     async function syncTraktHistoryFromWorker(input, yearOverride, force = false) {
       const year = String(yearOverride || appState.activeYear);
-      const startAt = `${year}-01-01T00:00:00.000Z`;
-      const endAt   = `${year}-12-31T23:59:59.999Z`;
       const yearStart = new Date(`${year}-01-01T00:00:00.000Z`).getTime();
       const yearEnd   = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`).getTime();
 
@@ -2209,14 +2207,11 @@
       const allItems = [];
       const seen = new Set();
       let page = 1;
-      const MAX_PAGES = 30;
+      const MAX_PAGES = 150;
 
       try {
         while (page <= MAX_PAGES) {
-          const url =
-            `${TRAKT_WORKER_URL}/sync-history?page=${page}&limit=100` +
-            `&start_at=${encodeURIComponent(startAt)}&end_at=${encodeURIComponent(endAt)}`;
-
+          const url = `${TRAKT_WORKER_URL}/sync-history?page=${page}&limit=100`;
           const res = await fetch(url, { cache: "no-store" });
 
           if (res.status === 401) {
@@ -2240,11 +2235,15 @@
           const items = await res.json();
           if (!Array.isArray(items) || items.length === 0) break;
 
+          let oldestTs = Infinity;
           let added = 0;
+
           for (const it of items) {
             if (!it || !it.watched_at) continue;
             const ts = new Date(it.watched_at).getTime();
             if (!isFinite(ts)) continue;
+            if (ts < oldestTs) oldestTs = ts;
+
             if (ts < yearStart || ts >= yearEnd) continue;
 
             const key = [
@@ -2266,7 +2265,10 @@
             showToast(`Trakt: página 1 (${items.length} itens). Buscando mais...`, 2500);
           }
 
-          if (items.length < 100) break;
+          // Se a página já contém itens anteriores ao ano alvo, já temos tudo do ano
+          if (oldestTs < yearStart) break;
+
+          // Sem "items.length < 100" aqui — só continua até passar de 1º de janeiro
           page++;
           await new Promise((r) => setTimeout(r, 350));
         }
