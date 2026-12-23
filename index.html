@@ -985,6 +985,22 @@
     .xbox-row { display: flex; align-items: center; gap: 16px; }
     .xbox-ring { width: 96px; height: 96px; flex-shrink: 0; }
 
+    .xbox-game-cover {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .xbox-game-cover-empty {
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      opacity: 0.5;
+    }
+
     /* 7. YouTube Music Vinyl */
     .vinyl-stage { display: flex; align-items: center; gap: 16px; }
     .vinyl-disc-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
@@ -2502,6 +2518,253 @@
 
     window.syncTraktHistoryFromWorker = syncTraktHistoryFromWorker;
 
+        /* =====================================================================
+       XBOX — busca via Cloudflare Worker (OpenXBL)
+       ===================================================================== */
+    const XBOX_WORKER_URL = "https://xbox-proxy.SEU-SUBDOMINIO.workers.dev"; // troque pela URL real do seu Worker
+    const XBOX_GAMERTAG_KEY = "nexus_xbox_gamertag";
+
+    function parseXboxInput(input) {
+      const txt = String(input || "").trim();
+      if (!txt) return "";
+      const m = txt.match(/\/user\/([^\/\?#]+)/i);
+      if (m) return decodeURIComponent(m[1]);
+      return txt;
+    }
+
+    function fmtXboxHours(minutes) {
+      const m = Number(minutes) || 0;
+      if (!m) return "—";
+      const h = m / 60;
+      return h >= 10 ? `${Math.round(h)}h` : `${h.toFixed(1)}h`;
+    }
+
+    function fmtXboxDate(iso) {
+      if (!iso) return "—";
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+      } catch (_) {
+        return "—";
+      }
+    }
+
+    async function syncXboxFromWorker(input, force = false) {
+      const query = parseXboxInput(input) || localStorage.getItem(XBOX_GAMERTAG_KEY) || "";
+      if (!query) {
+        showToast("Informe seu gamertag ou XUID do Xbox.");
+        return false;
+      }
+      try { localStorage.setItem(XBOX_GAMERTAG_KEY, query); } catch (_) {}
+
+      const year = appState.activeYear;
+      const yearStart = new Date(`${year}-01-01T00:00:00.000Z`).getTime();
+      const yearEnd = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`).getTime();
+
+      showToast(`Buscando jogos Xbox de ${query}...`);
+
+      try {
+        const param = /^\d{10,}$/.test(query)
+          ? `xuid=${encodeURIComponent(query)}`
+          : `gamertag=${encodeURIComponent(query)}`;
+        const res = await fetch(`${XBOX_WORKER_URL}/?${param}&_t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || data.error) {
+          throw new Error((data && data.error) || `HTTP ${res.status}`);
+        }
+
+        const titlesAll = Array.isArray(data.titles) ? data.titles : [];
+        const yearTitles = titlesAll.filter((t) => {
+          if (!t.lastPlayed) return false;
+          const ts = new Date(t.lastPlayed).getTime();
+          return isFinite(ts) && ts >= yearStart && ts < yearEnd;
+        });
+
+        if (!yearTitles.length) {
+          showToast(`Nenhum jogo Xbox com atividade em ${year}.`);
+          return false;
+        }
+
+        yearTitles.sort((a, b) => (new Date(b.lastPlayed) - new Date(a.lastPlayed)) || ((b.gs || 0) - (a.gs || 0)));
+
+        const items = yearTitles.map((t) => ({
+          title: t.name || "Jogo Xbox",
+          titleId: t.titleId || "",
+          gs: Number(t.gs) || 0,
+          totalGs: Number(t.totalGs) || 0,
+          achievements: Number(t.achievements) || 0,
+          totalAchievements: Number(t.totalAchievements) || 0,
+          progress: Number(t.progress) || 0,
+          hours: Math.round(((Number(t.minutesPlayed) || 0) / 60) * 10) / 10,
+          minutes: Number(t.minutesPlayed) || 0,
+          lastPlayed: t.lastPlayed || null,
+          cover: t.cover || null,
+          status: `${Number(t.gs) || 0}/${Number(t.totalGs) || 0} GS • ${Number(t.achievements) || 0}/${Number(t.totalAchievements) || 0} conquistas`
+        }));
+
+        const gamerscoreYearSum = items.reduce((acc, it) => acc + (it.gs || 0), 0);
+        const achievementsSum = items.reduce((acc, it) => acc + (it.achievements || 0), 0);
+        const top = items[0];
+
+        if (!appState.years[year]) {
+          appState.years[year] = buildDefaultYear2026();
+          appState.years[year].profile.tagline = "TEMPORADA " + year;
+        }
+        const y = appState.years[year];
+        y.xbox = y.xbox || {};
+        y.xbox.gamertag = data.gamertag || query;
+        y.xbox.xuid = data.xuid || null;
+        y.xbox.gamerscoreTotal = Number(data.gamerscoreTotal) || 0;
+        y.xbox.gamerscoreYear = gamerscoreYearSum || y.xbox.gamerscoreYear || 0;
+        y.xbox.achievements = achievementsSum || y.xbox.achievements || 0;
+        y.xbox.gamesPlayed = items.length;
+        y.xbox.topGame = top ? top.title : y.xbox.topGame;
+        y.xbox.items = items;
+        y.xbox.syncedAt = new Date().toISOString();
+
+        persistLocalState();
+        renderYearSelect();
+        renderHero();
+        renderGrid();
+        if (currentDetailCat === "xbox" && document.getElementById("detailModal")?.classList.contains("open")) {
+          document.getElementById("detailBody").innerHTML = buildXboxDetailHtml(getYearData().xbox);
+        }
+        showToast(`✨ Xbox: ${items.length} jogos em ${year} • ${fmtNum(gamerscoreYearSum)} GS • ${fmtNum(achievementsSum)} conquistas`);
+        return true;
+      } catch (err) {
+        console.error("Erro Xbox:", err);
+        showToast("Erro Xbox: " + err.message);
+        return false;
+      }
+    }
+
+    window.syncXboxFromWorker = syncXboxFromWorker;
+
+        function renderXboxGameRow(g, i) {
+      const cover = g.cover ? esc(g.cover) : "";
+      return `
+        <div class="rank-item steam-game-row">
+          <div class="rank-num">${i + 1}</div>
+          ${cover
+            ? `<img class="xbox-game-cover" src="${cover}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
+            : `<div class="xbox-game-cover xbox-game-cover-empty">🎮</div>`}
+          <div class="rank-main">
+            <strong>${esc(g.title || "Jogo Xbox")}</strong>
+            <span>${esc(g.status || "")}${g.hours ? " • " + g.hours + "h" : ""}${g.lastPlayed ? " • último: " + fmtXboxDate(g.lastPlayed) : ""}</span>
+          </div>
+          <div class="rank-right">${fmtNum(g.gs)} GS</div>
+        </div>`;
+    }
+
+    function updateXboxGamesView() {
+      const y = getYearData();
+      const all = (y.xbox && Array.isArray(y.xbox.items)) ? y.xbox.items : [];
+      const q = (document.getElementById("xboxGamesSearch")?.value || "").trim().toLowerCase();
+      const sort = document.getElementById("xboxGamesSort")?.value || "recent";
+
+      let list = all.slice();
+      if (q) list = list.filter((g) => String(g.title || "").toLowerCase().includes(q));
+
+      if (sort === "recent") {
+        list.sort((a, b) => new Date(b.lastPlayed || 0) - new Date(a.lastPlayed || 0));
+      } else if (sort === "gs") {
+        list.sort((a, b) => (Number(b.gs) || 0) - (Number(a.gs) || 0));
+      } else if (sort === "hours") {
+        list.sort((a, b) => (Number(b.minutes) || 0) - (Number(a.minutes) || 0));
+      } else if (sort === "alpha") {
+        list.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "pt-BR"));
+      }
+
+      const host = document.getElementById("xboxGamesList");
+      const label = document.getElementById("xboxGamesCountLabel");
+      if (label) {
+        label.textContent = q
+          ? `${list.length} de ${all.length} jogos (filtro: “${q}”)`
+          : `${all.length} jogos jogados no ano`;
+      }
+      if (!host) return;
+      host.innerHTML = list.length
+        ? list.map((g, i) => renderXboxGameRow(g, i)).join("")
+        : `<div class="help-txt">Nenhum jogo encontrado para o filtro informado.</div>`;
+    }
+    window.updateXboxGamesView = updateXboxGamesView;
+
+    function buildXboxDetailHtml(x) {
+      x = x || {};
+      const items = Array.isArray(x.items) ? x.items : [];
+      const totalGsYear = Number(x.gamerscoreYear) || 0;
+      const totalGs = Number(x.gamerscoreTotal) || 0;
+      const ach = Number(x.achievements) || 0;
+      const goal = Number(x.gamerscoreGoal) || 10000;
+      const pctGoal = clamp((totalGsYear / Math.max(1, goal)) * 100, 0, 100);
+
+      return `
+        <div class="steam-detail-grid">
+          <div class="steam-detail-tile">
+            <small>Gamerscore no ano</small>
+            <strong>+${fmtNum(totalGsYear)}</strong>
+            <span>${Math.round(pctGoal)}% da meta (${fmtNum(goal)})</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Gamerscore total</small>
+            <strong>${fmtNum(totalGs)}</strong>
+            <span>${x.gamertag ? "@" + esc(x.gamertag) : ""}</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Conquistas (jogos do ano)</small>
+            <strong>${fmtNum(ach)}</strong>
+            <span>${fmtNum(items.length)} jogos jogados</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Mais jogado / recente</small>
+            <strong style="font-size:15px;">${esc(x.topGame || "—")}</strong>
+            <span>${x.syncedAt ? "Sincronizado em " + fmtXboxDate(x.syncedAt) : ""}</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div class="card-tag">🎮 Jogos do ano (${fmtNum(items.length)})</div>
+            <span id="xboxGamesCountLabel" class="help-txt">${items.length} jogos jogados no ano</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <input type="text" id="xboxGamesSearch" class="input"
+                   style="flex:1;min-width:180px;padding:7px 10px;font-size:12.5px;"
+                   placeholder="Filtrar jogos por nome..."
+                   oninput="updateXboxGamesView()" />
+            <select id="xboxGamesSort" class="select-pill" style="height:34px;font-size:12.5px;"
+                    onchange="updateXboxGamesView()">
+              <option value="recent">Jogados mais recentemente</option>
+              <option value="gs">Mais Gamerscore</option>
+              <option value="hours">Mais horas</option>
+              <option value="alpha">Ordem alfabética</option>
+            </select>
+          </div>
+          <div class="rank-list" id="xboxGamesList" style="max-height:440px;overflow-y:auto;padding-right:4px;">
+            ${items.map((g, i) => renderXboxGameRow(g, i)).join("") || `<div class="help-txt">Nenhum jogo carregado ainda. Informe seu gamertag e clique em Buscar.</div>`}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="xboxGamertagInputModal" class="input mono"
+                 style="flex:1;min-width:220px;"
+                 placeholder="Gamertag ou XUID do Xbox..."
+                 value="${esc(x.gamertag || localStorage.getItem(XBOX_GAMERTAG_KEY) || "")}"
+                 onclick="event.stopPropagation()" />
+          <button type="button" class="btn btn-primary btn-sm"
+                  onclick="event.stopPropagation(); syncXboxFromWorker(document.getElementById('xboxGamertagInputModal').value)">
+            Buscar
+          </button>
+          <button type="button" class="btn btn-sm"
+                  title="Buscar dados atualizados"
+                  onclick="event.stopPropagation(); syncXboxFromWorker(document.getElementById('xboxGamertagInputModal').value, true)">
+            🔄 Atualizar
+          </button>
+        </div>
+      `;
+    }
+
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
       try {
@@ -3944,9 +4207,14 @@
 
       // 6. XBOX
       if (match("games")) {
-        const pct = clamp((num(y.xbox.gamerscoreYear) / Math.max(1, num(y.xbox.gamerscoreGoal, 10000))) * 100, 0, 100);
+        const x = y.xbox || {};
+        const goal = Math.max(1, num(x.gamerscoreGoal, 10000));
+        const pct = clamp((num(x.gamerscoreYear) / goal) * 100, 0, 100);
         const circ = 2 * Math.PI * 38;
         const dash = circ - (pct / 100) * circ;
+        const items = Array.isArray(x.items) ? x.items : [];
+        const topCovers = items.slice(0, 5);
+
         cards.push(`
           <article class="cat-card span-4" data-cat="xbox" style="--cat-accent:var(--cat-xbox);">
             <div class="card-head">
@@ -3954,25 +4222,60 @@
                 <div class="card-tag">🎮 Xbox</div>
                 <h3 class="card-title">Gamerscore</h3>
               </div>
-              <div class="card-big-stat"><strong>+${fmtNum(y.xbox.gamerscoreYear)}</strong><span>${fmtNum(y.xbox.achievements)} conquistas</span></div>
+              <div class="card-big-stat">
+                <strong>+${fmtNum(x.gamerscoreYear)}</strong>
+                <span>${fmtNum(x.achievements)} conquistas</span>
+              </div>
             </div>
             <div class="card-visual">
               <div class="xbox-row">
-                <svg class="xbox-ring" viewBox="0 0 96 96">
-                  <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="9"/>
-                  <circle cx="48" cy="48" r="38" fill="none" stroke="#22c55e" stroke-width="9"
-                    stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"
-                    transform="rotate(-90 48 48)"/>
-                  <text x="48" y="52" text-anchor="middle" fill="#fff" font-size="14" font-weight="700" font-family="Space Grotesk,sans-serif">${Math.round(pct)}%</text>
+                <svg class="xbox-ring" viewBox="0 0 96 96" aria-label="Progresso de Gamerscore">
+                  <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                  <circle cx="48" cy="48" r="38" fill="none" stroke="var(--cat-xbox)" stroke-width="8"
+                          stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"
+                          transform="rotate(-90 48 48)"/>
+                  <text x="48" y="45" text-anchor="middle" fill="var(--text-primary)" font-size="16" font-weight="700" font-family="Space Grotesk, sans-serif">${Math.round(pct)}%</text>
+                  <text x="48" y="60" text-anchor="middle" fill="var(--text-muted)" font-size="8" font-family="JetBrains Mono, monospace">DA META</text>
                 </svg>
-                <div style="font-size:12px;color:var(--text-secondary);display:flex;flex-direction:column;gap:4px;">
-                  <div>Meta: <strong style="color:var(--text-primary);">${fmtNum(y.xbox.gamerscoreGoal)}G</strong></div>
-                  <div>Game Pass: <strong style="color:var(--text-primary);">${fmtNum(y.xbox.gamePassTried)} jogos</strong></div>
-                  <div style="color:#86efac;font-size:11px;">★ ${esc(y.xbox.rareAchievement)}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:12px;color:var(--text-secondary);">
+                    <strong style="color:var(--text-primary);">${fmtNum(x.gamerscoreTotal || 0)}</strong> GS totais
+                  </div>
+                  <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+                    ${fmtNum(x.gamesPlayed || items.length || 0)} jogos • ${x.gamertag ? "@" + esc(x.gamertag) : "sem gamertag"}
+                  </div>
                 </div>
               </div>
+
+              ${topCovers.length ? `
+                <div class="steam-top-covers">
+                  ${topCovers.map((g) => g.cover ? `
+                    <img class="xbox-game-cover"
+                         src="${esc(g.cover)}"
+                         alt="${esc(g.title || "")}"
+                         title="${esc(g.title || "")} • ${fmtNum(g.gs)} GS"
+                         loading="lazy" referrerpolicy="no-referrer"
+                         onerror="this.style.display='none'" />
+                  ` : "").join("")}
+                </div>
+              ` : ""}
+
+              <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
+                <input type="text" id="xboxGamertagInputCard" class="input"
+                       style="flex:1;padding:6px 8px;font-size:12px;"
+                       placeholder="Gamertag Xbox..."
+                       value="${esc(x.gamertag || localStorage.getItem(XBOX_GAMERTAG_KEY) || "")}"
+                       onclick="event.stopPropagation()" />
+                <button type="button" class="btn btn-sm btn-primary"
+                        onclick="event.stopPropagation(); syncXboxFromWorker(document.getElementById('xboxGamertagInputCard').value)">
+                  Buscar
+                </button>
+              </div>
             </div>
-            <div class="card-footer"><span class="highlight">Destaque: ${esc(y.xbox.topGame)}</span><span class="card-cta">PERFIL →</span></div>
+            <div class="card-footer">
+              <span class="highlight">Mais jogado: ${esc(x.topGame || "—")}</span>
+              <span class="card-cta">DETALHES →</span>
+            </div>
           </article>
         `);
       }
@@ -4202,25 +4505,7 @@
       } else if (cat === "steam") {
         bodyEl.innerHTML = buildSteamDetailHtml(y.steam);
       } else if (cat === "xbox") {
-        bodyEl.innerHTML = `
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-            <div class="kpi"><div class="kpi-val">+${fmtNum(y.xbox.gamerscoreYear)}G</div><div class="kpi-lbl">Meta: ${fmtNum(y.xbox.gamerscoreGoal)}G</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.xbox.achievements)}</div><div class="kpi-lbl">Conquistas</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.xbox.gamePassTried)}</div><div class="kpi-lbl">Game Pass</div></div>
-          </div>
-          <div style="padding:12px;border-radius:12px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);font-size:13px;">
-            💎 <strong>Conquista mais rara:</strong> ${esc(y.xbox.rareAchievement)}
-          </div>
-          <div class="rank-list">
-            ${(y.xbox.items || []).map((g, i) => `
-              <div class="rank-item">
-                <div class="rank-num">${i + 1}</div>
-                <div class="rank-main"><strong>${esc(g.title)}</strong><span>${esc(g.status)} • ${fmtNum(g.hours)}h</span></div>
-                <div class="rank-right">+${fmtNum(g.gs)}G</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
+        bodyEl.innerHTML = buildXboxDetailHtml(y.xbox);
       } else if (cat === "music") {
         let activeTab = "overview";
         let palette = num(y.music.recapPalette, prefs.recapPalette || 0) % 4;
