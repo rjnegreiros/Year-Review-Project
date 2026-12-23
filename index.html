@@ -2367,10 +2367,18 @@
           }))
         };
 
+        const topMovie = agg.moviesList[0];
+        const topShow  = agg.topShows[0];
+
         y.movies.topTitle =
-          (agg.moviesList[0] && agg.moviesList[0].title) ||
-          (agg.topShows[0] && agg.topShows[0].title) ||
+          (topMovie && topMovie.title) ||
+          (topShow && topShow.title) ||
           y.movies.topTitle;
+
+        y.movies.spoilerNote =
+          `Em 2026 foram ${fmtNum(agg.totalMovies)} visualizações de filmes ` +
+          `(${fmtNum(agg.moviesCount)} títulos únicos) e ${fmtNum(agg.totalEpisodes)} episódios ` +
+          `de ${fmtNum(agg.seriesCount)} séries — cerca de ${fmtNum(agg.hoursWatched)}h no total.`;
 
         y.movies.items = [
           ...agg.moviesList.slice(0, 5).map((m) => ({
