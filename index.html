@@ -2891,6 +2891,255 @@
       `;
     }
 
+        function fmtYtMinutes(minutes) {
+      const m = Number(minutes) || 0;
+      if (!m) return "0m";
+      if (m >= 60) {
+        const h = m / 60;
+        return h >= 10 ? `${Math.round(h)}h` : `${h.toFixed(1)}h`;
+      }
+      return `${Math.round(m)}m`;
+    }
+
+    function buildYtMusicDetailHtml(m) {
+      m = m || {};
+      const hasYt = Boolean(m.ytmSyncedAt);
+      const topArtists = Array.isArray(m.topArtists) ? m.topArtists.slice(0, 10) : [];
+      const topSongs = Array.isArray(m.topSongs) ? m.topSongs.slice(0, 15) : [];
+      const monthly = Array.isArray(m.monthlyMinutes) ? m.monthlyMinutes : Array(12).fill(0);
+
+      const uploadBox = `
+        <div style="background:var(--bg-glass);padding:12px;border-radius:12px;border:1px solid var(--border-subtle);">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">
+            Importe o <strong>watch-history.json</strong> exportado pelo Google Takeout (YouTube e YouTube Music → Histórico → JSON).
+          </div>
+          <input type="file" accept=".json,application/json"
+                 onchange="importYtMusicTakeout(this.files[0])"
+                 style="font-size:12px;" />
+        </div>
+      `;
+
+      if (!hasYt) {
+        return `
+          <div class="steam-detail-grid">
+            <div class="steam-detail-tile"><small>Minutos</small><strong>${fmtNum(m.minutes)}m</strong></div>
+            <div class="steam-detail-tile"><small>Músicas</small><strong>${fmtNum(m.songsCount)}</strong></div>
+            <div class="steam-detail-tile"><small>Artista top</small><strong style="font-size:14px;">${esc(m.topArtist || "—")}</strong></div>
+            <div class="steam-detail-tile"><small>Música top</small><strong style="font-size:14px;">${esc(m.topSong || "—")}</strong></div>
+          </div>
+          ${uploadBox}
+        `;
+      }
+
+      const monthlyBars = buildMonthlyBarsHtml(monthly.map((v) => Math.round((v || 0) * 60)));
+
+      const artistCards = topArtists.map((a) => `
+        <div class="trakt-show-card">
+          ${a.cover ? `<img src="${esc(a.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>` : `<div class="trakt-show-poster-empty">🎤</div>`}
+          <div class="trakt-show-meta">
+            <strong>${esc(a.name)}</strong>
+            <span>${fmtNum(a.plays || 0)} plays • ${fmtYtMinutes(a.minutes || 0)}</span>
+          </div>
+        </div>
+      `).join("");
+
+      const songRows = topSongs.map((s, i) => `
+        <div class="rank-item steam-game-row">
+          <div class="rank-num">${i + 1}</div>
+          ${s.cover ? `<img class="rank-cover" src="${esc(s.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>` : `<div class="rank-cover xbox-game-cover-empty">🎵</div>`}
+          <div class="rank-main">
+            <strong>${esc(s.title || "—")}</strong>
+            <span>${esc(s.artist || "")} • ${fmtNum(s.plays || 0)} plays</span>
+          </div>
+        </div>
+      `).join("");
+
+      return `
+        <div class="steam-detail-grid">
+          <div class="steam-detail-tile">
+            <small>Minutos estimados</small>
+            <strong>${fmtYtMinutes(m.minutes)}</strong>
+            <span>${fmtNum(m.ytmPlays || 0)} reproduções</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Artistas únicos</small>
+            <strong>${fmtNum(m.ytmArtistsCount || 0)}</strong>
+            <span>${fmtNum(m.songsCount || 0)} músicas</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Artista top</small>
+            <strong style="font-size:15px;">${esc(m.topArtist || "—")}</strong>
+            <span>${topArtists[0] ? fmtNum(topArtists[0].plays || 0) + " plays" : ""}</span>
+          </div>
+          <div class="steam-detail-tile">
+            <small>Música top</small>
+            <strong style="font-size:15px;">${esc(m.topSong || "—")}</strong>
+            <span>${topSongs[0] ? fmtNum(topSongs[0].plays || 0) + " plays" : ""}</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="steam-release-legend" style="margin-bottom:4px;">
+            <span>ATIVIDADE MENSAL (estimada)</span>
+            <span>@${esc(m.ytmUsername || "YouTube Music")}</span>
+          </div>
+          ${monthlyBars}
+        </div>
+
+        ${topArtists.length ? `
+          <div>
+            <div class="card-tag" style="margin-bottom:8px;">🎤 Artistas mais ouvidos</div>
+            <div class="trakt-shows-grid">${artistCards}</div>
+          </div>
+        ` : ""}
+
+        ${topSongs.length ? `
+          <div>
+            <div class="card-tag" style="margin-bottom:8px;">🎵 Músicas mais ouvidas</div>
+            <div class="rank-list" style="max-height:380px;overflow-y:auto;padding-right:4px;">
+              ${songRows}
+            </div>
+          </div>
+        ` : ""}
+
+        ${uploadBox}
+      `;
+    }
+
+        /* =====================================================================
+       YOUTUBE MUSIC — importação via Google Takeout (watch-history.json)
+       ===================================================================== */
+    function parseYtMusicHistory(jsonArray) {
+      const items = [];
+      const artistsMap = new Map();
+      const songsMap = new Map();
+      const monthlyMinutes = Array(12).fill(0);
+      let totalPlays = 0;
+
+      for (const entry of jsonArray) {
+        if (!entry || entry.header !== "YouTube Music") continue;
+
+        const rawTitle = String(entry.title || "").replace(/^Watched\s+/i, "").trim();
+        const artistRaw = (entry.subtitles && entry.subtitles[0] && entry.subtitles[0].name) || "Desconhecido";
+        const artist = artistRaw.replace(/\s*-\s*Topic$/i, "").trim();
+
+        let videoId = "";
+        try {
+          const u = new URL(entry.titleUrl || "");
+          videoId = u.searchParams.get("v") || "";
+        } catch (_) {}
+
+        const ts = entry.time ? new Date(entry.time) : null;
+        if (!ts || isNaN(ts.getTime())) continue;
+
+        const monthIdx = ts.getMonth();
+
+        // Estimativa de duração: 3,5 min por faixa (o Takeout não traz duração)
+        const estMinutes = 3.5;
+        monthlyMinutes[monthIdx] += estMinutes;
+        totalPlays++;
+
+        const item = {
+          title: rawTitle,
+          artist,
+          videoId,
+          time: ts.toISOString(),
+          cover: videoId ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : null
+        };
+        items.push(item);
+
+        // Agrega artistas
+        const aKey = artist.toLowerCase();
+        if (!artistsMap.has(aKey)) {
+          artistsMap.set(aKey, { name: artist, plays: 0, minutes: 0, cover: null });
+        }
+        const a = artistsMap.get(aKey);
+        a.plays++;
+        a.minutes += estMinutes;
+        if (!a.cover && item.cover) a.cover = item.cover;
+
+        // Agrega músicas
+        const sKey = `${rawTitle.toLowerCase()}|${aKey}`;
+        if (!songsMap.has(sKey)) {
+          songsMap.set(sKey, { title: rawTitle, artist, plays: 0, cover: item.cover });
+        }
+        const s = songsMap.get(sKey);
+        s.plays++;
+        if (!s.cover && item.cover) s.cover = item.cover;
+      }
+
+      const topArtists = [...artistsMap.values()].sort((a, b) => b.plays - a.plays);
+      const topSongs = [...songsMap.values()].sort((a, b) => b.plays - a.plays);
+
+      return {
+        items,
+        topArtists,
+        topSongs,
+        monthlyMinutes,
+        totalPlays,
+        totalMinutes: Math.round(totalPlays * 3.5),
+        songsCount: songsMap.size,
+        artistsCount: artistsMap.size
+      };
+    }
+
+    async function importYtMusicTakeout(file) {
+      if (!file) return false;
+      showToast("Lendo histórico do YouTube Music…");
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        if (!Array.isArray(json)) throw new Error("Formato inválido do watch-history.json");
+
+        const agg = parseYtMusicHistory(json);
+        if (!agg.totalPlays) {
+          showToast("Nenhuma reprodução do YouTube Music encontrada no arquivo.");
+          return false;
+        }
+
+        const year = appState.activeYear;
+        if (!appState.years[year]) {
+          appState.years[year] = buildDefaultYear2026();
+          appState.years[year].profile.tagline = "TEMPORADA " + year;
+        }
+        const y = appState.years[year];
+        y.music = y.music || {};
+
+        y.music.minutes = agg.totalMinutes;
+        y.music.songsCount = agg.songsCount;
+        y.music.topArtist = agg.topArtists[0] ? agg.topArtists[0].name : "—";
+        y.music.topSong = agg.topSongs[0] ? agg.topSongs[0].title : "—";
+        y.music.monthlyMinutes = agg.monthlyMinutes;
+        y.music.topSongs = agg.topSongs.slice(0, 20);
+        y.music.topArtists = agg.topArtists.slice(0, 20).map((a) => ({
+          name: a.name,
+          minutes: Math.round(a.minutes),
+          plays: a.plays,
+          genre: "",
+          cover: a.cover
+        }));
+        y.music.trakt = null; // garante que não haja resíduo
+        y.music.ytmSyncedAt = new Date().toISOString();
+        y.music.ytmPlays = agg.totalPlays;
+        y.music.ytmArtistsCount = agg.artistsCount;
+
+        persistLocalState();
+        renderYearSelect();
+        renderHero();
+        renderGrid();
+        if (currentDetailCat === "music" && document.getElementById("detailModal")?.classList.contains("open")) {
+          document.getElementById("detailBody").innerHTML = buildYtMusicDetailHtml(getYearData().music);
+        }
+        showToast(`✨ YouTube Music: ${agg.totalPlays} reproduções, ${agg.songsCount} músicas e ${agg.artistsCount} artistas.`);
+        return true;
+      } catch (err) {
+        console.error("Erro YT Music:", err);
+        showToast("Erro ao importar: " + err.message);
+        return false;
+      }
+    }
+    window.importYtMusicTakeout = importYtMusicTakeout;
+
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
       try {
@@ -4388,41 +4637,69 @@
         `);
       }
 
-      // 7. YOUTUBE MUSIC (DESTAQUE VINIL + WEB AUDIO SYNTH)
+      // 7. YOUTUBE MUSIC
       if (match("musica")) {
-        const playing = SynthPlayer.playing;
+        const mu = y.music || {};
+        const hasYt = Boolean(mu.ytmSyncedAt);
+        const topArtists = Array.isArray(mu.topArtists) ? mu.topArtists.slice(0, 5) : [];
+
         cards.push(`
           <article class="cat-card span-4" data-cat="music" style="--cat-accent:var(--cat-music);">
             <div class="card-head">
               <div>
-                <div class="card-tag">🎵 YouTube Music</div>
-                <h3 class="card-title">Recap Sonoro</h3>
+                <div class="card-tag">
+                  🎵 YouTube Music
+                  ${hasYt ? `<span style="margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(255,0,51,0.2);font-size:9px;border:1px solid rgba(255,0,51,0.45);">✨ TAKE-OUT</span>` : ""}
+                </div>
+                <h3 class="card-title">Trilha Sonora</h3>
               </div>
-              <div class="card-big-stat"><strong>${fmtNum(y.music.minutes)}</strong><span>minutos</span></div>
+              <div class="card-big-stat">
+                <strong>${fmtNum(mu.minutes)}m</strong>
+                <span>${fmtNum(mu.songsCount)} músicas</span>
+              </div>
             </div>
             <div class="card-visual">
-              <div class="vinyl-stage">
-                <div class="vinyl-disc-wrap">
-                  <div class="vinyl-disc ${playing ? "playing" : ""}" id="vinylDiscEl">
-                    <div class="vinyl-label-txt">YTM</div>
-                  </div>
-                  <div class="vinyl-arm ${playing ? "playing" : ""}" id="vinylArmEl"></div>
+              ${hasYt ? `
+                <div class="steam-meta-row">
+                  <span>${fmtNum(mu.ytmPlays || 0)} reproduções</span>
+                  <span class="mono">${fmtNum(mu.ytmArtistsCount || 0)} artistas</span>
                 </div>
-                <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;">
-                  <span class="pill" style="align-self:flex-start;border-color:rgba(255,0,51,0.45);color:#fda4af;font-size:10px;">${esc(y.music.vibe)}</span>
-                  <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(y.music.topSong)}</div>
-                  <div style="font-size:11.5px;color:var(--text-muted);">${esc(y.music.topArtist)}</div>
-                  <div class="audio-ctrl-row">
-                    <button type="button" class="play-vinyl-btn" data-action="toggle-vinyl" title="${playing ? "Pausar trilha lo-fi" : "Tocar trilha synth/lo-fi offline"}">${playing ? "❚❚" : "▶"}</button>
-                    <div class="eq-bars" style="height:20px;">
-                      ${[1,2,3,4].map(() => `<span class="eq-bar ${playing ? "" : "paused"}" style="width:4px;"></span>`).join("")}
-                    </div>
-                    <span class="mono" style="font-size:9.5px;color:var(--text-muted);">${playing ? "Synth On" : "Synth Offline"}</span>
-                  </div>
+              ` : ""}
+
+              ${topArtists.length ? `
+                <div class="steam-top-covers">
+                  ${topArtists.map((a) => a.cover ? `
+                    <img class="steam-top-cover"
+                         src="${esc(a.cover)}"
+                         alt="${esc(a.name)}"
+                         title="${esc(a.name)} • ${fmtNum(a.plays)} plays"
+                         loading="lazy" referrerpolicy="no-referrer"
+                         onerror="this.style.display='none'" />
+                  ` : "").join("")}
+                </div>
+              ` : ""}
+
+              <div class="audio-ctrl-row">
+                <button type="button" class="play-vinyl-btn"
+                        onclick="event.stopPropagation(); SynthPlayer.toggle()"
+                        title="Tocar synth offline">▶</button>
+                <div style="font-size:11.5px;color:var(--text-secondary);">
+                  Top: <strong>${esc(mu.topArtist || "—")}</strong> • ${esc(mu.topSong || "—")}
                 </div>
               </div>
+
+              <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
+                <label class="btn btn-sm" style="cursor:pointer;">
+                  📤 Importar Takeout
+                  <input type="file" accept=".json,application/json" class="hidden"
+                         onchange="importYtMusicTakeout(this.files[0])" />
+                </label>
+              </div>
             </div>
-            <div class="card-footer"><span class="highlight">${fmtNum(y.music.songsCount)} faixas no ano</span><span class="card-cta">RECAP →</span></div>
+            <div class="card-footer">
+              <span class="highlight">${hasYt ? "Histórico real importado" : "Importe seu watch-history.json"}</span>
+              <span class="card-cta">DETALHES →</span>
+            </div>
           </article>
         `);
       }
@@ -4615,129 +4892,7 @@
       } else if (cat === "xbox") {
         bodyEl.innerHTML = buildXboxDetailHtml(y.xbox);
       } else if (cat === "music") {
-        let activeTab = "overview";
-        let palette = num(y.music.recapPalette, prefs.recapPalette || 0) % 4;
-        const parseYtPlaylistId = (url) => {
-          try {
-            const u = new URL(url);
-            if (!/(^|\.)youtube\.com$/i.test(u.hostname)) return "";
-            const list = u.searchParams.get("list") || "";
-            return /^[a-zA-Z0-9_-]{8,64}$/.test(list) ? list : "";
-          } catch (e) { return ""; }
-        };
-
-        const renderMusicTabs = () => {
-          const plId = parseYtPlaylistId(y.music.playlistUrl || "");
-          const safePl = safeUrl(y.music.playlistUrl || "https://music.youtube.com/");
-          let tabHtml = "";
-          if (activeTab === "overview") {
-            tabHtml = `
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-                <div class="kpi"><div class="kpi-val">${fmtNum(y.music.minutes)}</div><div class="kpi-lbl">Minutos ouvidos</div></div>
-                <div class="kpi"><div class="kpi-val">${fmtNum(y.music.songsCount)}</div><div class="kpi-lbl">Faixas distintas</div></div>
-                <div class="kpi"><div class="kpi-val" style="font-size:15px;">${esc(y.music.topArtist)}</div><div class="kpi-lbl">Artista #1</div></div>
-              </div>
-              <div>
-                <div class="mono" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">MINUTOS POR MÊS (JAN–DEZ)</div>
-                ${buildMonthlyBarsSvg(y.music.monthlyMinutes || [], "#ff0033")}
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
-                <div>
-                  <h4 style="margin:0 0 8px;font-family:var(--font-display);">Top 5 Músicas</h4>
-                  <div class="rank-list">
-                    ${(y.music.topSongs || []).slice(0, 5).map((s, i) => `
-                      <div class="rank-item"><div class="rank-num">${i + 1}</div>
-                        <div class="rank-main"><strong>${esc(s.title)}</strong><span>${esc(s.artist)}</span></div>
-                        <div class="rank-right">${fmtNum(s.plays)} plays</div>
-                      </div>`).join("")}
-                  </div>
-                </div>
-                <div>
-                  <h4 style="margin:0 0 8px;font-family:var(--font-display);">Top 5 Artistas</h4>
-                  <div class="rank-list">
-                    ${(y.music.topArtists || []).slice(0, 5).map((a, i) => `
-                      <div class="rank-item"><div class="rank-num">${i + 1}</div>
-                        <div class="rank-main"><strong>${esc(a.name)}</strong><span>${esc(a.genre)}</span></div>
-                        <div class="rank-right">${fmtNum(a.minutes)} min</div>
-                      </div>`).join("")}
-                  </div>
-                </div>
-              </div>
-            `;
-          } else if (activeTab === "recap") {
-            tabHtml = `
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-                <div class="palette-swatches">
-                  <span style="font-size:12px;color:var(--text-secondary);">Paleta do cartão:</span>
-                  ${["#ff0033","#9333ea","#10b981","#f59e0b"].map((c, idx) =>
-                    `<button type="button" class="swatch ${palette === idx ? "active" : ""}" data-pal="${idx}" style="background:${c};" title="Paleta ${idx + 1}"></button>`
-                  ).join("")}
-                </div>
-                <button type="button" class="btn btn-sm btn-primary" id="copyYtmSummaryBtn">📋 Copiar resumo WhatsApp</button>
-              </div>
-              <div class="recap-card recap-p${palette}">
-                <div class="mono" style="font-size:11px;opacity:0.85;">YOUTUBE MUSIC RECAP • ${esc(appState.activeYear)}</div>
-                <h2 style="margin:0;font-family:var(--font-display);font-size:32px;line-height:1.05;">${fmtNum(y.music.minutes)} minutos na trilha sonora do ano.</h2>
-                <div style="font-size:14px;opacity:0.9;">Vibe dominante: <strong>${esc(y.music.vibe)}</strong></div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto;">
-                  <div style="background:rgba(0,0,0,0.28);padding:12px;border-radius:12px;">
-                    <div class="mono" style="font-size:10px;opacity:0.75;">ARTISTA #1</div>
-                    <strong style="font-size:17px;">${esc(y.music.topArtist)}</strong>
-                  </div>
-                  <div style="background:rgba(0,0,0,0.28);padding:12px;border-radius:12px;">
-                    <div class="mono" style="font-size:10px;opacity:0.75;">MÚSICA #1</div>
-                    <strong style="font-size:17px;">${esc(y.music.topSong)}</strong>
-                  </div>
-                </div>
-              </div>
-            `;
-          } else {
-            tabHtml = `
-              <div style="padding:14px;border-radius:14px;background:var(--bg-glass);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:10px;">
-                <div><strong>Link da sua Playlist Real (YouTube Music)</strong></div>
-                <div class="code-copy-box">
-                  <span>${esc(safePl || "https://music.youtube.com/")}</span>
-                  <a href="${esc(safePl || "https://music.youtube.com/")}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" style="text-decoration:none;">Abrir ↗</a>
-                </div>
-                ${plId ? `
-                  <iframe style="width:100%;height:315px;border:0;border-radius:12px;background:#000;"
-                    src="https://www.youtube.com/embed/videoseries?list=${esc(plId)}"
-                    title="YouTube Music Playlist"
-                    allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
-                ` : `
-                  <div class="help-txt">Dica: cole uma URL completa contendo <code>?list=PL...</code> na aba <strong>YouTube Music</strong> do editor CMS para incorporar o player aqui automaticamente.</div>
-                `}
-              </div>
-            `;
-          }
-
-          bodyEl.innerHTML = `
-            <div class="tabs-bar">
-              <button class="tab-btn ${activeTab === "overview" ? "active" : ""}" data-ytmtab="overview">Visão Geral & Rankings</button>
-              <button class="tab-btn ${activeTab === "recap" ? "active" : ""}" data-ytmtab="recap">Cartão Recap</button>
-              <button class="tab-btn ${activeTab === "playlist" ? "active" : ""}" data-ytmtab="playlist">Playlist Real</button>
-            </div>
-            ${tabHtml}
-          `;
-          bodyEl.querySelectorAll("[data-ytmtab]").forEach((b) => {
-            b.addEventListener("click", () => { activeTab = b.dataset.ytmtab; renderMusicTabs(); });
-          });
-          bodyEl.querySelectorAll("[data-pal]").forEach((sw) => {
-            sw.addEventListener("click", () => {
-              palette = num(sw.dataset.pal, 0);
-              y.music.recapPalette = palette;
-              prefs.recapPalette = palette;
-              savePrefs();
-              persistLocalState();
-              renderMusicTabs();
-            });
-          });
-          document.getElementById("copyYtmSummaryBtn")?.addEventListener("click", () => {
-            const txt = `🎵 Meu YouTube Music Recap ${appState.activeYear} (NEXUS)\n• ${fmtNum(y.music.minutes)} minutos ouvidos (${fmtNum(y.music.songsCount)} músicas)\n• Artista #1: ${y.music.topArtist}\n• Música #1: ${y.music.topSong}\n• Vibe: ${y.music.vibe}`;
-            copyText(txt, "Resumo musical copiado!");
-          });
-        };
-        renderMusicTabs();
+        bodyEl.innerHTML = buildYtMusicDetailHtml(y.music);
       } else if (cat === "photos") {
         const photos = y.photos.items || [];
         bodyEl.innerHTML = `
