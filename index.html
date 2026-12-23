@@ -927,6 +927,20 @@
       border-color: rgba(245, 158, 11, 0.5);
       background: rgba(245, 158, 11, 0.06);
     }
+    .trakt-movies-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+    .trakt-movie-row {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .trakt-movie-info {
+      flex: 1;
+      min-width: 0;
+    }
     .cinema-badge {
       display: inline-block;
       margin-left: 6px;
@@ -954,6 +968,10 @@
       line-height: 1;
       opacity: 0.45;
       transition: all 0.15s ease;
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .cinema-toggle:hover { opacity: 1; border-color: rgba(245, 158, 11, 0.55); }
     .cinema-toggle.active {
@@ -3493,11 +3511,14 @@
         ` : ""}
 
         ${moviesList.length ? `
-          <div>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <div class="card-tag">🎬 Filmes assistidos</div>
-              <span class="help-txt">${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações${Object.keys(m.cinemaIds || {}).length ? " • " + fmtNum(Object.keys(m.cinemaIds || {}).length) + " no cinema 🎟️" : ""}</span>
-            <div class="trakt-movies-list" style="max-height:420px;overflow-y:auto;padding-right:4px;">
+              <span class="help-txt">
+                ${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações${Object.keys(m.cinemaIds || {}).length ? " • " + fmtNum(Object.keys(m.cinemaIds || {}).length) + " no cinema 🎟️" : ""}
+              </span>
+            </div>
+            <div class="trakt-movies-list" style="max-height:420px;overflow-y:auto;padding-right:4px;width:100%;">
               ${moviesRows}
             </div>
           </div>
