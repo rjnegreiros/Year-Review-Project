@@ -1911,6 +1911,225 @@
     }
     .gp-lb-nav.prev { left: 16px; }
     .gp-lb-nav.next { right: 16px; }
+
+    /* ===== MYANIMELIST (ANIMES & MANGÁS) ===== */
+    .mal-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0 8px;
+    }
+    .mal-half {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .mal-half-anime { border-top: 2px solid #38bdf8; }
+    .mal-half-manga { border-top: 2px solid #fb923c; }
+    .mal-half-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mal-half-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .mal-half-count {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .mal-half-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mal-covers-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .mal-cover-mini {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .mal-cover-mini img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .mal-cover-score {
+      position: absolute;
+      bottom: 3px;
+      right: 3px;
+      background: rgba(10, 12, 18, 0.85);
+      color: #fbbf24;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .mal-empty-box {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 18px 6px;
+      border-radius: 6px;
+      border: 1px dashed var(--border-subtle);
+    }
+
+    .mal-toolbar {
+      background: var(--bg-glass);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mal-url-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mal-url-row .input {
+      flex: 1;
+      min-width: 210px;
+    }
+    .mal-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mal-tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .mal-tab.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .mal-genres {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mal-genre-pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .mal-item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+    }
+    .mal-item-thumb {
+      width: 42px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+    .mal-item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .mal-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mal-item-title:hover { text-decoration: underline; }
+    .mal-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mal-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+    }
+    .mal-badge-pin {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .mal-badge-done {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .mal-item-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .mal-score-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fbbf24;
+      min-width: 34px;
+      text-align: center;
+    }
+    .mal-highlights {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .mal-highlight-card {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+    }
   </style>
 </head>
 <body>
@@ -4526,6 +4745,619 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       };
     })();
     window.PolaroidAlbum = PolaroidAlbum;
+
+    const MAL_WORKER_URL = "https://mal-year-proxy.juuniinhoo-negreiros.workers.dev/";
+    const MAL_CACHE_KEY = "nexus_mal_full_cache_v1";
+
+    const MalTracker = (() => {
+      const ui = {
+        tab: "anime",          // "anime" | "manga" | "summary" | "pin"
+        pinKind: "anime",      // "anime" | "manga"
+        pinScope: "undated",   // "undated" | "all"
+        pinQuery: ""
+      };
+
+      let memoryCache = null;
+
+      const STATUS_LABELS = {
+        watching: "Assistindo",
+        reading: "Lendo",
+        completed: "Concluído",
+        on_hold: "Em pausa",
+        dropped: "Dropado",
+        plan_to_watch: "Planejado",
+        plan_to_read: "Planejado"
+      };
+
+      const _esc = (s) => esc(String(s ?? ""));
+      const _num = (v) => Number(v) || 0;
+
+      function safeMalPic(url) {
+        const s = String(url || "").trim();
+        return /^https:\/\/cdn\.myanimelist\.net\//.test(s) ? s : "";
+      }
+
+      function extractUsername(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        if (/^[A-Za-z0-9_-]{2,30}$/.test(s)) return s;
+        try {
+          const u = new URL(s.startsWith("http") ? s : "https://" + s);
+          if (u.hostname.endsWith("myanimelist.net")) {
+            const m = u.pathname.match(/^\/(?:profile|animelist|mangalist)\/([^/?#]+)/i);
+            if (m) return decodeURIComponent(m[1]).trim();
+          }
+        } catch (_) {}
+        return "";
+      }
+
+      function extractYear(dateStr) {
+        const m = String(dateStr || "").match(/^(\d{4})/);
+        return m ? Number(m[1]) : 0;
+      }
+
+      function getActiveYear() {
+        return Number((typeof appState !== "undefined" && appState.activeYear) || new Date().getFullYear());
+      }
+
+      function readFullCache(username) {
+        const want = String(username || "").toLowerCase();
+        if (memoryCache && (!want || String(memoryCache.username || "").toLowerCase() === want)) {
+          return memoryCache;
+        }
+        try {
+          const raw = localStorage.getItem(MAL_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && (!want || String(parsed.username || "").toLowerCase() === want)) {
+            memoryCache = parsed;
+            return parsed;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function writeFullCache(data) {
+        memoryCache = data;
+        try {
+          localStorage.setItem(MAL_CACHE_KEY, JSON.stringify(data));
+        } catch (_) {
+          // Se o perfil for gigante e estourar cota, mantém apenas em memória na sessão
+        }
+      }
+
+      function ensureState() {
+        const y = getYearData();
+        y.mal = y.mal && typeof y.mal === "object" ? y.mal : {};
+        const m = y.mal;
+        if (typeof m.username !== "string") m.username = "";
+        if (typeof m.profileUrl !== "string") m.profileUrl = "";
+        if (!Array.isArray(m.anime)) m.anime = [];
+        if (!Array.isArray(m.manga)) m.manga = [];
+        if (!Array.isArray(m.pinnedAnimeIds)) m.pinnedAnimeIds = [];
+        if (!Array.isArray(m.pinnedMangaIds)) m.pinnedMangaIds = [];
+        if (!Array.isArray(m.warnings)) m.warnings = [];
+        return m;
+      }
+
+      function classifyForYear(item, year, pinnedSet) {
+        if (pinnedSet.has(_num(item.id))) return "pinned";
+        if (extractYear(item.finishDate) === year) return "finished";
+        if (extractYear(item.startDate) === year) return "started";
+        return "other";
+      }
+
+      function sortItems(list, pinnedSet) {
+        return list.slice().sort((a, b) => {
+          const pa = pinnedSet.has(_num(a.id)) ? 1 : 0;
+          const pb = pinnedSet.has(_num(b.id)) ? 1 : 0;
+          if (pa !== pb) return pb - pa;
+          if (_num(b.score) !== _num(a.score)) return _num(b.score) - _num(a.score);
+          const da = a.finishDate || a.startDate || a.updatedAt || "";
+          const db = b.finishDate || b.startDate || b.updatedAt || "";
+          if (db !== da) return db.localeCompare(da);
+          return String(a.title || "").localeCompare(String(b.title || ""));
+        });
+      }
+
+      function rebuildYearArrays(m, sourceData, year) {
+        const pinnedAnime = new Set(m.pinnedAnimeIds.map(_num));
+        const pinnedManga = new Set(m.pinnedMangaIds.map(_num));
+
+        const filterAndMap = (arr, kind, pinnedSet) => {
+          const kept = [];
+          for (const it of arr) {
+            const reason = classifyForYear(it, year, pinnedSet);
+            if (reason !== "other") {
+              kept.push({ ...it, yearReason: reason });
+            }
+          }
+          return sortItems(kept, pinnedSet);
+        };
+
+        m.anime = filterAndMap(Array.isArray(sourceData.anime) ? sourceData.anime : [], "anime", pinnedAnime);
+        m.manga = filterAndMap(Array.isArray(sourceData.manga) ? sourceData.manga : [], "manga", pinnedManga);
+        m.totalProfileAnime = Array.isArray(sourceData.anime) ? sourceData.anime.length : 0;
+        m.totalProfileManga = Array.isArray(sourceData.manga) ? sourceData.manga.length : 0;
+      }
+
+      function computeStats(items) {
+        const list = Array.isArray(items) ? items : [];
+        const completed = list.filter((it) => it.status === "completed").length;
+        const progressSum = list.reduce((acc, it) => acc + _num(it.progress), 0);
+        const scored = list.filter((it) => _num(it.score) > 0);
+        const avgScore = scored.length
+          ? scored.reduce((acc, it) => acc + _num(it.score), 0) / scored.length
+          : 0;
+        const byStatus = {};
+        for (const it of list) {
+          const st = it.status || "other";
+          byStatus[st] = (byStatus[st] || 0) + 1;
+        }
+        return {
+          total: list.length,
+          completed,
+          progressSum,
+          avgScore,
+          scoredCount: scored.length,
+          byStatus,
+          topRated: scored.slice().sort((a, b) => _num(b.score) - _num(a.score))[0] || list[0] || null
+        };
+      }
+
+      function getTopGenres(anime, manga, limit = 8) {
+        const counts = new Map();
+        for (const it of [...(anime || []), ...(manga || [])]) {
+          for (const g of (Array.isArray(it.genres) ? it.genres : [])) {
+            counts.set(g, (counts.get(g) || 0) + 1);
+          }
+        }
+        return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
+      }
+
+      function formatBadge(it, year, isPinned) {
+        if (isPinned) return `<span class="mal-badge mal-badge-pin">📌 Fixado em ${year}</span>`;
+        if (extractYear(it.finishDate) === year) {
+          return `<span class="mal-badge mal-badge-done">Concluído (${_esc(it.finishDate)})</span>`;
+        }
+        if (extractYear(it.startDate) === year) {
+          return `<span class="mal-badge">Iniciado (${_esc(it.startDate)})</span>`;
+        }
+        if (!it.startDate && !it.finishDate) {
+          return `<span class="mal-badge">Sem data</span>`;
+        }
+        return `<span class="mal-badge">${_esc(it.finishDate || it.startDate)}</span>`;
+      }
+
+      function isMalModalOpen() {
+        const modal = document.getElementById("detailModal");
+        return modal?.classList.contains("open") && ["anime", "manga", "mal"].includes(currentDetailCat);
+      }
+
+      function refreshAll(modalOnly = false) {
+        persistLocalState();
+        renderHero();
+        renderGrid();
+        if (isMalModalOpen()) {
+          const body = document.getElementById("detailBody");
+          body.innerHTML = buildDetailHtml(ensureState());
+        }
+      }
+
+      function buildHalfHtml(kind, items, stats) {
+        const isAnime = kind === "anime";
+        const label = isAnime ? "🎬 Animes" : "📚 Mangás";
+        const unit = isAnime ? "ep." : "cap.";
+        const top3 = items.slice(0, 3);
+        const covers = top3.length
+          ? `<div class="mal-covers-row">
+              ${top3.map((it) => {
+                const pic = safeMalPic(it.picture);
+                return `
+                  <div class="mal-cover-mini" title="${_esc(it.title)}">
+                    ${pic ? `<img src="${_esc(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />` : ""}
+                    ${_num(it.score) > 0 ? `<span class="mal-cover-score">★ ${_num(it.score)}</span>` : ""}
+                  </div>`;
+              }).join("")}
+            </div>`
+          : `<div class="mal-empty-box">Sem registros no ano</div>`;
+
+        return `
+          <div class="mal-half ${isAnime ? "mal-half-anime" : "mal-half-manga"}">
+            <div class="mal-half-head">
+              <span class="mal-half-label">${label}</span>
+              <span class="mal-half-count">${stats.total}</span>
+            </div>
+            <div class="mal-half-meta">
+              ${stats.completed} concl. • ${fmtNum(stats.progressSum)} ${unit}${stats.avgScore ? ` • ★ ${stats.avgScore.toFixed(1)}` : ""}
+            </div>
+            ${covers}
+          </div>
+        `;
+      }
+
+      function buildCardContentHtml(rawMal) {
+        const m = rawMal && typeof rawMal === "object" ? rawMal : {};
+        const anime = Array.isArray(m.anime) ? m.anime : [];
+        const manga = Array.isArray(m.manga) ? m.manga : [];
+        const aStats = computeStats(anime);
+        const mStats = computeStats(manga);
+        const pinnedCount = (m.pinnedAnimeIds?.length || 0) + (m.pinnedMangaIds?.length || 0);
+
+        const statusLine = m.username
+          ? `@${_esc(m.username)} • ${aStats.total + mStats.total} obra(s) em ${getActiveYear()}${pinnedCount ? ` • 📌 ${pinnedCount}` : ""}`
+          : "Conecte seu perfil do MyAnimeList no modal";
+
+        return `
+          <div class="mal-split">
+            ${buildHalfHtml("anime", anime, aStats)}
+            ${buildHalfHtml("manga", manga, mStats)}
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);text-align:center;">${statusLine}</div>
+        `;
+      }
+
+      function renderItemRow(it, kind, year, pinnedSet) {
+        const isAnime = kind === "anime";
+        const id = _num(it.id);
+        const isPinned = pinnedSet.has(id);
+        const pic = safeMalPic(it.picture);
+        const url = `https://myanimelist.net/${isAnime ? "anime" : "manga"}/${id}`;
+        const unit = isAnime ? "ep." : "cap.";
+        const progText = it.total ? `${_num(it.progress)}/${_num(it.total)} ${unit}` : `${_num(it.progress)} ${unit}`;
+        const statusLabel = STATUS_LABELS[it.status] || it.status || "";
+
+        return `
+          <div class="mal-item-row">
+            ${pic
+              ? `<img class="mal-item-thumb" src="${_esc(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'" />`
+              : `<div class="mal-item-thumb"></div>`}
+            <div class="mal-item-main">
+              <a class="mal-item-title" href="${url}" target="_blank" rel="noopener noreferrer">${_esc(it.title)}</a>
+              <div class="mal-item-sub">
+                ${statusLabel ? `<span class="mal-badge">${_esc(statusLabel)}</span>` : ""}
+                <span>${progText}</span>
+                ${formatBadge(it, year, isPinned)}
+              </div>
+            </div>
+            <div class="mal-item-right">
+              <span class="mal-score-pill">${_num(it.score) > 0 ? `★ ${_num(it.score)}` : "—"}</span>
+              <button type="button" class="btn btn-sm ${isPinned ? "btn-primary" : ""}"
+                      onclick="MalTracker.togglePin('${kind}', ${id})">
+                ${isPinned ? "📌 Fixado" : "📌 Fixar"}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildPinResultsHtml(m) {
+        const year = getActiveYear();
+        const cache = readFullCache(m.username);
+        if (!cache) {
+          return `
+            <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">
+              Clique em <strong>↻ Atualizar</strong> acima para carregar a lista completa do perfil neste navegador e pesquisar obras sem data.
+            </div>
+          `;
+        }
+
+        const kind = ui.pinKind;
+        const all = Array.isArray(cache[kind]) ? cache[kind] : [];
+        const pinnedSet = new Set((kind === "anime" ? m.pinnedAnimeIds : m.pinnedMangaIds).map(_num));
+        const q = ui.pinQuery.trim().toLowerCase();
+
+        let filtered = all.filter((it) => {
+          if (ui.pinScope === "undated" && (it.startDate || it.finishDate)) return false;
+          if (q && !String(it.title || "").toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        filtered = sortItems(filtered, pinnedSet);
+        const shown = filtered.slice(0, 60);
+
+        if (!shown.length) {
+          return `
+            <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">
+              Nenhuma obra encontrada nesse filtro${q ? ` para "${_esc(q)}"` : ""}.
+            </div>
+          `;
+        }
+
+        const extra = filtered.length > shown.length
+          ? `<div class="help-txt" style="margin-top:6px;">Mostrando 60 de ${filtered.length} resultados — use a busca para refinar.</div>`
+          : "";
+
+        return shown.map((it) => renderItemRow(it, kind, year, pinnedSet)).join("") + extra;
+      }
+
+      function buildDetailHtml(rawMal) {
+        const m = rawMal && typeof rawMal === "object" ? rawMal : {};
+        const year = getActiveYear();
+        const anime = Array.isArray(m.anime) ? m.anime : [];
+        const manga = Array.isArray(m.manga) ? m.manga : [];
+        const pinnedAnime = new Set((m.pinnedAnimeIds || []).map(_num));
+        const pinnedManga = new Set((m.pinnedMangaIds || []).map(_num));
+        const aStats = computeStats(anime);
+        const mStats = computeStats(manga);
+        const genres = getTopGenres(anime, manga);
+        const cache = readFullCache(m.username);
+        const undatedAnimeCount = cache ? (cache.anime || []).filter((it) => !it.startDate && !it.finishDate).length : 0;
+        const undatedMangaCount = cache ? (cache.manga || []).filter((it) => !it.startDate && !it.finishDate).length : 0;
+
+        const toolbar = `
+          <div class="mal-toolbar">
+            <div class="mal-url-row">
+              <input type="text" id="malProfileInput" class="input"
+                     value="${_esc(m.profileUrl || m.username || "")}"
+                     placeholder="https://myanimelist.net/profile/seu_usuario ou usuário" />
+              <button type="button" class="btn btn-sm btn-primary" onclick="MalTracker.loadFromInput()">
+                ${m.username ? "↻ Atualizar" : "Carregar perfil"}
+              </button>
+              ${m.username ? `<a href="https://myanimelist.net/profile/${encodeURIComponent(m.username)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="text-decoration:none;">↗ Perfil</a>` : ""}
+            </div>
+            <div class="help-txt">
+              As listas de anime e mangá precisam estar públicas no MyAnimeList. Apenas obras com data em ${year} ou fixadas manualmente entram na retrospectiva.
+            </div>
+            ${Array.isArray(m.warnings) && m.warnings.length ? `<div style="font-size:12px;color:#fcd34d;">⚠️ ${_esc(m.warnings.join(" "))}</div>` : ""}
+          </div>
+        `;
+
+        if (!m.username) {
+          return `
+            ${toolbar}
+            <div style="text-align:center;padding:34px 16px;color:var(--text-muted);font-size:13px;">
+              Informe o link do seu perfil (ex.: <code>https://myanimelist.net/profile/rjnegreiros</code>) ou apenas o nome de usuário para importar animes e mangás.
+            </div>
+          `;
+        }
+
+        const summaryTiles = `
+          <div class="steam-detail-grid">
+            <div class="steam-detail-tile">
+              <small>Animes em ${year}</small>
+              <strong>${aStats.total}</strong>
+              <span>${aStats.completed} concluídos</span>
+            </div>
+            <div class="steam-detail-tile">
+              <small>Episódios</small>
+              <strong>${fmtNum(aStats.progressSum)}</strong>
+              <span>${aStats.avgScore ? `Média ★ ${aStats.avgScore.toFixed(1)}` : "Sem notas"}</span>
+            </div>
+            <div class="steam-detail-tile">
+              <small>Mangás em ${year}</small>
+              <strong>${mStats.total}</strong>
+              <span>${mStats.completed} concluídos</span>
+            </div>
+            <div class="steam-detail-tile">
+              <small>Capítulos</small>
+              <strong>${fmtNum(mStats.progressSum)}</strong>
+              <span>${mStats.avgScore ? `Média ★ ${mStats.avgScore.toFixed(1)}` : "Sem notas"}</span>
+            </div>
+          </div>
+        `;
+
+        const tabs = `
+          <div class="mal-tabs">
+            <button type="button" class="mal-tab ${ui.tab === "anime" ? "active" : ""}" onclick="MalTracker.setTab('anime')">
+              🎬 Animes (${aStats.total})
+            </button>
+            <button type="button" class="mal-tab ${ui.tab === "manga" ? "active" : ""}" onclick="MalTracker.setTab('manga')">
+              📚 Mangás (${mStats.total})
+            </button>
+            <button type="button" class="mal-tab ${ui.tab === "summary" ? "active" : ""}" onclick="MalTracker.setTab('summary')">
+              📊 Resumo
+            </button>
+            <button type="button" class="mal-tab ${ui.tab === "pin" ? "active" : ""}" onclick="MalTracker.setTab('pin')">
+              📌 Sem data / Fixar${cache ? ` (${undatedAnimeCount + undatedMangaCount})` : ""}
+            </button>
+          </div>
+        `;
+
+        let tabBody = "";
+        if (ui.tab === "anime" || ui.tab === "manga") {
+          const list = ui.tab === "anime" ? anime : manga;
+          const pinnedSet = ui.tab === "anime" ? pinnedAnime : pinnedManga;
+          if (!list.length) {
+            tabBody = `
+              <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">
+                Nenhuma obra de ${ui.tab === "anime" ? "anime" : "mangá"} com data em ${year} ou fixada ainda.<br/>
+                Use a aba <strong>📌 Sem data / Fixar</strong> para escolher seus destaques manualmente.
+              </div>
+            `;
+          } else {
+            tabBody = `
+              <div class="rank-list" style="max-height:420px;overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:8px;">
+                ${list.map((it) => renderItemRow(it, ui.tab, year, pinnedSet)).join("")}
+              </div>
+            `;
+          }
+        } else if (ui.tab === "summary") {
+          const highlightCard = (label, it, kind) => {
+            if (!it) return "";
+            const pic = safeMalPic(it.picture);
+            return `
+              <div class="mal-highlight-card">
+                ${pic ? `<img class="mal-item-thumb" src="${_esc(pic)}" alt="" referrerpolicy="no-referrer" />` : `<div class="mal-item-thumb"></div>`}
+                <div style="display:flex;flex-direction:column;gap:3px;min-width:0;">
+                  <small style="font-size:10px;text-transform:uppercase;color:var(--text-muted);">${label}</small>
+                  <strong style="font-size:14px;">${_esc(it.title)}</strong>
+                  <span style="font-size:12px;color:#fbbf24;">${_num(it.score) > 0 ? `★ ${_num(it.score)}/10` : "Sem nota"}</span>
+                  <span style="font-size:11px;color:var(--text-muted);">${_esc(STATUS_LABELS[it.status] || "")}</span>
+                </div>
+              </div>
+            `;
+          };
+
+          tabBody = `
+            <div class="mal-highlights">
+              ${highlightCard("Destaque Anime", aStats.topRated, "anime")}
+              ${highlightCard("Destaque Mangá", mStats.topRated, "manga")}
+            </div>
+            ${genres.length ? `
+              <div>
+                <div class="card-tag" style="margin-bottom:6px;">Gêneros mais presentes em ${year}</div>
+                <div class="mal-genres">
+                  ${genres.map(([g, c]) => `<span class="mal-genre-pill">${_esc(g)} • ${c}</span>`).join("")}
+                </div>
+              </div>
+            ` : ""}
+            <div class="help-txt">
+              Perfil lido em ${_esc(m.syncedAt ? new Date(m.syncedAt).toLocaleString("pt-BR") : "—")}.
+              ${m.totalProfileAnime != null ? ` Total na conta: ${m.totalProfileAnime} animes e ${m.totalProfileManga} mangás.` : ""}
+            </div>
+          `;
+        } else {
+          tabBody = `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="mal-tab ${ui.pinKind === "anime" ? "active" : ""}" onclick="MalTracker.setPinFilter('kind','anime')">Animes</button>
+                <button type="button" class="mal-tab ${ui.pinKind === "manga" ? "active" : ""}" onclick="MalTracker.setPinFilter('kind','manga')">Mangás</button>
+                <button type="button" class="mal-tab ${ui.pinScope === "undated" ? "active" : ""}" onclick="MalTracker.setPinFilter('scope','undated')">Sem data</button>
+                <button type="button" class="mal-tab ${ui.pinScope === "all" ? "active" : ""}" onclick="MalTracker.setPinFilter('scope','all')">Todo o perfil</button>
+                <input type="search" class="input" style="flex:1;min-width:170px;padding:6px 10px;font-size:12px;"
+                       value="${_esc(ui.pinQuery)}"
+                       placeholder="Buscar título..."
+                       oninput="MalTracker.onPinSearch(this.value)" />
+              </div>
+              <div id="malPinResults" style="max-height:380px;overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:8px;">
+                ${buildPinResultsHtml(m)}
+              </div>
+            </div>
+          `;
+        }
+
+        return `${toolbar}${summaryTiles}${tabs}${tabBody}`;
+      }
+
+      async function loadFromInput() {
+        const input = document.getElementById("malProfileInput");
+        const username = extractUsername(input?.value || "");
+
+        if (!MAL_WORKER_URL || MAL_WORKER_URL.includes("SEU-WORKER")) {
+          showToast("Configure MAL_WORKER_URL com a URL do seu Cloudflare Worker.", 4200);
+          return;
+        }
+        if (!username) {
+          showToast("Informe um nome de usuário ou link válido do MyAnimeList.", 3800);
+          input?.focus();
+          return;
+        }
+
+        showToast(`Carregando listas de ${username} no MyAnimeList…`);
+
+        try {
+          const res = await fetch(`${MAL_WORKER_URL.replace(/\/+$/, "")}?user=${encodeURIComponent(username)}`);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+          const m = ensureState();
+          const sameUser = m.username.toLowerCase() === String(data.username || username).toLowerCase();
+          if (!sameUser) {
+            m.pinnedAnimeIds = [];
+            m.pinnedMangaIds = [];
+          }
+
+          m.username = data.username || username;
+          m.profileUrl = data.profileUrl || `https://myanimelist.net/profile/${encodeURIComponent(m.username)}`;
+          m.syncedAt = new Date().toISOString();
+          m.warnings = Array.isArray(data.warnings) ? data.warnings : [];
+
+          writeFullCache({
+            username: m.username,
+            anime: Array.isArray(data.anime) ? data.anime : [],
+            manga: Array.isArray(data.manga) ? data.manga : []
+          });
+
+          const year = getActiveYear();
+          rebuildYearArrays(m, data, year);
+
+          if (m.anime.length === 0 && m.manga.length === 0) {
+            ui.tab = "pin";
+          }
+
+          refreshAll();
+          showToast(`✨ MAL (@${m.username}): ${m.anime.length} anime(s) e ${m.manga.length} mangá(s) em ${year}.`, 4200);
+        } catch (err) {
+          console.error("Erro MAL:", err);
+          showToast("Erro ao carregar MyAnimeList: " + err.message, 4600);
+        }
+      }
+
+      function togglePin(kind, id) {
+        const numId = _num(id);
+        const m = ensureState();
+        const year = getActiveYear();
+        const isAnime = kind === "anime";
+        const pinKey = isAnime ? "pinnedAnimeIds" : "pinnedMangaIds";
+        const listKey = isAnime ? "anime" : "manga";
+
+        const currentPins = new Set((m[pinKey] || []).map(_num));
+        const wasPinned = currentPins.has(numId);
+
+        if (wasPinned) currentPins.delete(numId);
+        else currentPins.add(numId);
+
+        m[pinKey] = [...currentPins];
+
+        const cache = readFullCache(m.username);
+        if (cache) {
+          rebuildYearArrays(m, cache, year);
+        } else if (wasPinned) {
+          // Sem cache completo local: remove apenas se não casar com o ano por data
+          m[listKey] = (m[listKey] || []).filter((it) => {
+            if (_num(it.id) !== numId) return true;
+            return classifyForYear(it, year, currentPins) !== "other";
+          });
+        }
+
+        persistLocalState();
+        renderHero();
+        renderGrid();
+
+        if (isMalModalOpen()) {
+          if (ui.tab === "pin") {
+            const el = document.getElementById("malPinResults");
+            if (el) el.innerHTML = buildPinResultsHtml(m);
+          } else {
+            document.getElementById("detailBody").innerHTML = buildDetailHtml(m);
+          }
+        }
+        showToast(wasPinned ? "Destaque removido." : `📌 Fixado em ${year}!`);
+      }
+
+      function setTab(tab) {
+        ui.tab = tab;
+        if (isMalModalOpen()) {
+          document.getElementById("detailBody").innerHTML = buildDetailHtml(ensureState());
+        }
+      }
+
+      function setPinFilter(field, val) {
+        if (field === "kind") ui.pinKind = val;
+        if (field === "scope") ui.pinScope = val;
+        if (isMalModalOpen()) {
+          document.getElementById("detailBody").innerHTML = buildDetailHtml(ensureState());
+        }
+      }
+
+      function onPinSearch(value) {
+        ui.pinQuery = String(value || "");
+        const el = document.getElementById("malPinResults");
+        if (el) el.innerHTML = buildPinResultsHtml(ensureState());
+      }
+
+      return {
+        buildCardContentHtml,
+        buildDetailHtml,
+        loadFromInput,
+        togglePin,
+        setTab,
+        setPinFilter,
+        onPinSearch
+      };
+    })();
+    window.MalTracker = MalTracker;
 
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
