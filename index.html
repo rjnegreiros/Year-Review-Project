@@ -3061,7 +3061,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         topArtists.sort((a, b) => num(b.plays) - num(a.plays));
         topSongs.sort((a, b) => num(b.plays) - num(a.plays));
         m.topArtists = topArtists.slice(0, 50);
-        m.topSongs = topSongs.slice(0, 50);
+        m.topSongs = topSongs.slice(0, 200);
         m.topArtist = m.topArtists[0]?.name || m.topArtist || "—";
         m.topSong = m.topSongs[0]?.title || m.topSong || "—";
         m.unresolvedUploads = remaining;
@@ -3135,7 +3135,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       m = m || {};
       const hasYt = Boolean(m.ytmSyncedAt);
       const topArtists = Array.isArray(m.topArtists) ? m.topArtists.slice(0, 10) : [];
-      const topSongs = Array.isArray(m.topSongs) ? m.topSongs.slice(0, 15) : [];
+      const topSongs = Array.isArray(m.topSongs) ? m.topSongs.slice(0, 200) : [];
       const monthly = Array.isArray(m.monthlyMinutes) ? m.monthlyMinutes : Array(12).fill(0);
       const pending = Array.isArray(m.unresolvedUploads) ? m.unresolvedUploads : [];
       const mapCount = Object.keys(getYtmUploadsMap(m)).length;
@@ -3264,9 +3264,9 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         ` : ""}
 
         ${topSongs.length ? `
-          <div>
-            <div class="card-tag" style="margin-bottom:8px;">🎵 Músicas mais ouvidas</div>
-            <div class="rank-list" style="max-height:380px;overflow-y:auto;padding-right:4px;">
+<div>
+            <div class="card-tag" style="margin-bottom:8px;">🎵 Top ${topSongs.length} — Músicas mais ouvidas</div>
+            <div class="rank-list" style="max-height:520px;overflow-y:auto;padding-right:4px;">
               ${songRows}
             </div>
           </div>
@@ -3537,7 +3537,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         y.music.topArtist = agg.topArtists[0] ? agg.topArtists[0].name : "—";
         y.music.topSong = agg.topSongs[0] ? agg.topSongs[0].title : "—";
         y.music.monthlyMinutes = agg.monthlyMinutes;
-        y.music.topSongs = agg.topSongs.slice(0, 50);
+        y.music.topSongs = agg.topSongs.slice(0, 200);
         y.music.topArtists = agg.topArtists.slice(0, 50).map((a) => ({
           name: a.name,
           minutes: Math.round(a.minutes),
