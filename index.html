@@ -5054,23 +5054,17 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         });
 
         filtered = sortItems(filtered, pinnedSet);
-        const shown = filtered.slice(0, 60);
+        const shown = filtered;
 
         if (!shown.length) {
           return `
             <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:12px;">
               Nenhuma obra encontrada nesse filtro${q ? ` para "${_esc(q)}"` : ""}.
             </div>
-          `;
-        }
+      `;
+    }
 
-        const extra = filtered.length > shown.length
-          ? `<div class="help-txt" style="margin-top:6px;">Mostrando 60 de ${filtered.length} resultados — use a busca para refinar.</div>`
-          : "";
-
-        return shown.map((it) => renderItemRow(it, kind, year, pinnedSet)).join("") + extra;
-      }
-
+    return shown.map((it) => renderItemRow(it, kind, year, pinnedSet)).join("");
       function buildDetailHtml(rawMal) {
         const m = rawMal && typeof rawMal === "object" ? rawMal : {};
         const year = getActiveYear();
