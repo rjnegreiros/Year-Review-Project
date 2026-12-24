@@ -1,4 +1,4 @@
-  (function () {
+(function () {
     "use strict";
 
     /* =====================================================================
@@ -274,7 +274,7 @@
           const statusParts = [];
           if (g.pct > 0) statusParts.push(`${g.pct.toFixed(1)}% do tempo`);
           if (g.sessions > 0) statusParts.push(`${g.sessions} sessões`);
-          if (g.newThisYear) statusParts.push("🆕 2026");
+          if (g.newThisYear) statusParts.push(`🆕 ${parsed.year}`);
           if (g.playedController) statusParts.push("🎮 Controle");
           return {
             appid: g.appid,
@@ -704,8 +704,8 @@
 
     async function syncTraktHistoryFromWorker(input, yearOverride, force = false) {
       const year = String(yearOverride || appState.activeYear);
-      const yearStart = new Date(`${year}-01-01T00:00:00.000Z`).getTime();
-      const yearEnd   = new Date(`${Number(year) + 1}-01-01T00:00:00.000Z`).getTime();
+      const yearStart = new Date(Number(year), 0, 1).getTime();
+      const yearEnd   = new Date(Number(year) + 1, 0, 1).getTime();
 
       showToast(`Buscando histórico Trakt (${year})...`);
 
@@ -896,7 +896,7 @@
         } : null;
 
         y.movies.spoilerNote =
-          `Em 2026 foram ${fmtNum(agg.totalMovies)} visualizações de filmes ` +
+          `Em ${year} foram ${fmtNum(agg.totalMovies)} visualizações de filmes ` +
           `(${fmtNum(agg.moviesCount)} títulos únicos) e ${fmtNum(agg.totalEpisodes)} episódios ` +
           `de ${fmtNum(agg.seriesCount)} séries — cerca de ${fmtNum(agg.hoursWatched)}h no total.`;
 
@@ -1141,7 +1141,7 @@
           <div class="rank-right">${fmtNum(g.gs)} GS</div>
           <button type="button" class="xbox-pin-btn${isFeatured ? " active" : ""}"
                   title="${isFeatured ? "Remover do card" : "Fixar capa no card"}"
-                  onclick="event.stopPropagation(); xboxToggleFeatured('${esc(id)}')">📌</button>
+                  data-id="${esc(id)}" onclick="event.stopPropagation(); xboxToggleFeatured(this.dataset.id)">📌</button>
         </div>`;
     }
 
@@ -1725,7 +1725,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
           continue;
         }
 
-        let rawTitle = String(entry.title || "").replace(/^Watched\s+/i, "").trim();
+        let rawTitle = String(entry.title || "").replace(/^(Watched|Você assistiu a|Você assistiu|Assistiu a)\s+/i, "").trim();
         const artistRaw = (entry.subtitles && entry.subtitles[0] && entry.subtitles[0].name) || "";
         const videoId = extractYtVideoId(entry.titleUrl || entry.url || rawTitle);
 
@@ -3374,6 +3374,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       if (!Array.isArray(merged.steam.items)) merged.steam.items = def.steam.items;
       merged.xbox = Object.assign({}, def.xbox, yearObj.xbox || {});
       if (!Array.isArray(merged.xbox.items)) merged.xbox.items = def.xbox.items;
+      merged.steam.items = merged.steam.items.map((g) => ({ ...g, appid: num(g.appid) || "" }));
       // Migração retrocompatível: backups antigos de 7 categorias ganham YouTube Music
       merged.music = Object.assign({}, buildDefaultMusic(), yearObj.music || {});
       if (!Array.isArray(merged.music.topSongs)) merged.music.topSongs = def.music.topSongs;
@@ -3876,7 +3877,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
           <div class="steam-filter-chips">
             <label class="steam-filter-chip">
               <input type="checkbox" id="steamFilterNew" onchange="updateSteamGamesView()" />
-              <span>🆕 2026</span>
+              <span>🆕 ${esc(appState.activeYear)}</span>
             </label>
             <label class="steam-filter-chip">
               <input type="checkbox" id="steamFilterController" onchange="updateSteamGamesView()" />
@@ -4627,7 +4628,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
               <div class="audio-ctrl-row">
                 <button type="button" class="play-vinyl-btn"
                         data-action="toggle-vinyl"
-                        title="Tocar synth offline">▶</button>
+                        title="Tocar synth offline">${SynthPlayer.playing ? "⏸" : "▶"}</button>
                 <div style="font-size:11.5px;color:var(--text-secondary);">
                   Top: <strong>${esc(mu.topArtist || "—")}</strong> • ${esc(mu.topSong || "—")}
                 </div>
@@ -4762,14 +4763,6 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       }
 
       openModal("detailModal");
-    }
-
-    function openLightbox(photo) {
-      const src = safeUrl(photo.url) || svgDataUri(photo.title, photo.location, "#065f46", "#34a853", "📷");
-      document.getElementById("lightboxImg").src = src;
-      document.getElementById("lightboxCaption").textContent = photo.title || "";
-      document.getElementById("lightboxMeta").textContent = `${photo.date || ""} • ${photo.location || ""}`;
-      document.getElementById("lightbox").classList.add("open");
     }
 
     /* =====================================================================
@@ -5030,7 +5023,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       const rpg = computeRpg(y);
       return [
         { bg: "linear-gradient(155deg,#1e1b4b,#07090f)", kicker: `NEXUS ${appState.activeYear}`, emoji: "🌌", title: `Sua Retrospectiva, ${y.profile.name}`, body: "8 universos em um único arquivo estelar. Pronto para a viagem?" },
-        { bg: "linear-gradient(155deg,#3b0764,#0f172a)", kicker: "ARQUÉTIPO RPG", emoji: "🛡️", title: `Nível ${rpg.level} — ${rpg.archetype}`, body: `${fmtNum(rpg.xp)} XP acumulados em 2026 nos 8 eixos do seu radar.` },
+        { bg: "linear-gradient(155deg,#3b0764,#0f172a)", kicker: "ARQUÉTIPO RPG", emoji: "🛡️", title: `Nível ${rpg.level} — ${rpg.archetype}`, body: `${fmtNum(rpg.xp)} XP acumulados em ${appState.activeYear} nos 8 eixos do seu radar.` },
         { bg: "linear-gradient(155deg,#451a03,#0b0f19)", kicker: "LIVROS", emoji: "📚", title: `${fmtNum(y.books.count)} livros & ${fmtNum(y.books.pages)} páginas`, body: `Destaque da estante: ${y.books.topTitle}.` },
         { bg: "linear-gradient(155deg,#450a0a,#0b0f19)", kicker: "FILMES & SÉRIES", emoji: "🎬", title: `${fmtNum(y.movies.moviesCount)} filmes e ${fmtNum(y.movies.seriesCount)} séries`, body: `${fmtNum(y.movies.hoursWatched)}h na tela. Sessão #1: ${y.movies.topTitle}.` },
         { bg: "linear-gradient(155deg,#2e1065,#0b0f19)", kicker: "ANIMES", emoji: "⚡", title: `${fmtNum(y.anime.episodes)} episódios assistidos`, body: `Top do ano: ${y.anime.topTitle} • OP: ${y.anime.topOp}.` },
@@ -5401,7 +5394,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         return Object.assign({}, appState, {
           app: "NexusRetrospectiva",
           version: 2,
-          updatedAt: new Date().toISOString(),
+          updatedAt: appState.updatedAt,
           userEmail: currentUser ? currentUser.email : null
         });
       }
@@ -5543,6 +5536,9 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
             } else if (sameData) {
               updateGoogleAuthUI("connected", `☁️ Sincronizado • ${formatTimeNow()}`);
               if (!silentMode) showToast("☁️ Retrospectiva sincronizada!");
+            } else if (silentMode && (Date.parse(cloudPayload.updatedAt) || 0) > (Date.parse(localPayload.updatedAt) || 0)) {
+              applyFullStatePayload(cloudPayload);
+              updateGoogleAuthUI("connected", `☁️ Atualizado da nuvem • ${formatTimeNow()}`);
             } else if (
               !silentMode &&
               localItemCount > 0 &&
@@ -5581,7 +5577,8 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       }
 
       async function pushStateToDriveNow() {
-        if (!hasValidAccessToken() || isSyncing) return false;
+        if (!hasValidAccessToken()) return false;
+        if (isSyncing) { window.scheduleDriveCloudSync(); return false; }
         isSyncing = true;
         updateGoogleAuthUI("syncing", "⏳ Salvando...");
         try {
@@ -5983,17 +5980,10 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         else stopStories();
       });
 
-      // Lightbox
-      document.getElementById("lightboxCloseBtn").addEventListener("click", () => document.getElementById("lightbox").classList.remove("open"));
-      document.getElementById("lightbox").addEventListener("click", (e) => {
-        if (e.target.id === "lightbox") e.target.classList.remove("open");
-      });
-
       // Teclado global (Stories + Lightbox + Modais + Konami Code)
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           stopStories();
-          document.getElementById("lightbox").classList.remove("open");
           document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
         }
         if (document.getElementById("storiesOverlay").classList.contains("open")) {
