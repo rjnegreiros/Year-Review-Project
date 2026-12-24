@@ -865,7 +865,7 @@
 
     .trakt-shows-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 10px;
     }
     .trakt-show-card {
@@ -878,7 +878,7 @@
       flex-shrink: 0; background: var(--bg-elevated);
     }
     .trakt-show-poster-empty { display: grid; place-items: center; font-size: 22px; opacity: 0.5; }
-    .trakt-show-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .trakt-show-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;}
     .trakt-show-meta strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .trakt-show-meta span { font-size: 11px; color: var(--text-muted); }
 
@@ -980,6 +980,87 @@
       background: rgba(245, 158, 11, 0.18);
       border-color: rgba(245, 158, 11, 0.65);
       color: #fcd34d;
+    }
+
+/* Fileira completa de capas no card Filmes & Séries */
+    .trakt-card-covers {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+    .trakt-card-cover-item {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .trakt-card-cover-item:hover {
+      transform: translateY(-3px) scale(1.05);
+      border-color: var(--cat-movies);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.52);
+      z-index: 4;
+    }
+    .trakt-card-cover-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    @media (max-width: 680px) {
+      .trakt-card-covers {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    /* Botão fixar capa (📌) nas séries e filmes do modal */
+    .trakt-row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .trakt-row-actions .cinema-toggle {
+      margin-left: 0;
+    }
+    .trakt-pin-btn {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+      opacity: 0.45;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .trakt-pin-btn:hover {
+      opacity: 1;
+      border-color: rgba(230, 57, 70, 0.6);
+    }
+    .trakt-pin-btn.active {
+      opacity: 1;
+      background: rgba(230, 57, 70, 0.18);
+      border-color: rgba(230, 57, 70, 0.68);
+      color: #fca5a5;
+    }
+    .trakt-show-card.featured,
+    .trakt-movie-row.featured-cover:not(.cinema-watched) {
+      border-color: rgba(230, 57, 70, 0.58);
+      background: rgba(230, 57, 70, 0.08);
+    }
+    .trakt-movie-row.cinema-watched.featured-cover {
+      box-shadow: inset 3px 0 0 var(--cat-movies);
     }
 
     /* 6. Xbox */
@@ -1434,8 +1515,8 @@
 
     .cloud-cover-item {
       position: relative;
-      width: 48px;
-      height: 68px;
+      width: 58px;
+      height: 84px;
       padding: 0;
       border-radius: 6px;
       overflow: hidden;
@@ -2795,6 +2876,130 @@
       }
     }
     window.traktToggleCinema = traktToggleCinema;
+
+    const TRAKT_MAX_FEATURED = 8;
+
+    function traktItemId(item) {
+      return String(item?.traktId ?? item?.ids?.trakt ?? item?.title ?? "").trim();
+    }
+
+    function traktCoverKey(kind, item) {
+      const id = typeof item === "object" ? traktItemId(item) : String(item || "").trim();
+      return id ? `${kind}:${id}` : "";
+    }
+
+    function getTraktAvailableCoverItems(movies) {
+      const t = (movies && movies.trakt) || {};
+      const shows = Array.isArray(t.topShows) ? t.topShows : [];
+      const mvList = Array.isArray(t.moviesList) ? t.moviesList : [];
+      const map = new Map();
+
+      shows.forEach((s) => {
+        const poster = traktPosterUrl(s.images);
+        const key = traktCoverKey("show", s);
+        if (!key || !poster || map.has(key)) return;
+        map.set(key, {
+          key,
+          kind: "show",
+          id: traktItemId(s),
+          title: s.title || "",
+          poster,
+          sub: `${fmtNum(s.episodes)} eps`
+        });
+      });
+
+      mvList.forEach((mv) => {
+        const poster = traktPosterUrl(mv.images);
+        const key = traktCoverKey("movie", mv);
+        if (!key || !poster || map.has(key)) return;
+        map.set(key, {
+          key,
+          kind: "movie",
+          id: traktItemId(mv),
+          title: mv.title || "",
+          poster,
+          sub: `${fmtNum(mv.watches)}x`
+        });
+      });
+
+      return map;
+    }
+
+    function getTraktFeaturedKeys(movies) {
+      const available = getTraktAvailableCoverItems(movies);
+      const saved = Array.isArray(movies?.featuredCovers)
+        ? movies.featuredCovers.map(String).filter((k) => available.has(k))
+        : [];
+      if (saved.length) return saved.slice(0, TRAKT_MAX_FEATURED);
+      return [...available.keys()].slice(0, TRAKT_MAX_FEATURED);
+    }
+
+    function getTraktFeaturedItems(movies) {
+      const available = getTraktAvailableCoverItems(movies);
+      return getTraktFeaturedKeys(movies).map((k) => available.get(k)).filter(Boolean);
+    }
+
+    function traktToggleFeatured(kind, rawId) {
+      const id = String(rawId || "").trim();
+      if (!id || (kind !== "show" && kind !== "movie")) return;
+
+      const y = getYearData();
+      y.movies = y.movies || {};
+      const available = getTraktAvailableCoverItems(y.movies);
+      const key = `${kind}:${id}`;
+      if (!available.has(key)) {
+        showToast("Este item não possui capa disponível para fixar.");
+        return;
+      }
+
+      const current = getTraktFeaturedKeys(y.movies).slice();
+      const idx = current.indexOf(key);
+
+      if (idx >= 0) {
+        current.splice(idx, 1);
+      } else {
+        if (current.length >= TRAKT_MAX_FEATURED) {
+          showToast(`Você já escolheu ${TRAKT_MAX_FEATURED} capas para o card. Desafixe uma antes de adicionar outra.`);
+          return;
+        }
+        current.push(key);
+      }
+
+      y.movies.featuredCovers = current;
+      persistLocalState();
+      renderGrid();
+
+      if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+        const body = document.getElementById("detailBody");
+        if (body) {
+          const modalScroll = body.scrollTop;
+          const showsScroll = body.querySelector(".trakt-shows-grid")?.scrollTop || 0;
+          const moviesScroll = body.querySelector(".trakt-movies-list")?.scrollTop || 0;
+          const daysScroll = body.querySelector(".trakt-days-list")?.scrollTop || 0;
+          body.innerHTML = buildTraktDetailHtml(getYearData().movies);
+          body.scrollTop = modalScroll;
+          const nextShows = body.querySelector(".trakt-shows-grid");
+          const nextMovies = body.querySelector(".trakt-movies-list");
+          const nextDays = body.querySelector(".trakt-days-list");
+          if (nextShows) nextShows.scrollTop = showsScroll;
+          if (nextMovies) nextMovies.scrollTop = moviesScroll;
+          if (nextDays) nextDays.scrollTop = daysScroll;
+        }
+      }
+    }
+    window.traktToggleFeatured = traktToggleFeatured;
+
+    function traktResetFeatured() {
+      const y = getYearData();
+      if (y.movies) delete y.movies.featuredCovers;
+      persistLocalState();
+      renderGrid();
+      if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+        document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
+      }
+      showToast("Capas do card restauradas para a seleção automática.");
+    }
+    window.traktResetFeatured = traktResetFeatured;
 
     function steamPlaceholderUri(title) {
       const safe = String(title || "Steam").replace(/[<>&'"]/g, "").slice(0, 20);
@@ -6200,6 +6405,19 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       const moviesList = Array.isArray(t.moviesList) ? t.moviesList : [];
       const monthly = Array.isArray(t.monthly) ? t.monthly : [];
       const days = Array.isArray(t.days) ? t.days : [];
+      const featuredKeys = getTraktFeaturedKeys(m);
+      const featuredSet = new Set(featuredKeys);
+      const hasCustomFeatured = Array.isArray(m.featuredCovers) && m.featuredCovers.length > 0;
+
+      const featuredHeaderHtml = (topShows.length || moviesList.length) ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--bg-glass);border:1px solid var(--border-subtle);">
+          <span class="help-txt" style="margin:0;">
+            📌 Capas fixadas no card: <strong style="color:var(--text-primary);">${featuredKeys.length}/${TRAKT_MAX_FEATURED}</strong>
+            (selecione séries e/ou filmes abaixo)
+          </span>
+          ${hasCustomFeatured ? `<button type="button" class="btn btn-sm" onclick="event.stopPropagation(); traktResetFeatured()">↺ Automático</button>` : ""}
+        </div>
+      ` : "";
 
       const syncFields = `
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -6244,10 +6462,13 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
 
       const monthlyTotals = monthly.map((x) => Number(x.total) || 0);
 
-      const topShowCards = topShows.slice(0, 8).map((s) => {
+        const topShowCards = topShows.map((s) => {
         const poster = traktPosterUrl(s.images);
+        const id = traktItemId(s);
+        const key = traktCoverKey("show", s);
+        const isPinned = Boolean(key && featuredSet.has(key));
         return `
-          <div class="trakt-show-card">
+          <div class="trakt-show-card${isPinned ? " featured" : ""}">
             ${poster
               ? `<img src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
               : `<div class="trakt-show-poster-empty">📺</div>`}
@@ -6255,6 +6476,12 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
               <strong>${esc(s.title || "")}</strong>
               <span>${s.year ? esc(s.year) + " • " : ""}${fmtNum(s.episodes)} eps${s.hours ? " • " + s.hours + "h" : ""}</span>
             </div>
+            ${poster && id ? `
+              <button type="button" class="trakt-pin-btn${isPinned ? " active" : ""}"
+                      data-kind="show" data-id="${esc(id)}"
+                      title="${isPinned ? "Remover capa do card" : "Fixar capa no card"}"
+                      onclick="event.stopPropagation(); traktToggleFeatured(this.dataset.kind, this.dataset.id)">📌</button>
+            ` : ""}
           </div>`;
       }).join("");
 
@@ -6262,18 +6489,21 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       const moviesSorted = [...moviesList].sort((a, b) => {
         const aC = cinemaIds[String(a.traktId)] ? 1 : 0;
         const bC = cinemaIds[String(b.traktId)] ? 1 : 0;
-        if (aC !== bC) return bC - aC; // cinema assistidos primeiro
+        if (aC !== bC) return bC - aC;
         return (b.watches - a.watches) || (new Date(b.lastWatchedAt) - new Date(a.lastWatchedAt));
       });
 
       const moviesRows = moviesSorted.map((mv) => {
         const poster = traktPosterUrl(mv.images);
+        const id = traktItemId(mv);
+        const key = traktCoverKey("movie", mv);
+        const isPinned = Boolean(key && featuredSet.has(key));
         const inCinema = Boolean(cinemaIds[String(mv.traktId)]);
         const badge = inCinema
           ? `<span class="cinema-badge" title="Assistido no cinema">🎟️ Cinema</span>`
           : "";
         return `
-          <div class="trakt-movie-row${inCinema ? " cinema-watched" : ""}">
+          <div class="trakt-movie-row${inCinema ? " cinema-watched" : ""}${isPinned ? " featured-cover" : ""}">
             ${poster
               ? `<img class="trakt-movie-poster" src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
               : `<div class="trakt-movie-poster trakt-movie-poster-empty">🎬</div>`}
@@ -6281,9 +6511,17 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
               <strong>${esc(mv.title || "")}${mv.year ? " (" + esc(mv.year) + ")" : ""} ${badge}</strong>
               <span>${fmtNum(mv.watches)} visualizaç${mv.watches === 1 ? "ão" : "ões"}${mv.runtime ? " • " + mv.runtime + " min" : ""}</span>
             </div>
-            <button type="button" class="cinema-toggle${inCinema ? " active" : ""}"
-                    title="${inCinema ? "Remover marcação de cinema" : "Marcar como assistido no cinema"}"
-                    onclick="event.stopPropagation(); traktToggleCinema('${esc(mv.traktId)}')">🎟️</button>
+            <div class="trakt-row-actions">
+              ${poster && id ? `
+                <button type="button" class="trakt-pin-btn${isPinned ? " active" : ""}"
+                        data-kind="movie" data-id="${esc(id)}"
+                        title="${isPinned ? "Remover capa do card" : "Fixar capa no card"}"
+                        onclick="event.stopPropagation(); traktToggleFeatured(this.dataset.kind, this.dataset.id)">📌</button>
+              ` : ""}
+              <button type="button" class="cinema-toggle${inCinema ? " active" : ""}"
+                      title="${inCinema ? "Remover marcação de cinema" : "Marcar como assistido no cinema"}"
+                      onclick="event.stopPropagation(); traktToggleCinema('${esc(mv.traktId)}')">🎟️</button>
+            </div>
           </div>`;
       }).join("");
 
@@ -6506,7 +6744,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       // 1. LIVROS
       if (match("leitura")) {
         cards.push(`
-          <article class="cat-card card-books span-4" data-cat="books" style="--cat-accent:var(--cat-books);">
+          <article class="cat-card card-books span-6" data-cat="books" style="--cat-accent:var(--cat-books);">
             <div class="card-head">
               <div>
                 <div class="card-tag">📚 Livros</div>
@@ -6528,15 +6766,16 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         const movies = y.movies || {};
         const traktData = movies.trakt || {};
         const hasTrakt = Boolean(movies.traktSyncedAt);
-        const topShows = Array.isArray(traktData.topShows) ? traktData.topShows.slice(0, 5) : [];
+        const featuredCovers = getTraktFeaturedItems(movies);
         const traktTopShow = movies.topShow || (traktData.topShows && traktData.topShows[0]) || null;
         const traktMoviesList = Array.isArray(traktData.moviesList) ? traktData.moviesList : [];
         const traktLastMovie = movies.lastMovie || (traktMoviesList.length
           ? [...traktMoviesList].sort((a, b) => new Date(b.lastWatchedAt || 0) - new Date(a.lastWatchedAt || 0))[0]
           : null);
+        const traktFooterTitle = (traktTopShow && traktTopShow.title) || "";
 
         cards.push(`
-          <article class="cat-card card-movies span-4" data-cat="movies" style="--cat-accent:var(--cat-movies);">
+          <article class="cat-card card-movies span-6" data-cat="movies" style="--cat-accent:var(--cat-movies);">
             <div class="card-head">
               <div>
                 <div class="card-tag">
@@ -6558,19 +6797,17 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
                 </div>
               ` : ""}
 
-              ${topShows.length ? `
-                <div class="steam-top-covers">
-                  ${topShows.map((s) => {
-                    const poster = traktPosterUrl(s.images);
-                    if (!poster) return "";
-                    return `<img class="steam-top-cover"
-                                 src="${esc(poster)}"
-                                 data-fb="${esc(steamPlaceholderUri(s.title))}"
-                                 alt="${esc(s.title || "")}"
-                                 title="${esc(s.title || "")} • ${fmtNum(s.episodes)} eps"
-                                 loading="lazy" referrerpolicy="no-referrer"
-                                 onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fb;}" />`;
-                  }).join("")}
+                ${featuredCovers.length ? `
+                <div class="trakt-card-covers">
+                  ${featuredCovers.map((it) => `
+                    <div class="trakt-card-cover-item" title="${esc(it.title)}${it.sub ? " • " + esc(it.sub) : ""}">
+                      <img src="${esc(it.poster)}"
+                           data-fb="${esc(steamPlaceholderUri(it.title))}"
+                           alt="${esc(it.title)}"
+                           loading="lazy" referrerpolicy="no-referrer"
+                           onerror="if(!this.dataset.done){this.dataset.done='1';this.src=this.dataset.fb;}" />
+                    </div>
+                  `).join("")}
                 </div>
               ` : ""}
 
@@ -6608,7 +6845,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
               </div>
             </div>
             <div class="card-footer">
-              <span class="highlight">${hasTrakt && topShows[0] ? `Top: ${esc(topShows[0].title)}` : `${fmtNum(movies.hoursWatched)} horas de maratona`}</span>
+              <span class="highlight">${hasTrakt && traktFooterTitle ? `Top: ${esc(traktFooterTitle)}` : `${fmtNum(movies.hoursWatched)} horas de maratona`}</span>
               <span class="card-cta">DETALHES →</span>
             </div>
           </article>
