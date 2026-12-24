@@ -6996,74 +6996,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       } else if (cat === "movies") {
         bodyEl.innerHTML = buildTraktDetailHtml(y.movies);
       } else if (cat === "anime") {
-        const sVals = ["Inverno", "Primavera", "Verão", "Outono"].map((k) => num((y.anime.seasons || {})[k]));
-        const maxS = Math.max(...sVals, 1);
-        bodyEl.innerHTML = `
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.anime.count)}</div><div class="kpi-lbl">Animes</div></div>
-            <div class="kpi"><div class="kpi-val">${fmtNum(y.anime.episodes)}</div><div class="kpi-lbl">Episódios</div></div>
-            <div class="kpi"><div class="kpi-val" style="font-size:15px;">${esc(y.anime.topOp)}</div><div class="kpi-lbl">OP do Ano</div></div>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px;border-radius:12px;background:var(--bg-glass);border:1px solid var(--border-subtle);">
-            ${["Inverno","Primavera","Verão","Outono"].map((lbl, idx) => `
-              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-                <div style="width:100%;height:70px;display:flex;align-items:flex-end;justify-content:center;">
-                  <div style="width:42px;height:${Math.max(12, Math.round((sVals[idx] / maxS) * 68))}px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#c084fc,#7e22ce);"></div>
-                </div>
-                <strong class="mono">${sVals[idx]}</strong>
-                <span style="font-size:11px;color:var(--text-muted);">${lbl}</span>
-              </div>
-            `).join("")}
-          </div>
-          <div class="rank-list">
-            ${(y.anime.items || []).map((a, i) => `
-              <div class="rank-item">
-                <div class="rank-num">${i + 1}</div>
-                <div class="rank-main"><strong>${esc(a.title)}</strong><span>Estúdio: ${esc(a.studio)}</span></div>
-                <div class="rank-right">${fmtNum(a.episodes)} eps • ★ ${esc(a.rating)}</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
-      } else if (cat === "manga") {
-        let verticalMode = Boolean(y.manga.webtoonMode);
-        const renderMangaBody = () => {
-          bodyEl.innerHTML = `
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-              <div><strong>${fmtNum(y.manga.count)}</strong> obras • <strong>${fmtNum(y.manga.chapters)}</strong> capítulos lidos</div>
-              <button type="button" class="btn btn-sm btn-primary" id="toggleWebtoonBtn">${verticalMode ? "▦ Mudar p/ Lista" : "↕ Ativar Modo Webtoon Vertical"}</button>
-            </div>
-            ${verticalMode ? `
-              <div class="webtoon-scroll-container">
-                ${(y.manga.items || []).map((m, i) => `
-                  <div class="webtoon-frame">
-                    <div class="mono" style="font-size:10px;color:var(--cat-manga);margin-bottom:6px;">CAPÍTULO DESTAQUE #${i + 1} • ${esc(m.format)}</div>
-                    <h3 style="margin:0 0 6px;font-family:var(--font-display);font-size:22px;">${esc(m.title)}</h3>
-                    <p style="margin:0 0 8px;color:var(--text-secondary);font-size:13px;">${esc(m.panelNote || "Leitura contínua vertical.")}</p>
-                    <span class="pill">${fmtNum(m.chapters)} capítulos • ${esc(m.status)}</span>
-                  </div>
-                `).join("")}
-              </div>
-            ` : `
-              <div class="rank-list">
-                ${(y.manga.items || []).map((m, i) => `
-                  <div class="rank-item">
-                    <div class="rank-num">${i + 1}</div>
-                    <div class="rank-main"><strong>${esc(m.title)}</strong><span>${esc(m.panelNote || "")}</span></div>
-                    <div class="rank-right">${esc(m.format)} • ${fmtNum(m.chapters)} cap</div>
-                  </div>
-                `).join("")}
-              </div>
-            `}
-          `;
-          document.getElementById("toggleWebtoonBtn")?.addEventListener("click", () => {
-            verticalMode = !verticalMode;
-            y.manga.webtoonMode = verticalMode;
-            persistLocalState();
-            renderMangaBody();
-          });
-        };
-        renderMangaBody();
+        document.getElementById("detailBody").innerHTML = MalTracker.buildDetailHtml(y.mal);
       } else if (cat === "steam") {
         bodyEl.innerHTML = buildSteamDetailHtml(y.steam);
       } else if (cat === "xbox") {
