@@ -707,6 +707,14 @@
       const yearStart = new Date(Number(year), 0, 1).getTime();
       const yearEnd   = new Date(Number(year) + 1, 0, 1).getTime();
 
+      const typed = String(input || "").trim();
+      const parsedInput = typed ? parseTraktInput(typed) : null;
+      if (typed && !parsedInput) {
+        showToast("Informe um usuário ou link de perfil válido do Trakt.");
+        return false;
+      }
+      const username = parsedInput?.username || "";
+
       showToast(`Buscando histórico Trakt (${year})...`);
 
       const allItems = [];
@@ -716,12 +724,11 @@
 
       try {
         while (page <= MAX_PAGES) {
-          const url = `${TRAKT_WORKER_URL}/sync-history?page=${page}&limit=100`;
+          const url = `${TRAKT_WORKER_URL}/sync-history?page=${page}&limit=100${username ? "&user=" + encodeURIComponent(username) : ""}`;
           const res = await fetch(url, { cache: "no-store" });
 
           if (res.status === 401) {
-            showToast("Trakt não autenticado. Abrindo autorização...", 4000);
-            window.open(`${TRAKT_WORKER_URL}/auth`, "_blank");
+            showToast("A conta principal do Trakt precisa ser reautorizada pelo dono do site.", 4500);
             return false;
           }
 
@@ -733,8 +740,8 @@
           }
 
           if (!res.ok) {
-            const txt = await res.text().catch(() => "");
-            throw new Error(`HTTP ${res.status} ${txt.slice(0, 100)}`);
+            const body = await res.json().catch(() => null);
+            throw new Error((body && body.error) || `HTTP ${res.status}`);
           }
 
           const items = await res.json();
@@ -833,6 +840,15 @@
         const y = appState.years[year];
         y.movies = y.movies || {};
         y.movies.traktSyncedAt = new Date().toISOString();
+        if (username) {
+          const previous = String(y.movies.traktUsername || "").toLowerCase();
+          if (previous && previous !== username.toLowerCase()) {
+            delete y.movies.cinemaIds;
+            delete y.movies.featuredCovers;
+          }
+          y.movies.traktUsername = username;
+          try { localStorage.setItem(TRAKT_USER_KEY, username); } catch (_) {}
+        }
 
         const agg = aggregateTraktHistory(allItems);
 
