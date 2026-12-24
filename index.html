@@ -83,8 +83,8 @@
             <span class="pill" id="heroHandle">@ricardo</span>
             <span class="pill" id="heroKonamiBadge" style="display:none; color:#22c55e; border-color:rgba(34,197,94,0.45);">★ Mestre Konami</span>
           </div>
-          <h1 class="hero-title"><span id="heroGreeting">Arquivo Geek de</span> <span class="grad" id="heroName">Ricardo</span></h1>
-          <p class="hero-bio" id="heroBio">Um único hub visual para livros, cinema, animes, webtoons, PC, Xbox, música e memórias.</p>
+          <h1 class="hero-title">Arquivo Geek de <span class="grad" id="heroName">Ricardo</span></h1>
+          <p class="hero-bio" id="heroBio">Um único hub visual para livros, cinema, animes, mangás, PC, Xbox, música e memórias.</p>
         </div>
 
         <div class="xp-card">
@@ -102,7 +102,7 @@
       </div>
 
       <div class="hero-right">
-        <div class="radar-title">Radar RPG • 8 Categorias</div>
+        <div class="radar-title">Radar RPG • 8 Eixos</div>
         <svg id="radarSvg" viewBox="0 0 320 300" aria-label="Radar de atributos RPG"></svg>
       </div>
     </section>
@@ -110,7 +110,7 @@
     <!-- CONTROLS BAR -->
     <div class="controls-bar">
       <div class="filter-pills" id="filterBar">
-        <button class="filter-pill active" data-filter="all">Todos (8)</button>
+        <button class="filter-pill active" data-filter="all">Todos (7)</button>
         <button class="filter-pill" data-filter="leitura">Leitura</button>
         <button class="filter-pill" data-filter="telas">Telas</button>
         <button class="filter-pill" data-filter="games">Games</button>
@@ -123,17 +123,12 @@
       </div>
     </div>
 
-    <!-- 8-CATEGORY BENTO GRID -->
+    <!-- BENTO GRID -->
     <section class="bento-grid" id="bentoGrid" aria-label="Categorias da retrospectiva"></section>
   </main>
 
-<footer class="footer">
-    <div style="display:flex; flex-direction:column; gap:4px;">
-      <div>NEXUS // Hub Pessoal de Retrospectivas — pronto para <strong>GitHub Pages</strong> com sincronização Google.</div>
-      <div style="font-size:11.5px; opacity:0.85;">
-        <a href="privacy.html" style="text-decoration:underline; text-underline-offset:3px; color:var(--text-secondary);">Política de Privacidade (LGPD)</a>
-      </div>
-    </div>
+  <footer class="footer">
+    <div>NEXUS // Hub Pessoal de Retrospectivas — pronto para <strong>GitHub Pages</strong> com sincronização Google.</div>
     <div style="display:flex; align-items:center; gap:8px;">
       <a href="privacy.html" class="btn btn-sm" style="text-decoration:none;">🔒 Privacidade</a>
       <button class="btn btn-sm" id="btnExportFooter">⬇ Exportar JSON</button>
@@ -262,14 +257,6 @@
         <span id="storyCounter">1 / 11</span>
       </div>
     </div>
-  </div>
-
-  <!-- PHOTO LIGHTBOX -->
-  <div class="lightbox" id="lightbox">
-    <img id="lightboxImg" src="" alt="Foto ampliada" />
-    <div id="lightboxCaption" style="font-weight:600; font-size:15px;"></div>
-    <div id="lightboxMeta" style="color:var(--text-muted); font-size:12.5px;"></div>
-    <button class="btn btn-sm" id="lightboxCloseBtn" type="button">Fechar (Esc)</button>
   </div>
 
   <!-- TOAST HOST -->

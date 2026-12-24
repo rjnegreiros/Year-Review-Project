@@ -46,7 +46,7 @@
       897330: "Coloring Pixels",
       1166290: "Death and Taxes",
       824000: "Hokko Life",
-      1392340: "Shop Tyccon: Prepare your wallet"
+      1392340: "Shop Tycoon: Prepare your wallet"
     };
 
     function parseSteamReplayInput(input) {
@@ -109,10 +109,13 @@
         const res = await fetch(
           `${STEAM_WORKER_URL}/?steamid=${encodeURIComponent(parsed.steamId)}&year=${encodeURIComponent(parsed.year)}${forceParam}`
         );
-        const raw = await res.json();
+        const raw = await res.json().catch(() => null);
 
         if (!res.ok) {
-          throw new Error(raw && raw.error ? raw.error : "HTTP " + res.status);
+          throw new Error((raw && raw.error) ? raw.error : "HTTP " + res.status);
+        }
+        if (!raw) {
+          throw new Error("Resposta inválida do servidor Steam.");
         }
 
         const statsRoot    = raw?.response?.stats || raw?.stats || raw;

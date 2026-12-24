@@ -206,11 +206,11 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="https://rjnegreiros.github.io/Year-Review-Project/" class="brand">
+      <a href="./index.html" class="brand">
         <div class="brand-logo">N</div>
         <div class="brand-title">NEXUS // Privacidade</div>
       </a>
-      <a href="https://rjnegreiros.github.io/Year-Review-Project/" class="btn">← Voltar ao App</a>
+      <a href="./index.html" class="btn">← Voltar ao App</a>
     </div>
   </header>
 
@@ -220,7 +220,7 @@
       <h1>Política de Privacidade</h1>
       <div class="meta">
         Projeto: NEXUS // Retrospectiva Geek (Year-Review-Project) &nbsp;|&nbsp;
-        Última atualização: 20 de dezembro de 2026
+        Última atualização: 24 de dezembro de 2026
       </div>
 
       <p>
@@ -232,21 +232,22 @@
       </p>
 
       <div class="highlight-box">
-        <strong>Resumo transparente:</strong> O NEXUS não possui servidor próprio (backend), não coleta dados pessoais para fins comerciais, não exibe anúncios e não utiliza rastreadores de terceiros para perfilamento. Todos os seus dados ficam salvos no seu próprio navegador ou, se você optar por conectar sua conta, diretamente na pasta privada do seu Google Drive.
+        <strong>Resumo transparente:</strong> O NEXUS não possui servidor próprio (backend) com banco de dados de usuários, não coleta dados pessoais para fins comerciais, não exibe anúncios e não utiliza rastreadores de terceiros para perfilamento. Todos os seus dados ficam salvos no seu próprio navegador ou, se você optar por conectar sua conta, diretamente na pasta privada do seu Google Drive.
       </div>
 
       <h2>1. Quais dados são tratados</h2>
-      <p>O aplicativo processa exclusivamente informações fornecidas voluntariamente por você ou autorizadas via login Google:</p>
+      <p>O aplicativo processa exclusivamente informações fornecidas voluntariamente por você, importadas localmente ou autorizadas via integrações opcionais:</p>
       <ul>
-        <li><strong>Dados de retrospectiva pessoal:</strong> registros inseridos manualmente no editor CMS (livros, filmes, séries, animes, mangás/webtoons, jogos Steam/Xbox, estatísticas de música e legendas/imagens locais adicionadas ao álbum).</li>
+        <li><strong>Dados de retrospectiva pessoal:</strong> registros inseridos manualmente no editor CMS ou importados/sincronizados sob demanda (livros, filmes, séries, animes, mangás, jogos Steam/Xbox, histórico local de Takeout do YouTube Music e legendas/referências do álbum de fotos).</li>
         <li><strong>Preferências de interface:</strong> tema visual selecionado, filtros ativos, modo de visualização e estado de desbloqueio de easter eggs.</li>
+        <li><strong>Identificadores opcionais de integrações:</strong> Steam ID, usuário do Trakt, gamertag/XUID do Xbox, usuário do MyAnimeList ou link público de álbum do Google Photos informados por você para consulta sob demanda.</li>
         <li><strong>Dados de conta Google (opcional):</strong> caso você utilize o botão <em>"Entrar com Google"</em>, o aplicativo acessa temporariamente seu nome, e-mail e foto de perfil (escopos <code>userinfo.profile</code> e <code>userinfo.email</code>) apenas para exibir sua identificação na barra superior.</li>
       </ul>
 
       <h2>2. Armazenamento Local e Sincronização em Nuvem</h2>
       <p>O armazenamento ocorre em duas camadas controladas integralmente pelo usuário:</p>
       <ul>
-        <li><strong>LocalStorage do Navegador:</strong> os dados da retrospectiva, preferências e, quando conectado, o token temporário da sessão Google são armazenados localmente no dispositivo do usuário (chaves como <code>nexus_retrospectiva_v2_data</code> e <code>nexus_retrospectiva_v2_prefs</code>).</li>
+        <li><strong>LocalStorage do Navegador:</strong> os dados da retrospectiva, preferências, caches locais de consultas/mapas (como nomes de jogos, gamertag, usuário Trakt e mapeamento de músicas) e, quando conectado, o token temporário da sessão Google são armazenados localmente no dispositivo do usuário (chaves como <code>nexus_retrospectiva_v2_data</code> e <code>nexus_retrospectiva_v2_prefs</code>).</li>
         <li><strong>Google Drive (<code>drive.appdata</code>):</strong> quando o login Google é ativado, o aplicativo solicita permissão apenas para o escopo restrito <code>https://www.googleapis.com/auth/drive.appdata</code>. Isso permite criar e atualizar o arquivo de backup <code>nexus-retrospectiva-data.json</code> na <strong>pasta oculta de dados do aplicativo</strong> dentro do seu próprio Google Drive, sem acesso a nenhum outro arquivo pessoal seu.</li>
       </ul>
       <p>
@@ -259,26 +260,32 @@
       <p>Nos termos do Art. 7º da Lei nº 13.709/2018 (LGPD), o tratamento de dados ocorre com base no <strong>consentimento do titular</strong> (inciso I) e na <strong>execução de funcionalidades solicitadas pelo próprio usuário</strong>, tendo como única finalidade permitir a criação, visualização, exportação e sincronização pessoal da retrospectiva anual.</p>
 
       <h2>4. Compartilhamento de Dados e Serviços de Terceiros</h2>
-      <p>O NEXUS <strong>não vende, aluga ou compartilha</strong> seus dados com terceiros. No entanto, por ser uma aplicação web hospedada no GitHub Pages, os seguintes serviços externos podem ser acionados diretamente pelo seu navegador:</p>
+      <p>O NEXUS <strong>não vende, aluga ou compartilha</strong> seus dados com terceiros para fins comerciais. Quando você acessa a página ou aciona manualmente uma sincronização, os seguintes serviços externos podem ser consultados pelo seu navegador:</p>
       <ul>
         <li><strong>GitHub Pages (GitHub Inc.):</strong> hospedagem estática dos arquivos da página, sujeita à <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Declaração de Privacidade do GitHub</a>.</li>
         <li><strong>Google Identity Services &amp; Google Drive API:</strong> utilizados somente se você optar por fazer login e sincronizar sua retrospectiva na nuvem.</li>
-        <li><strong>Google Fonts / YouTube Embed (opcional):</strong> o carregamento de fontes e a incorporação de playlists do YouTube Music (caso você informe uma URL com <code>?list=...</code>) seguem as políticas de privacidade do Google.</li>
-        <li><strong>Álbuns do Google Photos (Cloudflare Worker):</strong> ao colar um link de álbum compartilhado, o endereço é consultado em tempo real apenas para ler a lista pública de imagens do álbum, sem armazenar fotos nem links em servidor. As legendas, notas e favoritos ficam salvos localmente no navegador e, se você ativar o login, no seu próprio Google Drive.</li>
+        <li><strong>Google Fonts / YouTube Embed (opcional):</strong> o carregamento de fontes e a incorporação de links/capas do YouTube Music seguem as políticas de privacidade do Google.</li>
+        <li><strong>Steam Replay (Cloudflare Worker):</strong> quando você informa um Steam ID ou link de retrospectiva, o Worker proxy (<code>steam-replay-proxy.juuniinhoo-negreiros.workers.dev</code>) consulta os dados públicos da sua retrospectiva Steam e nomes de jogos apenas para exibição local.</li>
+        <li><strong>Trakt (Cloudflare Worker &amp; API):</strong> quando você autentica e sincroniza filmes e séries, o Worker proxy (<code>trackt.juuniinhoo-negreiros.workers.dev</code>) intermedeia a consulta ao histórico e metadados de filmes/séries na API do Trakt.</li>
+        <li><strong>Xbox / OpenXBL (Cloudflare Worker):</strong> quando você informa um gamertag ou XUID, o Worker proxy (<code>xbox-proxy.juuniinhoo-negreiros.workers.dev</code>) consulta jogos e conquistas via OpenXBL para montagem da retrospectiva local.</li>
+        <li><strong>MyAnimeList (Cloudflare Worker):</strong> quando você sincroniza animes e mangás, o Worker proxy (<code>mal-year-proxy.juuniinhoo-negreiros.workers.dev</code>) consulta os dados públicos da sua lista no MyAnimeList.</li>
+        <li><strong>Álbuns do Google Photos (Cloudflare Worker):</strong> ao colar um link de álbum compartilhado, o endereço é consultado em tempo real via Worker proxy (<code>polaroids-proxy.juuniinhoo-negreiros.workers.dev</code>) apenas para ler a lista pública de imagens do álbum. As legendas, notas e favoritos ficam salvos localmente no navegador e, se você ativar o login, no seu próprio Google Drive.</li>
       </ul>
 
       <h2>5. Cookies e Tecnologias de Rastreamento</h2>
       <p>O NEXUS não utiliza cookies de publicidade ou ferramentas de análise de tráfego (como Google Analytics). O armazenamento no navegador (<code>localStorage</code>) é utilizado estritamente para o funcionamento técnico e persistência dos dados que você edita.</p>
 
       <h2>6. Segurança dos Dados</h2>
-      <p>A comunicação entre seu navegador, o GitHub Pages e as APIs do Google é protegida por criptografia em trânsito (HTTPS/TLS). Como não há banco de dados centralizado sob controle do desenvolvedor, não há risco de vazamento de dados a partir de um servidor próprio do projeto.</p>
+      <p>A comunicação entre seu navegador, o GitHub Pages, os Workers proxy e as APIs de terceiros é protegida por criptografia em trânsito (HTTPS/TLS). Como não há banco de dados centralizado sob controle do desenvolvedor, os dados da sua retrospectiva permanecem sob sua guarda no navegador e, opcionalmente, na pasta privada do seu Google Drive.</p>
 
       <h2>7. Direitos do Titular dos Dados (Art. 18 da LGPD)</h2>
-      <p>Você possui controle total e imediato sobre seus dados, podendo exercer seus direitos previstos na LGPD a qualquer momento diretamente na interface do aplicativo:</p>
+      <p>Você possui controle total e imediato sobre seus dados, podendo exercer seus direitos previstos na LGPD a qualquer momento diretamente na interface do aplicativo ou do navegador:</p>
       <ul>
         <li><strong>Acesso e Portabilidade:</strong> exporte todos os seus dados em formato aberto clicando em <em>"Exportar JSON"</em>.</li>
         <li><strong>Correção:</strong> edite ou atualize qualquer informação no botão <em>"Editar"</em> (CMS local).</li>
-        <li><strong>Eliminação e Revogação do Consentimento:</strong>
+        <li><strong>Eliminação e Revogação do Consentimento:</strong> você pode restaurar os dados locais clicando em <em>"Restaurar Padrão"</em> no CMS, limpar o armazenamento do site (<code>localStorage</code>) nas configurações do navegador, desconectar sua conta Google pelo botão <em>"Sair"</em> / <em>"Desconectar Conta"</em> e revogar o acesso do aplicativo a qualquer momento nas configurações de segurança da sua Conta Google (<em>Segurança → Conexões com apps e serviços de terceiros</em>). Para apagar o backup em nuvem, remova os dados ocultos do aplicativo diretamente nas configurações do Google Drive.</li>
+      </ul>
+
       <h2>8. Transparência sobre Desenvolvimento e Uso de Inteligência Artificial</h2>
       <p>
         Em conformidade com o princípio da transparência (Art. 6º, VI, da LGPD), informamos que a criação, a estruturação e o desenvolvimento do código-fonte deste projeto contaram com a assistência de ferramentas de Inteligência Artificial, especificamente <strong>Gemini (Google)</strong> e <strong>DeepSeek</strong>.
@@ -288,7 +295,7 @@
       </p>
 
       <h2>9. Alterações nesta Política</h2>
-      <p>Esta Política de Privacidade poderá ser atualizada periodicamente para refletir melhorias no projeto ou alterações na legislação brasileira aplicável. A data da última revisão estará sempre indicada no topo deste documento.</p>
+      <p>Esta Política de Privacidade poderá ser atualizada periodicamente para refletir melhorias no projeto, alterações nas integrações ou atualizações na legislação brasileira aplicável. A data da última revisão estará sempre indicada no topo deste documento.</p>
 
       <h2>10. Contato e Encarregado (DPO)</h2>
       <p>
@@ -300,7 +307,7 @@
 
   <footer class="footer">
     <div>NEXUS // Retrospectiva Geek — Código e privacidade transparentes.</div>
-    <div><a href="https://rjnegreiros.github.io/Year-Review-Project/">Voltar para a página principal</a></div>
+    <div><a href="./index.html">Voltar para a página principal</a></div>
   </footer>
 </body>
 </html>
