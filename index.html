@@ -1501,7 +1501,7 @@
     /* ===== GOOGLE PHOTOS — POLAROIDS ===== */
     .gp-stack {
       position: relative;
-      height: 178px;
+      height: 232px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1510,12 +1510,12 @@
     }
     .gp-stack-item {
       position: absolute;
-      width: 112px;
+      width: 96px;
       background: #faf8f3;
-      padding: 6px 6px 22px;
+      padding: 5px 5px 19px;
       border-radius: 3px;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, scale 0.25s ease;
       color: #2c2822;
     }
     .gp-stack-item img {
@@ -1528,24 +1528,42 @@
     }
     .gp-stack-item span {
       position: absolute;
-      left: 6px;
-      right: 6px;
-      bottom: 4px;
+      left: 5px;
+      right: 5px;
+      bottom: 3px;
       font-family: "Caveat", "Segoe Print", cursive;
-      font-size: 13px;
+      font-size: 12px;
       line-height: 1;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .gp-stack-item:nth-child(1) { transform: translate(-34px, 6px) rotate(-10deg); z-index: 1; }
-    .gp-stack-item:nth-child(2) { transform: translate(34px, 8px) rotate(9deg); z-index: 2; }
-    .gp-stack-item:nth-child(3) { transform: translate(0, -2px) rotate(-1.5deg); z-index: 3; }
 
-    .gp-stack:hover .gp-stack-item:nth-child(1) { transform: translate(-58px, 4px) rotate(-15deg); }
-    .gp-stack:hover .gp-stack-item:nth-child(2) { transform: translate(58px, 4px) rotate(14deg); }
-    .gp-stack:hover .gp-stack-item:nth-child(3) { transform: translate(0, -10px) rotate(0deg) scale(1.05); z-index: 4; box-shadow: 0 16px 32px rgba(0, 0, 0, 0.46); }
+    /* Fileira de trás (3 fotos) */
+    .gp-stack-item:nth-child(1) { transform: translate(-84px, -46px) rotate(-11deg); z-index: 1; }
+    .gp-stack-item:nth-child(2) { transform: translate(84px, -44px) rotate(10deg); z-index: 2; }
+    .gp-stack-item:nth-child(3) { transform: translate(0, -52px) rotate(-2deg); z-index: 3; }
+
+    /* Fileira da frente (3 fotos) */
+    .gp-stack-item:nth-child(4) { transform: translate(-76px, 44px) rotate(-8deg); z-index: 4; }
+    .gp-stack-item:nth-child(5) { transform: translate(78px, 42px) rotate(9deg); z-index: 5; }
+    .gp-stack-item:nth-child(6) { transform: translate(0, 48px) rotate(2deg); z-index: 6; }
+
+    /* Abre levemente no hover do bloco */
+    .gp-stack:hover .gp-stack-item:nth-child(1) { transform: translate(-96px, -50px) rotate(-14deg); }
+    .gp-stack:hover .gp-stack-item:nth-child(2) { transform: translate(96px, -48px) rotate(13deg); }
+    .gp-stack:hover .gp-stack-item:nth-child(3) { transform: translate(0, -58px) rotate(-1deg); }
+    .gp-stack:hover .gp-stack-item:nth-child(4) { transform: translate(-88px, 48px) rotate(-11deg); }
+    .gp-stack:hover .gp-stack-item:nth-child(5) { transform: translate(90px, 46px) rotate(12deg); }
+    .gp-stack:hover .gp-stack-item:nth-child(6) { transform: translate(0, 54px) rotate(0deg); }
+
+    /* Destaca a foto individual sob o cursor */
+    .gp-stack .gp-stack-item:hover {
+      z-index: 10;
+      scale: 1.14;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+    }
 
     .gp-stack-empty {
       width: 132px;
@@ -4042,10 +4060,10 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         if (!all.length) return [];
         const byId = new Map(all.map((it) => [it.id, it]));
         const saved = (p.coverIds || []).map((id) => byId.get(id)).filter(Boolean);
-        if (saved.length >= Math.min(3, all.length)) return saved.slice(0, 3);
+        if (saved.length >= Math.min(6, all.length)) return saved.slice(0, 6);
         const favs = all.filter((it) => it.favorite);
-        const pool = favs.length >= 3 ? favs : all;
-        return pool.slice(0, 3);
+        const pool = favs.length >= 6 ? favs : all;
+        return pool.slice(0, 6);
       }
 
       function refreshAll() {
@@ -4088,7 +4106,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         }
 
         // Ordena para o 3º item ficar por cima da pilha
-        const ordered = cover.length === 3 ? [cover[1], cover[2], cover[0]] : cover;
+        const ordered = cover.slice(0, 6);
         const stackHtml = ordered
           .map(
             (it) => `
@@ -4305,12 +4323,12 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         const all = getVisibleItems(p, false);
         if (all.length <= 1) return;
         const favs = all.filter((it) => it.favorite);
-        const pool = (favs.length >= 3 ? favs : all).slice();
+        const pool = (favs.length >= 6 ? favs : all).slice();
         for (let i = pool.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [pool[i], pool[j]] = [pool[j], pool[i]];
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
         }
-        p.coverIds = pool.slice(0, 3).map((it) => it.id);
+        p.coverIds = pool.slice(0, 6).map((it) => it.id);
         refreshAll();
         notify("Capa sorteada!");
       }
