@@ -2,7 +2,6 @@
   --bg-base: #07090f;
   --bg-elevated: #0e1320;
   --bg-card: rgba(16, 22, 38, 0.78);
-  --bg-card-solid: #101626;
   --bg-glass: rgba(255, 255, 255, 0.04);
   --border-subtle: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
@@ -13,11 +12,9 @@
   --accent-alt: #06b6d4;
   --ambient-color: rgba(124, 58, 237, 0.22);
   --radius-lg: 20px;
-  --radius-md: 14px;
   --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.42);
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --radius-sm: 10px;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --cat-books: #e09f3e;
@@ -34,7 +31,6 @@
   --bg-base: #191512;
   --bg-elevated: #241e19;
   --bg-card: rgba(41, 34, 28, 0.86);
-  --bg-card-solid: #29221c;
   --bg-glass: rgba(255, 238, 214, 0.05);
   --border-subtle: rgba(244, 211, 166, 0.14);
   --border-strong: rgba(244, 211, 166, 0.28);
@@ -51,7 +47,6 @@
   --bg-base: #06010f;
   --bg-elevated: #120526;
   --bg-card: rgba(23, 8, 48, 0.82);
-  --bg-card-solid: #170830;
   --bg-glass: rgba(255, 0, 128, 0.07);
   --border-subtle: rgba(0, 240, 255, 0.22);
   --border-strong: rgba(255, 0, 170, 0.42);
@@ -98,6 +93,7 @@ body::after {
     linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
   background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
   mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
 }
 
@@ -110,6 +106,7 @@ body.konami-crt::after {
     transparent 3px
   );
   background-size: 100% 3px;
+  -webkit-mask-image: none;
   mask-image: none;
   z-index: 90;
   opacity: 0.55;
@@ -127,8 +124,8 @@ button { cursor: pointer; }
   position: sticky;
   top: 0;
   z-index: 40;
-  backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   background: color-mix(in srgb, var(--bg-base) 80%, transparent);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -456,6 +453,12 @@ select.select-pill {
   font-weight: 600;
 }
 .view-group { display: flex; align-items: center; gap: 6px; }
+.view-group .btn.active {
+  background: var(--text-primary);
+  color: var(--bg-base);
+  border-color: transparent;
+  font-weight: 600;
+}
 
 /* BENTO GRID & CARDS */
 .bento-grid {
@@ -483,7 +486,6 @@ select.select-pill {
 }
 .cat-card.span-6 { grid-column: span 6; }
 .cat-card.span-4 { grid-column: span 4; }
-.cat-card.span-8 { grid-column: span 8; }
 .bento-grid.list-view .cat-card {
   grid-column: span 1 !important;
   flex-direction: row;
@@ -565,15 +567,8 @@ select.select-pill {
   flex-direction: column;
   gap: 8px;
 }
-.spoiler-blur {
-  filter: blur(5px);
-  user-select: none;
-  transition: filter 0.25s ease;
-  cursor: pointer;
-}
-.spoiler-blur.revealed { filter: none; user-select: text; }
 
-/* 3. Anime Halftone & Equalizer */
+/* 3. Anime Halftone */
 .cat-card.card-anime::after {
   content: "";
   position: absolute;
@@ -581,66 +576,8 @@ select.select-pill {
   pointer-events: none;
   background-image: radial-gradient(rgba(157, 78, 221, 0.16) 1.5px, transparent 1.5px);
   background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(135deg, transparent 35%, black 100%);
   mask-image: linear-gradient(135deg, transparent 35%, black 100%);
-}
-.eq-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 36px;
-}
-.eq-bar {
-  width: 6px;
-  border-radius: 99px;
-  background: var(--cat-accent);
-  animation: eqBounce 1.1s ease-in-out infinite;
-}
-.eq-bar.paused { animation-play-state: paused; opacity: 0.45; }
-.eq-bar:nth-child(2) { animation-delay: 0.15s; height: 70%; }
-.eq-bar:nth-child(3) { animation-delay: 0.3s; height: 95%; }
-.eq-bar:nth-child(4) { animation-delay: 0.45s; height: 55%; }
-.eq-bar:nth-child(5) { animation-delay: 0.6s; height: 80%; }
-.eq-bar:nth-child(6) { animation-delay: 0.2s; height: 65%; }
-.eq-bar:nth-child(7) { animation-delay: 0.5s; height: 90%; }
-@keyframes eqBounce {
-  0%, 100% { transform: scaleY(0.32); }
-  50% { transform: scaleY(1); }
-}
-
-/* 4. Manga / Webtoon */
-.manga-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
-}
-.manga-panel {
-  border-radius: 8px;
-  padding: 8px;
-  border: 2px solid rgba(0, 180, 216, 0.35);
-  background: linear-gradient(160deg, rgba(0,180,216,0.16), rgba(0,0,0,0.35));
-  font-size: 11px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 78px;
-}
-.webtoon-scroll-container {
-  max-height: 460px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 14px;
-  background: #06080e;
-  border: 1px solid rgba(0,180,216,0.3);
-}
-.webtoon-frame {
-  padding: 20px;
-  border-radius: 10px;
-  border: 1px solid rgba(0,180,216,0.22);
-  background: linear-gradient(180deg, rgba(0,180,216,0.12), rgba(16,22,38,0.9));
-  text-align: center;
 }
 
 /* 5b. STEAM extras (release mix, community pills, detalhes) */
@@ -870,9 +807,10 @@ select.select-pill {
 .trakt-show-meta strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trakt-show-meta span { font-size: 11px; color: var(--text-muted); }
 
-.trakt-movies-list { display: flex; flex-direction: column; gap: 6px; }
+.trakt-movies-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .trakt-movie-row {
   display: flex; gap: 10px; align-items: center;
+  width: 100%;
   padding: 6px 8px; border-radius: 10px;
   background: var(--bg-glass); border: 1px solid var(--border-subtle);
 }
@@ -881,7 +819,7 @@ select.select-pill {
   flex-shrink: 0; background: var(--bg-elevated);
 }
 .trakt-movie-poster-empty { display: grid; place-items: center; font-size: 20px; opacity: 0.5; }
-.trakt-movie-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.trakt-movie-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .trakt-movie-info strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trakt-movie-info span { font-size: 11px; color: var(--text-muted); }
 
@@ -915,20 +853,6 @@ select.select-pill {
 .trakt-movie-row.cinema-watched {
   border-color: rgba(245, 158, 11, 0.5);
   background: rgba(245, 158, 11, 0.06);
-}
-.trakt-movies-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-.trakt-movie-row {
-  width: 100%;
-  box-sizing: border-box;
-}
-.trakt-movie-info {
-  flex: 1;
-  min-width: 0;
 }
 .cinema-badge {
   display: inline-block;
@@ -1111,6 +1035,9 @@ select.select-pill {
   opacity: 0.45;
   transition: all 0.15s ease;
   margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .xbox-pin-btn:hover {
   opacity: 1;
@@ -1123,47 +1050,7 @@ select.select-pill {
   color: #86efac;
 }
 
-/* 7. YouTube Music Vinyl */
-.vinyl-stage { display: flex; align-items: center; gap: 16px; }
-.vinyl-disc-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
-.vinyl-disc {
-  width: 108px; height: 108px; border-radius: 50%;
-  background:
-    radial-gradient(circle at center, #0a0a0f 0 11%, #ff0033 11.5% 27%, #141418 27.5% 30%, repeating-radial-gradient(circle at center, #1b1b22 0 3px, #111116 3px 6px));
-  border: 2px solid rgba(255,255,255,0.14);
-  box-shadow: 0 10px 26px rgba(0,0,0,0.6);
-  position: relative;
-  display: grid;
-  place-items: center;
-  animation: vinylSpin 6s linear infinite;
-  animation-play-state: paused;
-}
-.vinyl-disc.playing { animation-play-state: running; }
-.vinyl-label-txt {
-  position: absolute;
-  width: 30px; height: 30px; border-radius: 50%;
-  display: grid; place-items: center;
-  font-size: 7px; font-weight: 800; color: #fff; font-family: var(--font-mono);
-  text-transform: uppercase;
-  pointer-events: none;
-}
-.vinyl-arm {
-  position: absolute;
-  top: -6px;
-  right: -2px;
-  width: 42px;
-  height: 6px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #94a3b8, #e2e8f0);
-  transform-origin: 90% 50%;
-  transform: rotate(-34deg);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-  pointer-events: none;
-}
-.vinyl-arm.playing { transform: rotate(-12deg); }
-@keyframes vinylSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
+/* 7. YouTube Music — controles de áudio */
 .audio-ctrl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .play-vinyl-btn {
   width: 34px; height: 34px; border-radius: 50%; border: none;
@@ -1175,35 +1062,13 @@ select.select-pill {
 }
 .play-vinyl-btn:hover { transform: scale(1.08); }
 
-/* 8. Google Photos Polaroid */
-.polaroid-layout { display: flex; align-items: center; gap: 16px; }
-.polaroid-stack { position: relative; width: 136px; height: 122px; flex-shrink: 0; }
-.polaroid-card {
-  position: absolute;
-  inset: 0;
-  padding: 6px 6px 18px;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #0f172a;
-  box-shadow: 0 10px 22px rgba(0,0,0,0.45);
-  transition: transform 0.3s ease, opacity 0.3s ease;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.polaroid-card img { width: 100%; height: 82px; object-fit: cover; border-radius: 3px; background: #cbd5e1; }
-.polaroid-cap { font-size: 9.5px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
-.polaroid-card:nth-child(1) { transform: rotate(-6deg) translate(-4px, 4px); z-index: 1; opacity: 0.78; }
-.polaroid-card:nth-child(2) { transform: rotate(5deg) translate(6px, 2px); z-index: 2; opacity: 0.9; }
-.polaroid-card:nth-child(3) { transform: rotate(-1deg); z-index: 3; }
-.polaroid-stack:hover .polaroid-card:nth-child(3) { transform: rotate(0deg) scale(1.04) translateY(-4px); }
-
 /* MODALS */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 80;
   background: rgba(3, 5, 10, 0.78);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: none;
   align-items: center;
@@ -1311,29 +1176,6 @@ select.select-pill {
 .input:focus, .textarea:focus { outline: none; border-color: var(--accent-alt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-alt) 18%, transparent); }
 .help-txt { font-size: 11.5px; color: var(--text-muted); }
 
-/* YTM RECAP PALETTES */
-.recap-card {
-  padding: 24px;
-  border-radius: 18px;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  position: relative;
-  overflow: hidden;
-  min-height: 260px;
-  box-shadow: 0 18px 40px rgba(0,0,0,0.45);
-}
-.recap-p0 { background: linear-gradient(135deg, #2b0610 0%, #8f0020 55%, #ff0033 100%); }
-.recap-p1 { background: linear-gradient(135deg, #120826 0%, #4c1d95 55%, #ec4899 100%); }
-.recap-p2 { background: linear-gradient(135deg, #06282e 0%, #0f766e 55%, #22c55e 100%); }
-.recap-p3 { background: linear-gradient(135deg, #1c1917 0%, #92400e 55%, #f59e0b 100%); }
-.palette-swatches { display: flex; gap: 8px; align-items: center; }
-.swatch {
-  width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
-}
-.swatch.active { border-color: #fff; transform: scale(1.12); }
-
 /* WRAPPED STORIES */
 .stories-overlay {
   position: fixed;
@@ -1377,19 +1219,12 @@ select.select-pill {
 }
 .story-tap-left, .story-tap-right {
   position: absolute; top: 70px; bottom: 70px; width: 32%; z-index: 6; cursor: pointer;
+  background: transparent; border: none; padding: 0;
+  -webkit-appearance: none; appearance: none;
 }
 .story-tap-left { left: 0; }
 .story-tap-right { right: 0; }
 #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 120; }
-
-/* PHOTO LIGHTBOX */
-.lightbox {
-  position: fixed; inset: 0; z-index: 110;
-  background: rgba(0,0,0,0.92);
-  display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 20px;
-}
-.lightbox.open { display: flex; }
-.lightbox img { max-width: min(92vw, 900px); max-height: 75vh; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
 
 /* POSTER */
 .poster-sheet {
@@ -1434,22 +1269,6 @@ select.select-pill {
 }
 @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-/* CODE BOX */
-.code-copy-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(0,0,0,0.42);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--accent-alt);
-  word-break: break-all;
-}
-
 /* FOOTER */
 .footer {
   max-width: 1320px;
@@ -1468,11 +1287,13 @@ select.select-pill {
 /* RESPONSIVE */
 @media (max-width: 1080px) {
   .hero { grid-template-columns: 1fr; }
-  .cat-card, .cat-card.span-4, .cat-card.span-6, .cat-card.span-8 { grid-column: span 6; }
+  .cat-card, .cat-card.span-4, .cat-card.span-6 { grid-column: span 6; }
   .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
-  .cat-card, .cat-card.span-4, .cat-card.span-6, .cat-card.span-8 { grid-column: span 12; }
+  .cat-card, .cat-card.span-4, .cat-card.span-6 { grid-column: span 12; }
+  .bento-grid.list-view .cat-card .card-visual { width: 100%; }
+  .google-auth-bar { max-width: 100%; flex-wrap: wrap; }
   .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid { grid-template-columns: 1fr; }
   .topbar-inner { padding: 10px 14px; }
@@ -1483,7 +1304,7 @@ select.select-pill {
 /* PRINT */
 @media print {
   body { background: #07090f !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .topbar, .controls-bar, .bento-grid, .hero, .footer, .modal-head, .modal-foot, .toast-host, #confettiCanvas { display: none !important; }
+  .topbar, .controls-bar, .bento-grid, .hero, .footer, .modal-head, .modal-foot, .toast-host, #confettiCanvas, .stories-overlay, .gp-lightbox, #detailModal, #cmsModal, #modal-drive-config { display: none !important; }
   #posterModal { position: static !important; display: block !important; background: transparent !important; padding: 0 !important; }
   #posterModal .modal { width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
 }
@@ -1691,6 +1512,10 @@ select.select-pill {
   cursor: pointer;
   transition: all 0.2s ease;
 }
+.gp-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
 .gp-chip.active {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
@@ -1816,6 +1641,7 @@ select.select-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 .gp-icon-btn.fav-active {
@@ -1863,7 +1689,6 @@ select.select-pill {
 .gp-back-input,
 .gp-back-textarea {
   width: 100%;
-  box-sizing: border-box;
   border: 1px solid #d7d0c1;
   border-radius: 6px;
   padding: 5px 7px;
@@ -1908,12 +1733,13 @@ select.select-pill {
 .gp-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 110;
   background: rgba(8, 10, 15, 0.94);
   display: none;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 .gp-lightbox.open { display: flex; }
@@ -2095,6 +1921,10 @@ select.select-pill {
   font-size: 12px;
   cursor: pointer;
 }
+.mal-tab:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
 .mal-tab.active {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
@@ -2121,6 +1951,10 @@ select.select-pill {
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-subtle);
+  transition: border-color 0.15s ease;
+}
+.mal-item-row:hover {
+  border-color: var(--border-strong);
 }
 .mal-item-thumb {
   width: 42px;
@@ -2198,4 +2032,43 @@ select.select-pill {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle);
+}
+
+/* Acessibilidade: foco visível consistente em botões e chips */
+.btn:focus-visible,
+.filter-pill:focus-visible,
+.tab-btn:focus-visible,
+.modal-close:focus-visible,
+.trakt-pin-btn:focus-visible,
+.cinema-toggle:focus-visible,
+.xbox-pin-btn:focus-visible,
+.gp-chip:focus-visible,
+.gp-icon-btn:focus-visible,
+.gp-back-btn:focus-visible,
+.gp-lb-nav:focus-visible,
+.mal-tab:focus-visible,
+.story-tap-left:focus-visible,
+.story-tap-right:focus-visible {
+  outline: 2px solid var(--accent-alt);
+  outline-offset: 2px;
+}
+
+/* Responsividade extra: MyAnimeList e Polaroids em telas estreitas */
+@media (max-width: 600px) {
+  .mal-item-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .mal-item-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 480px) {
+  .mal-split {
+    grid-template-columns: 1fr;
+  }
+  .gp-wall {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
 }
