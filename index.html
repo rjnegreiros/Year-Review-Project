@@ -2160,544 +2160,6 @@
   <div class="toast-host" id="toastHost"></div>
 
   <script>
-  
-  const GPHOTOS_WORKER_URL = "https://polaroids-proxy.juuniinhoo-negreiros.workers.dev/";
-
-  const PolaroidAlbum = (() => {
-    const ui = {
-      favOnly: false,
-      retro: false,
-      flippedIds: new Set(),
-      lbOpen: false,
-      lbIndex: 0,
-      lbTimer: null
-    };
-
-    const _esc = (s) =>
-      typeof esc === "function"
-        ? esc(s)
-        : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-    function notify(msg, ms) {
-      if (typeof showToast === "function") showToast(msg, ms);
-      else console.log("[PolaroidAlbum]", msg);
-    }
-
-    function isValidAlbumUrl(raw) {
-      try {
-        const u = new URL(String(raw || "").trim());
-        if (u.protocol !== "https:") return false;
-        return (
-          (u.hostname === "photos.app.goo.gl" && u.pathname.length > 1) ||
-          (u.hostname === "photos.google.com" && u.pathname.startsWith("/share/"))
-        );
-      } catch {
-        return false;
-      }
-    }
-
-    function isValidGpImage(raw) {
-      return typeof raw === "string" && /^https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+$/.test(raw);
-    }
-
-    function hashRotation(id, span = 4.2) {
-      let h = 0;
-      const s = String(id || "");
-      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-      const pct = ((Math.abs(h) % 100) / 50) - 1; // -1 a +1
-      return Number((pct * span).toFixed(1));
-    }
-
-    function ensureState() {
-      const y = getYearData();
-      y.photos = y.photos && typeof y.photos === "object" ? y.photos : {};
-      const p = y.photos;
-      if (typeof p.albumUrl !== "string") p.albumUrl = "";
-      if (typeof p.title !== "string") p.title = "";
-      if (!Array.isArray(p.items)) p.items = [];
-      if (!Array.isArray(p.hiddenIds)) p.hiddenIds = [];
-      if (!Array.isArray(p.coverIds)) p.coverIds = [];
-      return p;
-    }
-
-    function getVisibleItems(p, applyFavFilter = false) {
-      const hidden = new Set(Array.isArray(p.hiddenIds) ? p.hiddenIds : []);
-      let list = (Array.isArray(p.items) ? p.items : []).filter((it) => it && isValidGpImage(it.baseUrl) && !hidden.has(it.id));
-      if (applyFavFilter) list = list.filter((it) => Boolean(it.favorite));
-      return list;
-    }
-
-    function pickCoverItems(p) {
-      const all = getVisibleItems(p, false);
-      if (!all.length) return [];
-      const byId = new Map(all.map((it) => [it.id, it]));
-      const saved = (p.coverIds || []).map((id) => byId.get(id)).filter(Boolean);
-      if (saved.length >= Math.min(3, all.length)) return saved.slice(0, 3);
-      const favs = all.filter((it) => it.favorite);
-      const pool = favs.length >= 3 ? favs : all;
-      return pool.slice(0, 3);
-    }
-
-    function refreshAll() {
-      if (typeof persistLocalState === "function") persistLocalState();
-      if (typeof renderHero === "function") renderHero();
-      if (typeof renderGrid === "function") renderGrid();
-      const modal = document.getElementById("detailModal");
-      if (modal?.classList.contains("open") && typeof currentDetailCat !== "undefined" && currentDetailCat === "photos") {
-        document.getElementById("detailBody").innerHTML = buildDetailHtml(ensureState());
-      }
-    }
-
-    function refreshModalOnly() {
-      const modal = document.getElementById("detailModal");
-      if (modal?.classList.contains("open") && typeof currentDetailCat !== "undefined" && currentDetailCat === "photos") {
-        const body = document.getElementById("detailBody");
-        const prevWall = body.querySelector(".gp-wall");
-        const scrollTop = prevWall ? prevWall.scrollTop : 0;
-        body.innerHTML = buildDetailHtml(ensureState());
-        const nextWall = body.querySelector(".gp-wall");
-        if (nextWall) nextWall.scrollTop = scrollTop;
-      }
-    }
-
-    function buildCardContentHtml(rawPhotos) {
-      const p = rawPhotos && typeof rawPhotos === "object" ? rawPhotos : {};
-      const all = getVisibleItems(p, false);
-      const favCount = all.filter((it) => it.favorite).length;
-      const cover = pickCoverItems(p);
-
-      if (!cover.length) {
-        return `
-          <div class="gp-stack">
-            <div class="gp-stack-empty">
-              <span style="font-size:26px;">📸</span>
-              <span>Cole o link do seu álbum no modal</span>
-            </div>
-          </div>
-        `;
-      }
-
-      // Ordena para o 3º item ficar por cima da pilha
-      const ordered = cover.length === 3 ? [cover[1], cover[2], cover[0]] : cover;
-      const stackHtml = ordered
-        .map(
-          (it) => `
-          <div class="gp-stack-item">
-            <img src="${_esc(it.baseUrl)}=w400" alt="" loading="lazy" referrerpolicy="no-referrer"
-                 onerror="PolaroidAlbum.onImgError(this, true)" />
-            <span>${_esc(it.caption || p.title || "Memória")}</span>
-          </div>`
-        )
-        .join("");
-
-      return `
-        <div class="gp-stack">${stackHtml}</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary);">
-          <span>${all.length} foto(s)${favCount ? ` • ★ ${favCount}` : ""}</span>
-          <button type="button" class="btn btn-sm"
-                  onclick="event.stopPropagation(); PolaroidAlbum.shuffleCover();">↻ Sortear capa</button>
-        </div>
-      `;
-    }
-
-    function buildDetailHtml(rawPhotos) {
-      const p = rawPhotos && typeof rawPhotos === "object" ? rawPhotos : {};
-      const all = getVisibleItems(p, false);
-      const favCount = all.filter((it) => it.favorite).length;
-      const shown = getVisibleItems(p, ui.favOnly);
-      const hiddenCount = Array.isArray(p.hiddenIds) ? p.hiddenIds.length : 0;
-      const albumHref = isValidAlbumUrl(p.albumUrl) ? p.albumUrl : "";
-
-      const toolbar = `
-        <div class="gp-toolbar">
-          <div class="gp-url-row">
-            <input type="url" id="gpAlbumUrlInput" class="input"
-                   value="${_esc(p.albumUrl || "")}"
-                   placeholder="https://photos.app.goo.gl/..." />
-            <button type="button" class="btn btn-sm btn-primary" onclick="PolaroidAlbum.loadFromInput()">
-              ${all.length ? "↻ Atualizar álbum" : "📸 Carregar álbum"}
-            </button>
-            ${albumHref ? `<a href="${_esc(albumHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="text-decoration:none;">↗ Abrir no Photos</a>` : ""}
-          </div>
-          <div class="help-txt">
-            No Google Photos, qualquer pessoa com o link do álbum pode visualizar as fotos — crie um álbum só com o que quiser compartilhar.
-          </div>
-          ${all.length ? `
-            <div class="gp-controls-row">
-              <div class="gp-chip-group">
-                <button type="button" class="gp-chip ${!ui.favOnly ? "active" : ""}" onclick="PolaroidAlbum.setFavFilter(false)">
-                  Todas (${all.length})
-                </button>
-                <button type="button" class="gp-chip ${ui.favOnly ? "active" : ""}" onclick="PolaroidAlbum.setFavFilter(true)">
-                  ★ Favoritas (${favCount})
-                </button>
-                <button type="button" class="gp-chip ${ui.retro ? "active" : ""}" onclick="PolaroidAlbum.toggleRetro()">
-                  ${ui.retro ? "🎞 Filme retrô: ON" : "🎞 Filme retrô"}
-                </button>
-              </div>
-              <div class="gp-chip-group">
-                ${hiddenCount ? `<button type="button" class="gp-chip" onclick="PolaroidAlbum.restoreHidden()">Restaurar ocultas (${hiddenCount})</button>` : ""}
-                ${shown.length ? `<button type="button" class="btn btn-sm" onclick="PolaroidAlbum.startSlideshow()">▶ Slideshow</button>` : ""}
-              </div>
-            </div>
-          ` : ""}
-        </div>
-      `;
-
-      if (!all.length) {
-        return `
-          ${toolbar}
-          <div style="text-align:center;padding:34px 16px;color:var(--text-muted);font-size:13px;">
-            Cole o link de um álbum compartilhado do Google Photos acima para montar seu mural de Polaroids sem copiar nenhuma imagem.
-          </div>
-        `;
-      }
-
-      if (!shown.length) {
-        return `
-          ${toolbar}
-          <div style="text-align:center;padding:28px 16px;color:var(--text-muted);font-size:13px;">
-            Nenhuma foto marcada como favorita ainda. Clique na estrela ★ de uma Polaroid para destacá-la.
-          </div>
-        `;
-      }
-
-      const cards = shown
-        .map((it) => {
-          const rot = Number.isFinite(Number(it.rotation)) ? Number(it.rotation) : hashRotation(it.id);
-          const tapeRot = hashRotation(it.id + "_tape", 5);
-          const isFlipped = ui.flippedIds.has(it.id);
-          const subMeta = [it.date, it.location].filter(Boolean).join(" • ");
-
-          return `
-            <div class="gp-polaroid-slot" style="--rot:${rot}deg;--tape-rot:${tapeRot}deg;">
-              <div class="gp-tape"></div>
-              <div class="gp-polaroid-inner ${isFlipped ? "is-flipped" : ""}" id="gp_inner_${it.id}">
-                <div class="gp-face gp-face-front">
-                  <div class="gp-photo-wrap" onclick="PolaroidAlbum.openLightbox('${it.id}')">
-                    <img class="gp-photo-img" src="${_esc(it.baseUrl)}=w640" alt="${_esc(it.caption || "Foto")}"
-                         loading="lazy" referrerpolicy="no-referrer"
-                         onerror="PolaroidAlbum.onImgError(this, false)" />
-                    <div class="gp-card-actions" onclick="event.stopPropagation()">
-                      <button type="button" class="gp-icon-btn ${it.favorite ? "fav-active" : ""}"
-                              title="Favoritar" onclick="PolaroidAlbum.toggleFav('${it.id}')">★</button>
-                      <button type="button" class="gp-icon-btn"
-                              title="Virar e editar" onclick="PolaroidAlbum.toggleFlip('${it.id}')">↻</button>
-                    </div>
-                  </div>
-                  <div class="gp-caption-bar" onclick="PolaroidAlbum.toggleFlip('${it.id}')" title="Clique para editar legenda e nota">
-                    <div class="gp-caption-text">${_esc(it.caption || "Sem legenda")}</div>
-                    ${subMeta ? `<div class="gp-caption-sub">${_esc(subMeta)}</div>` : ""}
-                  </div>
-                </div>
-
-                <div class="gp-face gp-face-back">
-                  <label><strong>Legenda</strong>
-                    <input type="text" class="gp-back-input" id="gp_cap_${it.id}" value="${_esc(it.caption || "")}" placeholder="Ex.: Tarde inesquecível" />
-                  </label>
-                  <div style="display:flex;gap:6px;">
-                    <label style="flex:1;"><strong>Data</strong>
-                      <input type="text" class="gp-back-input" id="gp_date_${it.id}" value="${_esc(it.date || "")}" placeholder="14/07/2026" />
-                    </label>
-                    <label style="flex:1;"><strong>Local</strong>
-                      <input type="text" class="gp-back-input" id="gp_loc_${it.id}" value="${_esc(it.location || "")}" placeholder="Opcional" />
-                    </label>
-                  </div>
-                  <label style="flex:1;display:flex;flex-direction:column;gap:2px;"><strong>História / Nota</strong>
-                    <textarea class="gp-back-textarea" id="gp_note_${it.id}" placeholder="O que tornou esse momento especial?">${_esc(it.note || "")}</textarea>
-                  </label>
-                  <div class="gp-back-row">
-                    <button type="button" class="gp-back-btn danger" onclick="PolaroidAlbum.hidePhoto('${it.id}')">Ocultar</button>
-                    <div style="display:flex;gap:5px;">
-                      <button type="button" class="gp-back-btn" onclick="PolaroidAlbum.toggleFlip('${it.id}')">Voltar</button>
-                      <button type="button" class="gp-back-btn primary" onclick="PolaroidAlbum.saveMeta('${it.id}')">Salvar</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-
-      return `
-        ${toolbar}
-        <div class="gp-wall ${ui.retro ? "gp-retro-on" : ""}">${cards}</div>
-      `;
-    }
-
-    async function loadFromInput() {
-      const input = document.getElementById("gpAlbumUrlInput");
-      const albumUrl = (input?.value || "").trim();
-
-      if (!GPHOTOS_WORKER_URL || GPHOTOS_WORKER_URL.includes("NOME-DO-WORKER")) {
-        notify("Configure a constante GPHOTOS_WORKER_URL com a URL do seu Cloudflare Worker.", 4200);
-        return;
-      }
-      if (!isValidAlbumUrl(albumUrl)) {
-        notify("Cole um link válido de álbum do Google Photos (photos.app.goo.gl ou photos.google.com/share/).", 3800);
-        input?.focus();
-        return;
-      }
-
-      notify("Buscando fotos do álbum…");
-
-      try {
-        const res = await fetch(`${GPHOTOS_WORKER_URL.replace(/\/+$/, "")}?url=${encodeURIComponent(albumUrl)}`);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
-        if (!Array.isArray(data.photos) || !data.photos.length) {
-          throw new Error(data.warning || "Nenhuma foto encontrada nesse álbum.");
-        }
-
-        const p = ensureState();
-        const sameAlbum = p.albumUrl === albumUrl;
-        const prevById = new Map((p.items || []).map((it) => [it.id, it]));
-
-        p.albumUrl = albumUrl;
-        p.title = data.title || p.title || "Memórias do Ano";
-        p.syncedAt = new Date().toISOString();
-        if (!sameAlbum) {
-          p.hiddenIds = [];
-          p.coverIds = [];
-          ui.flippedIds.clear();
-        }
-
-        p.items = data.photos
-          .filter((ph) => isValidGpImage(ph.baseUrl))
-          .map((ph) => {
-            const prev = prevById.get(ph.id);
-            return {
-              id: ph.id,
-              baseUrl: ph.baseUrl,
-              caption: prev?.caption || "",
-              date: prev?.date || "",
-              location: prev?.location || "",
-              note: prev?.note || "",
-              favorite: Boolean(prev?.favorite),
-              rotation: Number.isFinite(Number(prev?.rotation)) ? Number(prev.rotation) : hashRotation(ph.id)
-            };
-          });
-
-        p.count = getVisibleItems(p, false).length;
-        refreshAll();
-        notify(`✨ ${p.count} Polaroids carregadas de "${p.title}"!`, 3800);
-      } catch (err) {
-        console.error("Erro Google Photos:", err);
-        notify("Erro ao carregar álbum: " + err.message, 4500);
-      }
-    }
-
-    function shuffleCover() {
-      const p = ensureState();
-      const all = getVisibleItems(p, false);
-      if (all.length <= 1) return;
-      const favs = all.filter((it) => it.favorite);
-      const pool = (favs.length >= 3 ? favs : all).slice();
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      p.coverIds = pool.slice(0, 3).map((it) => it.id);
-      refreshAll();
-      notify("Capa sorteada!");
-    }
-
-    function toggleFav(id) {
-      const p = ensureState();
-      const item = p.items.find((it) => it.id === id);
-      if (!item) return;
-      item.favorite = !item.favorite;
-      if (typeof persistLocalState === "function") persistLocalState();
-      if (typeof renderGrid === "function") renderGrid();
-      refreshModalOnly();
-      if (ui.lbOpen) renderLightbox();
-    }
-
-    function toggleFlip(id) {
-      if (ui.flippedIds.has(id)) ui.flippedIds.delete(id);
-      else ui.flippedIds.add(id);
-      const el = document.getElementById("gp_inner_" + id);
-      if (el) el.classList.toggle("is-flipped", ui.flippedIds.has(id));
-    }
-
-    function saveMeta(id) {
-      const p = ensureState();
-      const item = p.items.find((it) => it.id === id);
-      if (!item) return;
-      item.caption = (document.getElementById("gp_cap_" + id)?.value || "").trim();
-      item.date = (document.getElementById("gp_date_" + id)?.value || "").trim();
-      item.location = (document.getElementById("gp_loc_" + id)?.value || "").trim();
-      item.note = (document.getElementById("gp_note_" + id)?.value || "").trim();
-      ui.flippedIds.delete(id);
-      refreshAll();
-      notify("Polaroid salva!");
-    }
-
-    function hidePhoto(id) {
-      const p = ensureState();
-      if (!p.hiddenIds.includes(id)) p.hiddenIds.push(id);
-      p.coverIds = p.coverIds.filter((c) => c !== id);
-      p.count = getVisibleItems(p, false).length;
-      ui.flippedIds.delete(id);
-      refreshAll();
-      notify("Foto ocultada do mural (você pode restaurar acima).");
-    }
-
-    function restoreHidden() {
-      const p = ensureState();
-      p.hiddenIds = [];
-      p.count = getVisibleItems(p, false).length;
-      refreshAll();
-      notify("Fotos ocultas restauradas!");
-    }
-
-    function setFavFilter(flag) {
-      ui.favOnly = Boolean(flag);
-      refreshModalOnly();
-    }
-
-    function toggleRetro() {
-      ui.retro = !ui.retro;
-      refreshModalOnly();
-      if (ui.lbOpen) renderLightbox();
-    }
-
-    function onImgError(img, compact) {
-      img.onerror = null;
-      const msg = compact ? "↻ Atualizar" : "Link expirado — clique em ↻ Atualizar álbum";
-      img.outerHTML = `<div class="gp-photo-error">${msg}</div>`;
-    }
-
-    function ensureLightboxEl() {
-      let el = document.getElementById("gpLightbox");
-      if (el) return el;
-      el = document.createElement("div");
-      el.id = "gpLightbox";
-      el.className = "gp-lightbox";
-      el.addEventListener("click", (e) => {
-        if (e.target === el) closeLightbox();
-      });
-      document.body.appendChild(el);
-
-      document.addEventListener("keydown", (e) => {
-        if (!ui.lbOpen) return;
-        if (e.key === "Escape") closeLightbox();
-        else if (e.key === "ArrowLeft") stepLightbox(-1);
-        else if (e.key === "ArrowRight") stepLightbox(1);
-      });
-      return el;
-    }
-
-    function renderLightbox() {
-      const el = ensureLightboxEl();
-      const list = getVisibleItems(ensureState(), ui.favOnly);
-      if (!list.length) {
-        closeLightbox();
-        return;
-      }
-      ui.lbIndex = ((ui.lbIndex % list.length) + list.length) % list.length;
-      const it = list[ui.lbIndex];
-      const meta = [it.date, it.location].filter(Boolean).join(" • ");
-
-      el.innerHTML = `
-        <button type="button" class="gp-lb-nav prev" onclick="PolaroidAlbum.stepLightbox(-1)">‹</button>
-        <div class="gp-lb-stage ${ui.retro ? "gp-retro-on" : ""}">
-          <div class="gp-lb-frame">
-            <div class="gp-photo-wrap" style="cursor:default;background:transparent;">
-              <img class="gp-photo-img" src="${_esc(it.baseUrl)}=w1600" alt="${_esc(it.caption || "Foto")}"
-                   referrerpolicy="no-referrer" onerror="PolaroidAlbum.onImgError(this, false)" />
-            </div>
-            <div class="gp-lb-meta">
-              <strong>${_esc(it.caption || "Memória " + (ui.lbIndex + 1))}</strong>
-              <span>${_esc([meta, it.note].filter(Boolean).join(" — ") || `${ui.lbIndex + 1} de ${list.length}`)}</span>
-            </div>
-          </div>
-          <div class="gp-lb-controls">
-            <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.toggleFav('${it.id}')">
-              ${it.favorite ? "★ Favorita" : "☆ Favoritar"}
-            </button>
-            <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.toggleRetro()">
-              ${ui.retro ? "🎞 Retrô: ON" : "🎞 Retrô"}
-            </button>
-            <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.toggleSlideshow()">
-              ${ui.lbTimer ? "⏸ Pausar" : "▶ Slideshow"}
-            </button>
-            <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.closeLightbox()">✕ Fechar</button>
-          </div>
-        </div>
-        <button type="button" class="gp-lb-nav next" onclick="PolaroidAlbum.stepLightbox(1)">›</button>
-      `;
-    }
-
-    function openLightbox(id) {
-      const list = getVisibleItems(ensureState(), ui.favOnly);
-      const idx = list.findIndex((it) => it.id === id);
-      if (idx === -1) return;
-      ui.lbIndex = idx;
-      ui.lbOpen = true;
-      ensureLightboxEl().classList.add("open");
-      renderLightbox();
-    }
-
-    function stepLightbox(delta) {
-      ui.lbIndex += delta;
-      renderLightbox();
-    }
-
-    function stopSlideshow() {
-      if (ui.lbTimer) {
-        clearInterval(ui.lbTimer);
-        ui.lbTimer = null;
-      }
-    }
-
-    function toggleSlideshow() {
-      if (ui.lbTimer) stopSlideshow();
-      else ui.lbTimer = setInterval(() => stepLightbox(1), 4000);
-      renderLightbox();
-    }
-
-    function startSlideshow() {
-      const list = getVisibleItems(ensureState(), ui.favOnly);
-      if (!list.length) return;
-      openLightbox(list[0].id);
-      if (!ui.lbTimer) {
-        ui.lbTimer = setInterval(() => stepLightbox(1), 4000);
-        renderLightbox();
-      }
-    }
-
-    function closeLightbox() {
-      stopSlideshow();
-      ui.lbOpen = false;
-      const el = document.getElementById("gpLightbox");
-      if (el) el.classList.remove("open");
-    }
-
-    return {
-      buildCardContentHtml,
-      buildDetailHtml,
-      loadFromInput,
-      shuffleCover,
-      toggleFav,
-      toggleFlip,
-      saveMeta,
-      hidePhoto,
-      restoreHidden,
-      setFavFilter,
-      toggleRetro,
-      onImgError,
-      openLightbox,
-      stepLightbox,
-      startSlideshow,
-      toggleSlideshow,
-      closeLightbox
-    };
-  })();
-  window.PolaroidAlbum = PolaroidAlbum;
 
   (function () {
     "use strict";
@@ -4509,6 +3971,544 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
     }
     window.importYtMusicTakeout = importYtMusicTakeout;
 
+    const GPHOTOS_WORKER_URL = "https://polaroids-proxy.juuniinhoo-negreiros.workers.dev/";
+
+    const PolaroidAlbum = (() => {
+      const ui = {
+        favOnly: false,
+        retro: false,
+        flippedIds: new Set(),
+        lbOpen: false,
+        lbIndex: 0,
+        lbTimer: null
+      };
+
+      const _esc = (s) =>
+        typeof esc === "function"
+          ? esc(s)
+          : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+      function notify(msg, ms) {
+        if (typeof showToast === "function") showToast(msg, ms);
+        else console.log("[PolaroidAlbum]", msg);
+      }
+
+      function isValidAlbumUrl(raw) {
+        try {
+          const u = new URL(String(raw || "").trim());
+          if (u.protocol !== "https:") return false;
+          return (
+            (u.hostname === "photos.app.goo.gl" && u.pathname.length > 1) ||
+            (u.hostname === "photos.google.com" && u.pathname.startsWith("/share/"))
+          );
+        } catch {
+          return false;
+        }
+      }
+
+      function isValidGpImage(raw) {
+        return typeof raw === "string" && /^https:\/\/lh3\.googleusercontent\.com\/pw\/[A-Za-z0-9_-]+$/.test(raw);
+      }
+
+      function hashRotation(id, span = 4.2) {
+        let h = 0;
+        const s = String(id || "");
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+        const pct = ((Math.abs(h) % 100) / 50) - 1; // -1 a +1
+        return Number((pct * span).toFixed(1));
+      }
+
+      function ensureState() {
+        const y = getYearData();
+        y.photos = y.photos && typeof y.photos === "object" ? y.photos : {};
+        const p = y.photos;
+        if (typeof p.albumUrl !== "string") p.albumUrl = "";
+        if (typeof p.title !== "string") p.title = "";
+        if (!Array.isArray(p.items)) p.items = [];
+        if (!Array.isArray(p.hiddenIds)) p.hiddenIds = [];
+        if (!Array.isArray(p.coverIds)) p.coverIds = [];
+        return p;
+      }
+
+      function getVisibleItems(p, applyFavFilter = false) {
+        const hidden = new Set(Array.isArray(p.hiddenIds) ? p.hiddenIds : []);
+        let list = (Array.isArray(p.items) ? p.items : []).filter((it) => it && isValidGpImage(it.baseUrl) && !hidden.has(it.id));
+        if (applyFavFilter) list = list.filter((it) => Boolean(it.favorite));
+        return list;
+      }
+
+      function pickCoverItems(p) {
+        const all = getVisibleItems(p, false);
+        if (!all.length) return [];
+        const byId = new Map(all.map((it) => [it.id, it]));
+        const saved = (p.coverIds || []).map((id) => byId.get(id)).filter(Boolean);
+        if (saved.length >= Math.min(3, all.length)) return saved.slice(0, 3);
+        const favs = all.filter((it) => it.favorite);
+        const pool = favs.length >= 3 ? favs : all;
+        return pool.slice(0, 3);
+      }
+
+      function refreshAll() {
+        if (typeof persistLocalState === "function") persistLocalState();
+        if (typeof renderHero === "function") renderHero();
+        if (typeof renderGrid === "function") renderGrid();
+        const modal = document.getElementById("detailModal");
+        if (modal?.classList.contains("open") && typeof currentDetailCat !== "undefined" && currentDetailCat === "photos") {
+          document.getElementById("detailBody").innerHTML = buildDetailHtml(ensureState());
+        }
+      }
+
+      function refreshModalOnly() {
+        const modal = document.getElementById("detailModal");
+        if (modal?.classList.contains("open") && typeof currentDetailCat !== "undefined" && currentDetailCat === "photos") {
+          const body = document.getElementById("detailBody");
+          const prevWall = body.querySelector(".gp-wall");
+          const scrollTop = prevWall ? prevWall.scrollTop : 0;
+          body.innerHTML = buildDetailHtml(ensureState());
+          const nextWall = body.querySelector(".gp-wall");
+          if (nextWall) nextWall.scrollTop = scrollTop;
+        }
+      }
+
+      function buildCardContentHtml(rawPhotos) {
+        const p = rawPhotos && typeof rawPhotos === "object" ? rawPhotos : {};
+        const all = getVisibleItems(p, false);
+        const favCount = all.filter((it) => it.favorite).length;
+        const cover = pickCoverItems(p);
+
+        if (!cover.length) {
+          return `
+            <div class="gp-stack">
+              <div class="gp-stack-empty">
+                <span style="font-size:26px;">📸</span>
+                <span>Cole o link do seu álbum no modal</span>
+              </div>
+            </div>
+          `;
+        }
+
+        // Ordena para o 3º item ficar por cima da pilha
+        const ordered = cover.length === 3 ? [cover[1], cover[2], cover[0]] : cover;
+        const stackHtml = ordered
+          .map(
+            (it) => `
+            <div class="gp-stack-item">
+              <img src="${_esc(it.baseUrl)}=w400" alt="" loading="lazy" referrerpolicy="no-referrer"
+                   onerror="PolaroidAlbum.onImgError(this, true)" />
+              <span>${_esc(it.caption || p.title || "Memória")}</span>
+            </div>`
+          )
+          .join("");
+
+        return `
+          <div class="gp-stack">${stackHtml}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-secondary);">
+            <span>${all.length} foto(s)${favCount ? ` • ★ ${favCount}` : ""}</span>
+            <button type="button" class="btn btn-sm"
+                    onclick="event.stopPropagation(); PolaroidAlbum.shuffleCover();">↻ Sortear capa</button>
+          </div>
+        `;
+      }
+
+      function buildDetailHtml(rawPhotos) {
+        const p = rawPhotos && typeof rawPhotos === "object" ? rawPhotos : {};
+        const all = getVisibleItems(p, false);
+        const favCount = all.filter((it) => it.favorite).length;
+        const shown = getVisibleItems(p, ui.favOnly);
+        const hiddenCount = Array.isArray(p.hiddenIds) ? p.hiddenIds.length : 0;
+        const albumHref = isValidAlbumUrl(p.albumUrl) ? p.albumUrl : "";
+
+        const toolbar = `
+          <div class="gp-toolbar">
+            <div class="gp-url-row">
+              <input type="url" id="gpAlbumUrlInput" class="input"
+                     value="${_esc(p.albumUrl || "")}"
+                     placeholder="https://photos.app.goo.gl/..." />
+              <button type="button" class="btn btn-sm btn-primary" onclick="PolaroidAlbum.loadFromInput()">
+                ${all.length ? "↻ Atualizar álbum" : "📸 Carregar álbum"}
+              </button>
+              ${albumHref ? `<a href="${_esc(albumHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="text-decoration:none;">↗ Abrir no Photos</a>` : ""}
+            </div>
+            <div class="help-txt">
+              No Google Photos, qualquer pessoa com o link do álbum pode visualizar as fotos — crie um álbum só com o que quiser compartilhar.
+            </div>
+            ${all.length ? `
+              <div class="gp-controls-row">
+                <div class="gp-chip-group">
+                  <button type="button" class="gp-chip ${!ui.favOnly ? "active" : ""}" onclick="PolaroidAlbum.setFavFilter(false)">
+                    Todas (${all.length})
+                  </button>
+                  <button type="button" class="gp-chip ${ui.favOnly ? "active" : ""}" onclick="PolaroidAlbum.setFavFilter(true)">
+                    ★ Favoritas (${favCount})
+                  </button>
+                  <button type="button" class="gp-chip ${ui.retro ? "active" : ""}" onclick="PolaroidAlbum.toggleRetro()">
+                    ${ui.retro ? "🎞 Filme retrô: ON" : "🎞 Filme retrô"}
+                  </button>
+                </div>
+                <div class="gp-chip-group">
+                  ${hiddenCount ? `<button type="button" class="gp-chip" onclick="PolaroidAlbum.restoreHidden()">Restaurar ocultas (${hiddenCount})</button>` : ""}
+                  ${shown.length ? `<button type="button" class="btn btn-sm" onclick="PolaroidAlbum.startSlideshow()">▶ Slideshow</button>` : ""}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        if (!all.length) {
+          return `
+            ${toolbar}
+            <div style="text-align:center;padding:34px 16px;color:var(--text-muted);font-size:13px;">
+              Cole o link de um álbum compartilhado do Google Photos acima para montar seu mural de Polaroids sem copiar nenhuma imagem.
+            </div>
+          `;
+        }
+
+        if (!shown.length) {
+          return `
+            ${toolbar}
+            <div style="text-align:center;padding:28px 16px;color:var(--text-muted);font-size:13px;">
+              Nenhuma foto marcada como favorita ainda. Clique na estrela ★ de uma Polaroid para destacá-la.
+            </div>
+          `;
+        }
+
+        const cards = shown
+          .map((it) => {
+            const rot = Number.isFinite(Number(it.rotation)) ? Number(it.rotation) : hashRotation(it.id);
+            const tapeRot = hashRotation(it.id + "_tape", 5);
+            const isFlipped = ui.flippedIds.has(it.id);
+            const subMeta = [it.date, it.location].filter(Boolean).join(" • ");
+
+            return `
+              <div class="gp-polaroid-slot" style="--rot:${rot}deg;--tape-rot:${tapeRot}deg;">
+                <div class="gp-tape"></div>
+                <div class="gp-polaroid-inner ${isFlipped ? "is-flipped" : ""}" id="gp_inner_${it.id}">
+                  <div class="gp-face gp-face-front">
+                    <div class="gp-photo-wrap" onclick="PolaroidAlbum.openLightbox('${it.id}')">
+                      <img class="gp-photo-img" src="${_esc(it.baseUrl)}=w640" alt="${_esc(it.caption || "Foto")}"
+                           loading="lazy" referrerpolicy="no-referrer"
+                           onerror="PolaroidAlbum.onImgError(this, false)" />
+                      <div class="gp-card-actions" onclick="event.stopPropagation()">
+                        <button type="button" class="gp-icon-btn ${it.favorite ? "fav-active" : ""}"
+                                title="Favoritar" onclick="PolaroidAlbum.toggleFav('${it.id}')">★</button>
+                        <button type="button" class="gp-icon-btn"
+                                title="Virar e editar" onclick="PolaroidAlbum.toggleFlip('${it.id}')">↻</button>
+                      </div>
+                    </div>
+                    <div class="gp-caption-bar" onclick="PolaroidAlbum.toggleFlip('${it.id}')" title="Clique para editar legenda e nota">
+                      <div class="gp-caption-text">${_esc(it.caption || "Sem legenda")}</div>
+                      ${subMeta ? `<div class="gp-caption-sub">${_esc(subMeta)}</div>` : ""}
+                    </div>
+                  </div>
+
+                  <div class="gp-face gp-face-back">
+                    <label><strong>Legenda</strong>
+                      <input type="text" class="gp-back-input" id="gp_cap_${it.id}" value="${_esc(it.caption || "")}" placeholder="Ex.: Tarde inesquecível" />
+                    </label>
+                    <div style="display:flex;gap:6px;">
+                      <label style="flex:1;"><strong>Data</strong>
+                        <input type="text" class="gp-back-input" id="gp_date_${it.id}" value="${_esc(it.date || "")}" placeholder="14/07/2026" />
+                      </label>
+                      <label style="flex:1;"><strong>Local</strong>
+                        <input type="text" class="gp-back-input" id="gp_loc_${it.id}" value="${_esc(it.location || "")}" placeholder="Opcional" />
+                      </label>
+                    </div>
+                    <label style="flex:1;display:flex;flex-direction:column;gap:2px;"><strong>História / Nota</strong>
+                      <textarea class="gp-back-textarea" id="gp_note_${it.id}" placeholder="O que tornou esse momento especial?">${_esc(it.note || "")}</textarea>
+                    </label>
+                    <div class="gp-back-row">
+                      <button type="button" class="gp-back-btn danger" onclick="PolaroidAlbum.hidePhoto('${it.id}')">Ocultar</button>
+                      <div style="display:flex;gap:5px;">
+                        <button type="button" class="gp-back-btn" onclick="PolaroidAlbum.toggleFlip('${it.id}')">Voltar</button>
+                        <button type="button" class="gp-back-btn primary" onclick="PolaroidAlbum.saveMeta('${it.id}')">Salvar</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        return `
+          ${toolbar}
+          <div class="gp-wall ${ui.retro ? "gp-retro-on" : ""}">${cards}</div>
+        `;
+      }
+
+      async function loadFromInput() {
+        const input = document.getElementById("gpAlbumUrlInput");
+        const albumUrl = (input?.value || "").trim();
+
+        if (!GPHOTOS_WORKER_URL || GPHOTOS_WORKER_URL.includes("NOME-DO-WORKER")) {
+          notify("Configure a constante GPHOTOS_WORKER_URL com a URL do seu Cloudflare Worker.", 4200);
+          return;
+        }
+        if (!isValidAlbumUrl(albumUrl)) {
+          notify("Cole um link válido de álbum do Google Photos (photos.app.goo.gl ou photos.google.com/share/).", 3800);
+          input?.focus();
+          return;
+        }
+
+        notify("Buscando fotos do álbum…");
+
+        try {
+          const res = await fetch(`${GPHOTOS_WORKER_URL.replace(/\/+$/, "")}?url=${encodeURIComponent(albumUrl)}`);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+          }
+          if (!Array.isArray(data.photos) || !data.photos.length) {
+            throw new Error(data.warning || "Nenhuma foto encontrada nesse álbum.");
+          }
+
+          const p = ensureState();
+          const sameAlbum = p.albumUrl === albumUrl;
+          const prevById = new Map((p.items || []).map((it) => [it.id, it]));
+
+          p.albumUrl = albumUrl;
+          p.title = data.title || p.title || "Memórias do Ano";
+          p.syncedAt = new Date().toISOString();
+          if (!sameAlbum) {
+            p.hiddenIds = [];
+            p.coverIds = [];
+            ui.flippedIds.clear();
+          }
+
+          p.items = data.photos
+            .filter((ph) => isValidGpImage(ph.baseUrl))
+            .map((ph) => {
+              const prev = prevById.get(ph.id);
+              return {
+                id: ph.id,
+                baseUrl: ph.baseUrl,
+                caption: prev?.caption || "",
+                date: prev?.date || "",
+                location: prev?.location || "",
+                note: prev?.note || "",
+                favorite: Boolean(prev?.favorite),
+                rotation: Number.isFinite(Number(prev?.rotation)) ? Number(prev.rotation) : hashRotation(ph.id)
+              };
+            });
+
+          p.count = getVisibleItems(p, false).length;
+          refreshAll();
+          notify(`✨ ${p.count} Polaroids carregadas de "${p.title}"!`, 3800);
+        } catch (err) {
+          console.error("Erro Google Photos:", err);
+          notify("Erro ao carregar álbum: " + err.message, 4500);
+        }
+      }
+
+      function shuffleCover() {
+        const p = ensureState();
+        const all = getVisibleItems(p, false);
+        if (all.length <= 1) return;
+        const favs = all.filter((it) => it.favorite);
+        const pool = (favs.length >= 3 ? favs : all).slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        p.coverIds = pool.slice(0, 3).map((it) => it.id);
+        refreshAll();
+        notify("Capa sorteada!");
+      }
+
+      function toggleFav(id) {
+        const p = ensureState();
+        const item = p.items.find((it) => it.id === id);
+        if (!item) return;
+        item.favorite = !item.favorite;
+        if (typeof persistLocalState === "function") persistLocalState();
+        if (typeof renderGrid === "function") renderGrid();
+        refreshModalOnly();
+        if (ui.lbOpen) renderLightbox();
+      }
+
+      function toggleFlip(id) {
+        if (ui.flippedIds.has(id)) ui.flippedIds.delete(id);
+        else ui.flippedIds.add(id);
+        const el = document.getElementById("gp_inner_" + id);
+        if (el) el.classList.toggle("is-flipped", ui.flippedIds.has(id));
+      }
+
+      function saveMeta(id) {
+        const p = ensureState();
+        const item = p.items.find((it) => it.id === id);
+        if (!item) return;
+        item.caption = (document.getElementById("gp_cap_" + id)?.value || "").trim();
+        item.date = (document.getElementById("gp_date_" + id)?.value || "").trim();
+        item.location = (document.getElementById("gp_loc_" + id)?.value || "").trim();
+        item.note = (document.getElementById("gp_note_" + id)?.value || "").trim();
+        ui.flippedIds.delete(id);
+        refreshAll();
+        notify("Polaroid salva!");
+      }
+
+      function hidePhoto(id) {
+        const p = ensureState();
+        if (!p.hiddenIds.includes(id)) p.hiddenIds.push(id);
+        p.coverIds = p.coverIds.filter((c) => c !== id);
+        p.count = getVisibleItems(p, false).length;
+        ui.flippedIds.delete(id);
+        refreshAll();
+        notify("Foto ocultada do mural (você pode restaurar acima).");
+      }
+
+      function restoreHidden() {
+        const p = ensureState();
+        p.hiddenIds = [];
+        p.count = getVisibleItems(p, false).length;
+        refreshAll();
+        notify("Fotos ocultas restauradas!");
+      }
+
+      function setFavFilter(flag) {
+        ui.favOnly = Boolean(flag);
+        refreshModalOnly();
+      }
+
+      function toggleRetro() {
+        ui.retro = !ui.retro;
+        refreshModalOnly();
+        if (ui.lbOpen) renderLightbox();
+      }
+
+      function onImgError(img, compact) {
+        img.onerror = null;
+        const msg = compact ? "↻ Atualizar" : "Link expirado — clique em ↻ Atualizar álbum";
+        img.outerHTML = `<div class="gp-photo-error">${msg}</div>`;
+      }
+
+      function ensureLightboxEl() {
+        let el = document.getElementById("gpLightbox");
+        if (el) return el;
+        el = document.createElement("div");
+        el.id = "gpLightbox";
+        el.className = "gp-lightbox";
+        el.addEventListener("click", (e) => {
+          if (e.target === el) closeLightbox();
+        });
+        document.body.appendChild(el);
+
+        document.addEventListener("keydown", (e) => {
+          if (!ui.lbOpen) return;
+          if (e.key === "Escape") closeLightbox();
+          else if (e.key === "ArrowLeft") stepLightbox(-1);
+          else if (e.key === "ArrowRight") stepLightbox(1);
+        });
+        return el;
+      }
+
+      function renderLightbox() {
+        const el = ensureLightboxEl();
+        const list = getVisibleItems(ensureState(), ui.favOnly);
+        if (!list.length) {
+          closeLightbox();
+          return;
+        }
+        ui.lbIndex = ((ui.lbIndex % list.length) + list.length) % list.length;
+        const it = list[ui.lbIndex];
+        const meta = [it.date, it.location].filter(Boolean).join(" • ");
+
+        el.innerHTML = `
+          <button type="button" class="gp-lb-nav prev" onclick="PolaroidAlbum.stepLightbox(-1)">‹</button>
+          <div class="gp-lb-stage ${ui.retro ? "gp-retro-on" : ""}">
+            <div class="gp-lb-frame">
+              <div class="gp-photo-wrap" style="cursor:default;background:transparent;">
+                <img class="gp-photo-img" src="${_esc(it.baseUrl)}=w1600" alt="${_esc(it.caption || "Foto")}"
+                     referrerpolicy="no-referrer" onerror="PolaroidAlbum.onImgError(this, false)" />
+              </div>
+              <div class="gp-lb-meta">
+                <strong>${_esc(it.caption || "Memória " + (ui.lbIndex + 1))}</strong>
+                <span>${_esc([meta, it.note].filter(Boolean).join(" — ") || `${ui.lbIndex + 1} de ${list.length}`)}</span>
+              </div>
+            </div>
+            <div class="gp-lb-controls">
+              <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.toggleFav('${it.id}')">
+                ${it.favorite ? "★ Favorita" : "☆ Favoritar"}
+              </button>
+              <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.toggleRetro()">
+                ${ui.retro ? "🎞 Retrô: ON" : "🎞 Retrô"}
+              </button>
+              <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.toggleSlideshow()">
+                ${ui.lbTimer ? "⏸ Pausar" : "▶ Slideshow"}
+              </button>
+              <button type="button" class="btn btn-sm" onclick="PolaroidAlbum.closeLightbox()">✕ Fechar</button>
+            </div>
+          </div>
+          <button type="button" class="gp-lb-nav next" onclick="PolaroidAlbum.stepLightbox(1)">›</button>
+        `;
+      }
+
+      function openLightbox(id) {
+        const list = getVisibleItems(ensureState(), ui.favOnly);
+        const idx = list.findIndex((it) => it.id === id);
+        if (idx === -1) return;
+        ui.lbIndex = idx;
+        ui.lbOpen = true;
+        ensureLightboxEl().classList.add("open");
+        renderLightbox();
+      }
+
+      function stepLightbox(delta) {
+        ui.lbIndex += delta;
+        renderLightbox();
+      }
+
+      function stopSlideshow() {
+        if (ui.lbTimer) {
+          clearInterval(ui.lbTimer);
+          ui.lbTimer = null;
+        }
+      }
+
+      function toggleSlideshow() {
+        if (ui.lbTimer) stopSlideshow();
+        else ui.lbTimer = setInterval(() => stepLightbox(1), 4000);
+        renderLightbox();
+      }
+
+      function startSlideshow() {
+        const list = getVisibleItems(ensureState(), ui.favOnly);
+        if (!list.length) return;
+        openLightbox(list[0].id);
+        if (!ui.lbTimer) {
+          ui.lbTimer = setInterval(() => stepLightbox(1), 4000);
+          renderLightbox();
+        }
+      }
+
+      function closeLightbox() {
+        stopSlideshow();
+        ui.lbOpen = false;
+        const el = document.getElementById("gpLightbox");
+        if (el) el.classList.remove("open");
+      }
+
+      return {
+        buildCardContentHtml,
+        buildDetailHtml,
+        loadFromInput,
+        shuffleCover,
+        toggleFav,
+        toggleFlip,
+        saveMeta,
+        hidePhoto,
+        restoreHidden,
+        setFavFilter,
+        toggleRetro,
+        onImgError,
+        openLightbox,
+        stepLightbox,
+        startSlideshow,
+        toggleSlideshow,
+        closeLightbox
+      };
+    })();
+    window.PolaroidAlbum = PolaroidAlbum;
+
     async function loadCoversMap() {
       if (coversMapCache) return coversMapCache;
       try {
@@ -6093,7 +6093,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
             </div>
 
           ${PolaroidAlbum.buildCardContentHtml(y.photos)}
-          
+
             <div class="card-footer"><span class="highlight">${esc(y.photos.favoriteAlbum)}</span><span class="card-cta">GALERIA →</span></div>
           </article>
         `);
