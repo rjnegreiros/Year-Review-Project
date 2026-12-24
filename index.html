@@ -3487,7 +3487,7 @@
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div class="card-tag">🎮 Jogos do ano (${fmtNum(items.length)})</div>
-            <span id="xboxFeaturedCountLabel" class="help-txt">${getXboxFeaturedIds(x).length}/8 fixados no card</span>
+            <span id="xboxFeaturedCountLabel" class="help-txt">${getXboxFeaturedIds(getYearData()).length}/8 fixados no card</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <input type="text" id="xboxGamesSearch" class="input"
@@ -5065,6 +5065,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
     }
 
     return shown.map((it) => renderItemRow(it, kind, year, pinnedSet)).join("");
+  }
       function buildDetailHtml(rawMal) {
         const m = rawMal && typeof rawMal === "object" ? rawMal : {};
         const year = getActiveYear();
