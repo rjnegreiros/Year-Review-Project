@@ -3,207 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Política de privacidade do NEXUS Retrospectiva Geek." />
   <title>Política de Privacidade // NEXUS Retrospectiva Geek</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-base: #07090f;
-      --bg-elevated: #0e1320;
-      --bg-card: rgba(16, 22, 38, 0.82);
-      --bg-glass: rgba(255, 255, 255, 0.04);
-      --border-subtle: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-main: #7c3aed;
-      --accent-alt: #06b6d4;
-      --ambient-color: rgba(124, 58, 237, 0.22);
-      --radius-lg: 20px;
-      --radius-md: 12px;
-      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; min-height: 100%; scroll-behavior: smooth; }
-    body {
-      background: var(--bg-base);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      line-height: 1.65;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: -2;
-      background:
-        radial-gradient(circle at 15% 15%, var(--ambient-color), transparent 42%),
-        radial-gradient(circle at 85% 20%, rgba(6, 182, 212, 0.14), transparent 38%);
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      background: rgba(7, 9, 15, 0.85);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .topbar-inner {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      color: inherit;
-    }
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent-main), var(--accent-alt));
-      display: grid;
-      place-items: center;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 18px;
-      color: #fff;
-    }
-    .brand-title {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: 0.04em;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-glass);
-      color: var(--text-primary);
-      font-size: 13px;
-      font-weight: 500;
-      text-decoration: none;
-      transition: all 0.2s ease;
-    }
-    .btn:hover {
-      border-color: var(--border-strong);
-      background: rgba(255, 255, 255, 0.09);
-    }
-
-    .container {
-      max-width: 960px;
-      margin: 36px auto 64px;
-      padding: 0 20px;
-    }
-    .doc-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 36px 40px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
-    }
-    .doc-badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      background: rgba(124, 58, 237, 0.2);
-      border: 1px solid rgba(124, 58, 237, 0.45);
-      color: #c4b5fd;
-      margin-bottom: 14px;
-    }
-    h1 {
-      font-family: var(--font-display);
-      font-size: clamp(26px, 4vw, 36px);
-      margin: 0 0 8px;
-      line-height: 1.15;
-    }
-    .meta {
-      font-size: 13px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-      margin-bottom: 28px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    h2 {
-      font-family: var(--font-display);
-      font-size: 20px;
-      color: var(--accent-alt);
-      margin: 28px 0 10px;
-    }
-    p, li {
-      color: var(--text-secondary);
-      font-size: 14.5px;
-    }
-    ul {
-      padding-left: 20px;
-      margin: 8px 0 16px;
-    }
-    li { margin-bottom: 6px; }
-    strong { color: var(--text-primary); }
-    a { color: #38bdf8; }
-    code {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 2px 6px;
-      border-radius: 6px;
-      color: #e2e8f0;
-      border: 1px solid var(--border-subtle);
-    }
-    .highlight-box {
-      background: rgba(6, 182, 212, 0.08);
-      border-left: 4px solid var(--accent-alt);
-      padding: 14px 18px;
-      border-radius: 0 var(--radius-md) var(--radius-md) 0;
-      margin: 18px 0;
-      font-size: 14px;
-      color: var(--text-primary);
-    }
-    .footer {
-      max-width: 960px;
-      margin: 0 auto 36px;
-      padding: 0 20px;
-      font-size: 12.5px;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    @media (max-width: 640px) {
-      .doc-card { padding: 24px 20px; }
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="privacy-page">
   <header class="topbar">
     <div class="topbar-inner">
       <a href="./index.html" class="brand">
@@ -232,7 +39,7 @@
       </p>
 
       <div class="highlight-box">
-        <strong>Resumo transparente:</strong> O NEXUS não possui servidor próprio (backend) com banco de dados de usuários, não coleta dados pessoais para fins comerciais, não exibe anúncios e não utiliza rastreadores de terceiros para perfilamento. Todos os seus dados ficam salvos no seu próprio navegador ou, se você optar por conectar sua conta, diretamente na pasta privada do seu Google Drive.
+        <strong>Resumo transparente:</strong> O NEXUS não possui servidor próprio (backend) com banco de dados de usuários, não coleta dados pessoais para fins comerciais, não exibe anúncios e não utiliza rastreadores de terceiros para perfilamento. Os dados da retrospectiva ficam salvos no seu navegador e, se você conectar sua conta, na pasta privada do aplicativo no seu Google Drive. Consultas a serviços externos passam por proxies (Cloudflare Workers), conforme a seção 4.
       </div>
 
       <h2>1. Quais dados são tratados</h2>
@@ -241,14 +48,14 @@
         <li><strong>Dados de retrospectiva pessoal:</strong> registros inseridos manualmente no editor CMS ou importados/sincronizados sob demanda (livros, filmes, séries, animes, mangás, jogos Steam/Xbox, histórico local de Takeout do YouTube Music e legendas/referências do álbum de fotos).</li>
         <li><strong>Preferências de interface:</strong> tema visual selecionado, filtros ativos, modo de visualização e estado de desbloqueio de easter eggs.</li>
         <li><strong>Identificadores opcionais de integrações:</strong> Steam ID, usuário do Trakt, gamertag/XUID do Xbox, usuário do MyAnimeList ou link público de álbum do Google Photos informados por você para consulta sob demanda.</li>
-        <li><strong>Dados de conta Google (opcional):</strong> caso você utilize o botão <em>"Entrar com Google"</em>, o aplicativo acessa temporariamente seu nome, e-mail e foto de perfil (escopos <code>userinfo.profile</code> e <code>userinfo.email</code>) apenas para exibir sua identificação na barra superior.</li>
+        <li><strong>Dados de conta Google (opcional):</strong> caso você utilize o botão <em>"Entrar com Google"</em>, o aplicativo obtém seu nome, e-mail e foto de perfil (escopos <code>userinfo.profile</code> e <code>userinfo.email</code>) para exibir sua identificação. Esses dados ficam salvos no navegador até você sair da conta, e o e-mail também é incluído no arquivo de backup do seu Drive.</li>
       </ul>
 
       <h2>2. Armazenamento Local e Sincronização em Nuvem</h2>
       <p>O armazenamento ocorre em duas camadas controladas integralmente pelo usuário:</p>
       <ul>
-        <li><strong>LocalStorage do Navegador:</strong> os dados da retrospectiva, preferências, caches locais de consultas/mapas (como nomes de jogos, gamertag, usuário Trakt e mapeamento de músicas) e, quando conectado, o token temporário da sessão Google são armazenados localmente no dispositivo do usuário (chaves como <code>nexus_retrospectiva_v2_data</code> e <code>nexus_retrospectiva_v2_prefs</code>).</li>
-        <li><strong>Google Drive (<code>drive.appdata</code>):</strong> quando o login Google é ativado, o aplicativo solicita permissão apenas para o escopo restrito <code>https://www.googleapis.com/auth/drive.appdata</code>. Isso permite criar e atualizar o arquivo de backup <code>nexus-retrospectiva-data.json</code> na <strong>pasta oculta de dados do aplicativo</strong> dentro do seu próprio Google Drive, sem acesso a nenhum outro arquivo pessoal seu.</li>
+        <li><strong>LocalStorage do Navegador:</strong> os dados da retrospectiva, preferências, caches locais de consultas/mapas (como nomes de jogos, gamertag, lista do MyAnimeList e mapeamento de músicas) e, quando conectado, o token temporário da sessão Google são armazenados localmente no dispositivo do usuário (chaves como <code>nexus_retrospectiva_v2_data</code> e <code>nexus_retrospectiva_v2_prefs</code>).</li>
+        <li><strong>Google Drive (<code>drive.appdata</code>):</strong> quando o login Google é ativado, o aplicativo solicita os escopos de perfil e e-mail (seção 1) e, para o Drive, apenas <code>https://www.googleapis.com/auth/drive.appdata</code>. Isso permite criar e atualizar o arquivo de backup <code>nexus-retrospectiva-data.json</code> na <strong>pasta oculta de dados do aplicativo</strong> dentro do seu próprio Google Drive, sem acesso a nenhum outro arquivo pessoal seu.</li>
       </ul>
       <p>
         O uso de informações recebidas das APIs do Google está em conformidade com a
@@ -264,34 +71,35 @@
       <ul>
         <li><strong>GitHub Pages (GitHub Inc.):</strong> hospedagem estática dos arquivos da página, sujeita à <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">Declaração de Privacidade do GitHub</a>.</li>
         <li><strong>Google Identity Services &amp; Google Drive API:</strong> utilizados somente se você optar por fazer login e sincronizar sua retrospectiva na nuvem.</li>
-        <li><strong>Google Fonts / YouTube Embed (opcional):</strong> o carregamento de fontes e a incorporação de links/capas do YouTube Music seguem as políticas de privacidade do Google.</li>
+        <li><strong>Google Fonts:</strong> as fontes são carregadas de servidores do Google em toda visita.</li>
+        <li><strong>Imagens de capas e fotos:</strong> o navegador as carrega diretamente de servidores como Steam, Trakt, MyAnimeList, Xbox, YouTube, Google Drive e Google Photos (ou do endereço que você informar), que recebem dados técnicos como seu endereço IP.</li>
         <li><strong>Steam Replay (Cloudflare Worker):</strong> quando você informa um Steam ID ou link de retrospectiva, o Worker proxy (<code>steam-replay-proxy.juuniinhoo-negreiros.workers.dev</code>) consulta os dados públicos da sua retrospectiva Steam e nomes de jogos apenas para exibição local.</li>
-        <li><strong>Trakt (Cloudflare Worker &amp; API):</strong> quando você autentica e sincroniza filmes e séries, o Worker proxy (<code>trackt.juuniinhoo-negreiros.workers.dev</code>) intermedeia a consulta ao histórico e metadados de filmes/séries na API do Trakt.</li>
+        <li><strong>Trakt (Cloudflare Worker &amp; API):</strong> ao sincronizar filmes e séries, o Worker proxy (<code>trackt.juuniinhoo-negreiros.workers.dev</code>) consulta o histórico e os metadados na API do Trakt, usando a conta autorizada no próprio Worker.</li>
         <li><strong>Xbox / OpenXBL (Cloudflare Worker):</strong> quando você informa um gamertag ou XUID, o Worker proxy (<code>xbox-proxy.juuniinhoo-negreiros.workers.dev</code>) consulta jogos e conquistas via OpenXBL para montagem da retrospectiva local.</li>
         <li><strong>MyAnimeList (Cloudflare Worker):</strong> quando você sincroniza animes e mangás, o Worker proxy (<code>mal-year-proxy.juuniinhoo-negreiros.workers.dev</code>) consulta os dados públicos da sua lista no MyAnimeList.</li>
         <li><strong>Álbuns do Google Photos (Cloudflare Worker):</strong> ao colar um link de álbum compartilhado, o endereço é consultado em tempo real via Worker proxy (<code>polaroids-proxy.juuniinhoo-negreiros.workers.dev</code>) apenas para ler a lista pública de imagens do álbum. As legendas, notas e favoritos ficam salvos localmente no navegador e, se você ativar o login, no seu próprio Google Drive.</li>
       </ul>
 
       <h2>5. Cookies e Tecnologias de Rastreamento</h2>
-      <p>O NEXUS não utiliza cookies de publicidade ou ferramentas de análise de tráfego (como Google Analytics). O armazenamento no navegador (<code>localStorage</code>) é utilizado estritamente para o funcionamento técnico e persistência dos dados que você edita.</p>
+      <p>O NEXUS não utiliza cookies de publicidade ou ferramentas de análise de tráfego (como Google Analytics). O armazenamento no navegador (<code>localStorage</code>) é utilizado estritamente para o funcionamento técnico e persistência dos seus dados. Serviços de terceiros podem aplicar as próprias políticas de cookies.</p>
 
       <h2>6. Segurança dos Dados</h2>
-      <p>A comunicação entre seu navegador, o GitHub Pages, os Workers proxy e as APIs de terceiros é protegida por criptografia em trânsito (HTTPS/TLS). Como não há banco de dados centralizado sob controle do desenvolvedor, os dados da sua retrospectiva permanecem sob sua guarda no navegador e, opcionalmente, na pasta privada do seu Google Drive.</p>
+      <p>A comunicação entre seu navegador, o GitHub Pages, os Workers proxy e as APIs de terceiros é protegida por criptografia em trânsito (HTTPS/TLS). Como não há banco de dados centralizado sob controle do desenvolvedor, os dados da sua retrospectiva permanecem sob sua guarda no navegador e, opcionalmente, na pasta privada do seu Google Drive. O token temporário do Google fica no <code>localStorage</code>; em computadores compartilhados, use <em>"Sair"</em> ao terminar.</p>
 
       <h2>7. Direitos do Titular dos Dados (Art. 18 da LGPD)</h2>
       <p>Você possui controle total e imediato sobre seus dados, podendo exercer seus direitos previstos na LGPD a qualquer momento diretamente na interface do aplicativo ou do navegador:</p>
       <ul>
-        <li><strong>Acesso e Portabilidade:</strong> exporte todos os seus dados em formato aberto clicando em <em>"Exportar JSON"</em>.</li>
+        <li><strong>Acesso e Portabilidade:</strong> exporte os dados da retrospectiva em formato aberto clicando em <em>"Exportar JSON"</em>.</li>
         <li><strong>Correção:</strong> edite ou atualize qualquer informação no botão <em>"Editar"</em> (CMS local).</li>
-        <li><strong>Eliminação e Revogação do Consentimento:</strong> você pode restaurar os dados locais clicando em <em>"Restaurar Padrão"</em> no CMS, limpar o armazenamento do site (<code>localStorage</code>) nas configurações do navegador, desconectar sua conta Google pelo botão <em>"Sair"</em> / <em>"Desconectar Conta"</em> e revogar o acesso do aplicativo a qualquer momento nas configurações de segurança da sua Conta Google (<em>Segurança → Conexões com apps e serviços de terceiros</em>). Para apagar o backup em nuvem, remova os dados ocultos do aplicativo diretamente nas configurações do Google Drive.</li>
+        <li><strong>Eliminação e Revogação do Consentimento:</strong> para apagar tudo do navegador, limpe o armazenamento do site (<code>localStorage</code>) nas configurações. Você também pode desconectar sua conta Google pelo botão <em>"Sair"</em> / <em>"Desconectar Conta"</em> e revogar o acesso do aplicativo a qualquer momento nas configurações de segurança da sua Conta Google (<em>Segurança → Conexões com apps e serviços de terceiros</em>). Para apagar o backup em nuvem, remova os dados ocultos do aplicativo diretamente nas configurações do Google Drive. O botão <em>"Restaurar Padrão"</em> não apaga todos os dados: ele substitui a retrospectiva por exemplos e, com a conta conectada, também substitui o backup.</li>
       </ul>
 
       <h2>8. Transparência sobre Desenvolvimento e Uso de Inteligência Artificial</h2>
       <p>
-        Em conformidade com o princípio da transparência (Art. 6º, VI, da LGPD), informamos que a criação, a estruturação e o desenvolvimento do código-fonte deste projeto contaram com a assistência de ferramentas de Inteligência Artificial, especificamente <strong>Gemini (Google)</strong> e <strong>DeepSeek</strong>.
+        Em conformidade com o princípio da transparência (Art. 6º, VI, da LGPD), informamos que a criação, a estruturação e o desenvolvimento do código-fonte deste projeto contaram com a assistência de ferramentas de Inteligência Artificial, especificamente <strong>Gemini (Google)</strong>, <strong>DeepSeek</strong> e <strong>Claude (Anthropic)</strong>.
       </p>
       <p>
-        Ressalta-se que o uso dessas tecnologias ocorreu <strong>exclusivamente na etapa de desenvolvimento</strong>. Em tempo de execução (quando você acessa e utiliza o aplicativo no seu navegador), não há qualquer integração, envio de dados ou comunicação entre o NEXUS e as plataformas Gemini ou DeepSeek — essas ferramentas não têm acesso aos seus dados pessoais, às suas credenciais Google nem ao conteúdo da sua retrospectiva.
+        Ressalta-se que o uso dessas tecnologias ocorreu <strong>exclusivamente na etapa de desenvolvimento</strong>. Em tempo de execução (quando você acessa e utiliza o aplicativo no seu navegador), não há qualquer integração, envio de dados ou comunicação entre o NEXUS e as plataformas Gemini, DeepSeek ou Claude — essas ferramentas não têm acesso aos seus dados pessoais, às suas credenciais Google nem ao conteúdo da sua retrospectiva.
       </p>
 
       <h2>9. Alterações nesta Política</h2>

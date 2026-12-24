@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="MUzdHaXGsxOCCqBHnUayMh-LoT9UMdU6weEiDh34QnQ" />
+  <meta name="description" content="Retrospectiva anual geek: livros, filmes, animes, mangás, games, música e fotos." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237c3aed'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='white'%3EN%3C/text%3E%3C/svg%3E" />
   <title>NEXUS 2026 // Retrospectiva Geek</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,8 +27,8 @@
       </div>
 
       <div class="topbar-actions">
-        <select id="yearSelect" class="select-pill" title="Selecionar ano"></select>
-        <select id="themeSelect" class="select-pill" title="Trocar tema visual">
+        <select id="yearSelect" class="select-pill" aria-label="Selecionar ano" title="Selecionar ano"></select>
+        <select id="themeSelect" class="select-pill" aria-label="Tema visual" title="Trocar tema visual">
           <option value="cyber-dark">Cyber Dark</option>
           <option value="retro-cozy">Retro Cozy</option>
           <option value="arcade-neon">Arcade Neon</option>
@@ -131,13 +133,13 @@
     <div style="display:flex; align-items:center; gap:8px;">
       <a href="privacy.html" class="btn btn-sm" style="text-decoration:none;">🔒 Privacidade</a>
       <button class="btn btn-sm" id="btnExportFooter">⬇ Exportar JSON</button>
-      <button class="btn btn-sm" id="btnKonamiHint" title="Segredo arcade">?</button>
+      <button class="btn btn-sm" id="btnKonamiHint" aria-label="Segredo arcade" title="Segredo arcade">?</button>
     </div>
   </footer>
 
   <!-- DETAIL MODAL -->
   <div class="modal-backdrop" id="detailModal">
-    <div class="modal modal-wide">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
       <div class="modal-head">
         <div>
           <div id="detailCatTag" class="card-tag">CATEGORIA</div>
@@ -155,11 +157,11 @@
 
   <!-- CMS EDITOR MODAL -->
   <div class="modal-backdrop" id="cmsModal">
-    <div class="modal modal-wide">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="cmsModal-title">
       <div class="modal-head">
         <div>
           <div class="card-tag" style="color:var(--accent-alt);">CMS LOCAL + BACKUP JSON</div>
-          <h2>Editar Retrospectiva (<span id="cmsYearLabel">2026</span>)</h2>
+          <h2 id="cmsModal-title">Editar Retrospectiva (<span id="cmsYearLabel">2026</span>)</h2>
         </div>
         <button class="modal-close" data-close="cmsModal" aria-label="Fechar">×</button>
       </div>
@@ -185,11 +187,11 @@
 
   <!-- GOOGLE DRIVE CONFIG MODAL -->
   <div class="modal-backdrop" id="modal-drive-config">
-    <div class="modal modal-narrow">
+    <div class="modal modal-narrow" role="dialog" aria-modal="true" aria-labelledby="modal-drive-config-title">
       <div class="modal-head">
         <div>
           <div class="card-tag" style="color:#4285f4;">GOOGLE DRIVE APPDATA</div>
-          <h2>🔐 Login Google &amp; Sincronização Drive</h2>
+          <h2 id="modal-drive-config-title">🔐 Login Google &amp; Sincronização Drive</h2>
         </div>
         <button type="button" class="modal-close" data-close="modal-drive-config" aria-label="Fechar">×</button>
       </div>
@@ -199,7 +201,7 @@
         </p>
         <div class="form-group">
           <label for="input-google-client-id">Google OAuth 2.0 Client ID:</label>
-          <input type="text" id="input-google-client-id" class="input mono" placeholder="1234567890-abcxyz.apps.googleusercontent.com" />
+          <input type="text" id="input-google-client-id" class="input mono" autocomplete="off" spellcheck="false" placeholder="1234567890-abcxyz.apps.googleusercontent.com" />
         </div>
         <div class="help-txt" style="background:var(--bg-glass); padding:10px 12px; border-radius:10px; border:1px solid var(--border-subtle); line-height:1.7;">
           <strong>Origem atual desta página:</strong> <code id="current-origin-display"></code><br/>
@@ -219,11 +221,11 @@
 
   <!-- POSTER MODAL -->
   <div class="modal-backdrop" id="posterModal">
-    <div class="modal modal-wide">
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="posterModal-title">
       <div class="modal-head">
         <div>
           <div class="card-tag" style="color:var(--accent-alt);">EDIÇÃO DE COLECIONADOR</div>
-          <h2>Pôster Resumo (<span id="posterYearTitle">2026</span>)</h2>
+          <h2 id="posterModal-title">Pôster Resumo (<span id="posterYearTitle">2026</span>)</h2>
         </div>
         <button class="modal-close" data-close="posterModal" aria-label="Fechar">×</button>
       </div>
@@ -244,12 +246,12 @@
       <div class="story-topbar">
         <span class="mono" style="font-size:11px; opacity:0.85;" id="storyBadge">NEXUS WRAPPED</span>
         <div style="display:flex; gap:6px;">
-          <button class="btn btn-sm" id="storyPauseBtn" type="button">⏸</button>
-          <button class="btn btn-sm" id="storyCloseBtn" type="button">✕</button>
+          <button class="btn btn-sm" id="storyPauseBtn" type="button" aria-label="Pausar ou continuar">⏸</button>
+          <button class="btn btn-sm" id="storyCloseBtn" type="button" aria-label="Fechar Stories">✕</button>
         </div>
       </div>
-      <div class="story-tap-left" id="storyPrevZone" title="Anterior"></div>
-      <div class="story-tap-right" id="storyNextZone" title="Próximo"></div>
+      <button type="button" class="story-tap-left" id="storyPrevZone" title="Anterior" aria-label="Anterior"></button>
+      <button type="button" class="story-tap-right" id="storyNextZone" title="Próximo" aria-label="Próximo"></button>
       <div class="story-content" id="storyContent"></div>
       <div style="display:flex; justify-content:space-between; font-size:11px; opacity:0.65; z-index:5; position:relative;" class="mono">
         <span>← / → navegar</span>
@@ -259,7 +261,7 @@
   </div>
 
   <!-- TOAST HOST -->
-  <div class="toast-host" id="toastHost"></div>
+  <div class="toast-host" id="toastHost" role="status" aria-live="polite"></div>
 
   <script src="script.js"></script>
 </body>
