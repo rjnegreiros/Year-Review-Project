@@ -6620,66 +6620,36 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         `);
       }
 
-      // 3. ANIMES
-      if (match("telas")) {
-        const eqClass = SynthPlayer.playing ? "eq-bar" : "eq-bar paused";
-        cards.push(`
-          <article class="cat-card card-anime span-4" data-cat="anime" style="--cat-accent:var(--cat-anime);">
-            <div class="card-head">
-              <div>
-                <div class="card-tag">⚡ Animes</div>
-                <h3 class="card-title">Arco & Temporadas</h3>
-              </div>
-              <div class="card-big-stat"><strong>${fmtNum(y.anime.count)}</strong><span>${fmtNum(y.anime.episodes)} eps</span></div>
-            </div>
-            <div class="card-visual">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-                <div class="eq-bars">${[1,2,3,4,5,6,7].map(() => `<span class="${eqClass}"></span>`).join("")}</div>
-                <div style="text-align:right;">
-                  <div style="font-size:10px;font-family:var(--font-mono);color:var(--text-muted);">OP FAVORITA</div>
-                  <div style="font-size:12.5px;font-weight:600;">${esc(y.anime.topOp)}</div>
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px;">
-                ${Object.entries(y.anime.seasons || {}).map(([s, v]) =>
-                  `<div style="padding:6px;border-radius:8px;background:rgba(157,78,221,0.12);border:1px solid rgba(157,78,221,0.28);text-align:center;">
-                    <div style="font-weight:700;font-size:14px;">${num(v)}</div>
-                    <div style="font-size:9.5px;color:var(--text-muted);">${esc(s.slice(0, 3))}</div>
-                  </div>`
-                ).join("")}
-              </div>
-            </div>
-            <div class="card-footer"><span class="highlight">Top: ${esc(y.anime.topTitle)}</span><span class="card-cta">VER →</span></div>
-          </article>
-        `);
-      }
+      // 3. ANIMES & MANGÁS (MyAnimeList)
+            if (match("telas") || match("leitura")) {
+              const mal = y.mal && typeof y.mal === "object" ? y.mal : {};
+              const malAnime = Array.isArray(mal.anime) ? mal.anime : [];
+              const malManga = Array.isArray(mal.manga) ? mal.manga : [];
+              const malTotal = malAnime.length + malManga.length;
+              const malEps = malAnime.reduce((s, it) => s + (Number(it.progress) || 0), 0);
+              const malChaps = malManga.reduce((s, it) => s + (Number(it.progress) || 0), 0);
+              const malTop = [...malAnime, ...malManga]
+                .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))[0];
+              const malFooterText = mal.username
+                ? (malTop ? `Top: ${esc(malTop.title)}` : `@${esc(mal.username)} • Sem obras filtradas`)
+                : "Conecte seu perfil do MyAnimeList";
 
-      // 4. MANGÁS & WEBTOONS
-      if (match("leitura")) {
-        const panels = (y.manga.items || []).slice(0, 3).map((m) =>
-          `<div class="manga-panel">
-            <span class="mono" style="font-size:9.5px;color:var(--cat-manga);">${esc(m.format)}</span>
-            <strong style="font-size:11.5px;line-height:1.2;">${esc(m.title)}</strong>
-            <span style="font-size:10px;color:var(--text-muted);">${fmtNum(m.chapters)} cap</span>
-          </div>`
-        ).join("");
-        cards.push(`
-          <article class="cat-card span-6" data-cat="manga" style="--cat-accent:var(--cat-manga);">
-            <div class="card-head">
-              <div>
-                <div class="card-tag">📖 Mangás & Webtoons</div>
-                <h3 class="card-title">Modo Scroll Vertical</h3>
-              </div>
-              <div class="card-big-stat"><strong>${fmtNum(y.manga.chapters)}</strong><span>capítulos</span></div>
-            </div>
-            <div class="card-visual">
-              <div class="manga-strip">${panels}</div>
-              <div style="font-size:12px;color:var(--text-secondary);">Abra para alternar leitura em <strong>modo Webtoon vertical</strong>.</div>
-            </div>
-            <div class="card-footer"><span class="highlight">${fmtNum(y.manga.count)} obras • Top: ${esc(y.manga.topTitle)}</span><span class="card-cta">LER RESUMO →</span></div>
-          </article>
-        `);
-      }
+              cards.push(`
+                <article class="cat-card card-anime span-6" data-cat="anime" style="--cat-accent:var(--cat-anime);">
+                  <div class="card-head">
+                    <div>
+                      <div class="card-tag">⚡ Animes & Mangás</div>
+                      <h3 class="card-title">MyAnimeList</h3>
+                    </div>
+                    <div class="card-big-stat"><strong>${fmtNum(malTotal)}</strong><span>${fmtNum(malEps)} ep • ${fmtNum(malChaps)} cap</span></div>
+                  </div>
+                  <div class="card-visual">
+                    ${MalTracker.buildCardContentHtml(y.mal)}
+                  </div>
+                  <div class="card-footer"><span class="highlight">${malFooterText}</span><span class="card-cta">VER →</span></div>
+                </article>
+              `);
+            }
 
       // 5. STEAM
       if (match("games")) {
