@@ -1,0 +1,127 @@
+Busca direta pelos IDs (recomendada, zero rolagem)
+Esse script usa o próprio endpoint interno do YouTube Music com os cookies da sua aba logada e baixa um arquivo ytm-uploads-map-resolvidos.json pronto para importar no seu app. Ele funciona direto na página inicial ([https://music.youtube.com](https://music.youtube.com)).
+
+Copie os IDs pendentes no seu app: abra o modal de YouTube Music e clique em 📋 Copiar IDs.
+Verificação: ao colar em um bloco de notas (ou no próprio Console), o conteúdo deve começar com [" e terminar com "], no formato de array JSON.
+
+Abra o Console no YouTube Music: acesse [https://music.youtube.com](https://music.youtube.com) logado na conta certa, aperte F12 e vá na aba Console. (Se o Chrome bloquear a colagem na primeira vez, digite allow pasting e aperte Enter.)
+Verificação: o cursor fica ativo na linha de comando do Console sem erro de login na página.
+
+(async () => {
+  // Cole aqui 1 ID para teste ou o array completo copiado pelo botão "📋 Copiar IDs"
+  const ids = ["COLE_UM_ID_AQUI"];
+
+  if (!Array.isArray(ids) || !ids.length) {
+    console.error("Cole um array válido de IDs na variável 'ids'.");
+    return;
+  }
+
+  const getCookie = (nome) => {
+    const m = document.cookie.match(new RegExp("(?:^|; )" + nome + "=([^;]*)"));
+    return m ? decodeURIComponent(m[1]) : "";
+  };
+
+  const gerarAuth = async () => {
+    const sapisid = getCookie("SAPISID") || getCookie("__Secure-3PAPISID") || getCookie("__Secure-1PAPISID");
+    if (!sapisid) throw new Error("Cookie SAPISID não encontrado (confirme se está logado).");
+    const ts = Math.floor(Date.now() / 1000);
+    const bytes = new TextEncoder().encode(`${ts} ${sapisid} ${location.origin}`);
+    const hashBuf = await crypto.subtle.digest("SHA-1", bytes);
+    const hash = [...new Uint8Array(hashBuf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return `SAPISIDHASH ${ts}_${hash}`;
+  };
+
+  const baixarJson = (obj, filename) => {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const apiKey = window.ytcfg?.get("INNERTUBE_API_KEY");
+  const context = window.ytcfg?.get("INNERTUBE_CONTEXT");
+  const sessionIdx = String(window.ytcfg?.get("SESSION_INDEX") ?? "0");
+
+  if (!apiKey || !context) {
+    console.error("ytcfg indisponível. Rode este código em uma aba aberta de https://music.youtube.com.");
+    return;
+  }
+
+  const unicos = [...new Set(ids.map((x) => String(x || "").trim()).filter(Boolean))];
+  const resultado = {};
+  const falhas = [];
+  window.__ytmResultado = resultado;
+  window.__ytmFalhas = falhas;
+
+  const consultarId = async (videoId, tentativa = 1) => {
+    const auth = await gerarAuth();
+    const res = await fetch(
+      `https://music.youtube.com/youtubei/v1/player?key=${encodeURIComponent(apiKey)}&prettyPrint=false`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": auth,
+          "X-Origin": location.origin,
+          "X-Goog-AuthUser": sessionIdx
+        },
+        body: JSON.stringify({ context, videoId })
+      }
+    );
+
+    if (res.status === 429 && tentativa < 3) {
+      console.warn(`Limite temporário (429) em ${videoId}. Aguardando 5s...`);
+      await sleep(5000);
+      return consultarId(videoId, tentativa + 1);
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    const vd = data?.videoDetails;
+    if (!vd?.title) {
+      throw new Error(data?.playabilityStatus?.status || "SEM_DETALHES");
+    }
+
+    const thumbs = vd.thumbnail?.thumbnails || [];
+    const cover = thumbs.length ? thumbs[thumbs.length - 1].url || "" : "";
+    const artist = String(vd.author || "").replace(/\s*-\s*Topic$/i, "").trim();
+
+    return {
+      title: String(vd.title).trim(),
+      artist,
+      cover
+    };
+  };
+
+  console.log(`Buscando ${unicos.length} ID(s)...`);
+
+  for (let i = 0; i < unicos.length; i++) {
+    const id = unicos[i];
+    try {
+      const meta = await consultarId(id);
+      resultado[id] = meta;
+      if (i === 0) console.log("Amostra #1:", id, meta);
+    } catch (err) {
+      falhas.push({ videoId: id, motivo: err.message });
+    }
+
+    if ((i + 1) % 25 === 0 || i === unicos.length - 1) {
+      console.log(`Progresso: ${i + 1}/${unicos.length} | Resolvidos: ${Object.keys(resultado).length} | Falhas: ${falhas.length}`);
+    }
+
+    await sleep(180);
+  }
+
+  baixarJson(resultado, "ytm-uploads-map-resolvidos.json");
+  console.log("Concluído! Arquivo baixado: ytm-uploads-map-resolvidos.json");
+  if (falhas.length) {
+    console.warn("IDs com falha (veja também em window.__ytmFalhas):", falhas);
+  }
+})();
