@@ -4747,10 +4747,6 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
                 if (!movieCovers.length) return "";
                 return `
                   <div class="trakt-movie-covers-block">
-                    <div class="trakt-movie-covers-head">
-                      <span class="card-tag" style="color:var(--cat-movies);">🎬 Capas de filmes</span>
-                      <span class="help-txt">${movieCovers.length}/8 fixados</span>
-                    </div>
                     <div class="steam-top-covers trakt-movie-covers-row">
                       ${movieCovers.map((mv) => `
                         <img class="steam-top-cover trakt-movie-cover"
