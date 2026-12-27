@@ -6024,6 +6024,1074 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       });
     }
 
+        /* =====================================================================
+       NEXUS HIGH-RES EXPORT — PÔSTER HORIZONTAL (2400x1350)
+       + STORIES VERTICAIS (1080x1920) COM NUVENS DE CAPAS
+       ===================================================================== */
+    const NX_COVER_PROXY = (url, w = 420, h = 600) => {
+      if (!url) return "";
+      const u = String(url).trim();
+      if (!u) return "";
+      if (u.startsWith("data:") || u.startsWith("blob:")) return u;
+      if (u.startsWith("https://wsrv.nl/")) return u;
+      return `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${w}&h=${h}&fit=cover&output=jpg&q=82`;
+    };
+
+    const nxResolvedImgs = new Map();
+    const nxImgPromises = new Map();
+
+    function nxLoadImage(url) {
+      if (!url) return Promise.resolve(null);
+      if (nxResolvedImgs.has(url)) return Promise.resolve(nxResolvedImgs.get(url));
+      if (nxImgPromises.has(url)) return nxImgPromises.get(url);
+
+      const p = new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.referrerPolicy = "no-referrer";
+        let done = false;
+        const finish = (val) => {
+          if (done) return;
+          done = true;
+          if (val) nxResolvedImgs.set(url, val);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(null), 5000);
+        img.onload = () => { clearTimeout(timer); finish(img); };
+        img.onerror = () => { clearTimeout(timer); finish(null); };
+        img.src = url;
+      });
+
+      nxImgPromises.set(url, p);
+      return p;
+    }
+
+    async function nxPreloadCovers(covers) {
+      const urls = [...new Set(
+        covers.map((c) => NX_COVER_PROXY(c.url, 420, 600)).filter(Boolean)
+      )];
+      await Promise.all(urls.map((u) => nxLoadImage(u)));
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+    }
+
+    function nxGetThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const g = (v, fb) => (cs.getPropertyValue(v) || "").trim() || fb;
+      return {
+        bgBase: g("--bg-base", "#07090f"),
+        bgElevated: g("--bg-elevated", "#0e1320"),
+        textPrimary: g("--text-primary", "#f1f5f9"),
+        textSecondary: g("--text-secondary", "#94a3b8"),
+        textMuted: g("--text-muted", "#64748b"),
+        accentMain: g("--accent-main", "#7c3aed"),
+        accentAlt: g("--accent-alt", "#06b6d4"),
+        catBooks: g("--cat-books", "#e09f3e"),
+        catMovies: g("--cat-movies", "#e63946"),
+        catAnime: g("--cat-anime", "#9d4edd"),
+        catManga: g("--cat-manga", "#00b4d8"),
+        catSteam: g("--cat-steam", "#66c0f4"),
+        catXbox: g("--cat-xbox", "#22c55e"),
+        catMusic: g("--cat-music", "#ff0033"),
+        catPhotos: g("--cat-photos", "#34a853"),
+      };
+    }
+
+    function nxHexToRgba(hex, alpha) {
+      try {
+        let h = String(hex || "#7c3aed").replace("#", "").trim();
+        if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+        const n = parseInt(h, 16);
+        const r = (n >> 16) & 255;
+        const g = (n >> 8) & 255;
+        const b = n & 255;
+        return `rgba(${r},${g},${b},${alpha})`;
+      } catch (_) {
+        return `rgba(124,58,237,${alpha})`;
+      }
+    }
+
+    function nxRoundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function nxDrawTextWrapped(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+      const words = String(text || "").split(/\s+/).filter(Boolean);
+      let line = "";
+      let lines = [];
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+          if (lines.length === maxLines) break;
+        } else {
+          line = test;
+        }
+      }
+      if (lines.length < maxLines && line) lines.push(line);
+      lines.forEach((l, i) => {
+        ctx.fillText(l, x, y + i * lineHeight);
+      });
+      return lines.length * lineHeight;
+    }
+
+    function nxCollectCovers(y) {
+      const out = {
+        books: [], movies: [], series: [], anime: [], manga: [],
+        music: [], steam: [], xbox: [], photos: [], all: []
+      };
+
+      (y.books?.items || []).forEach((b) => {
+        out.books.push({
+          title: b.title || "Livro",
+          subtitle: b.author || "",
+          url: resolveBookCover(b),
+          icon: "📚",
+          color: "#e09f3e"
+        });
+      });
+
+      const trakt = y.movies?.trakt || {};
+      (trakt.moviesList || []).forEach((m) => {
+        out.movies.push({
+          title: m.title || "Filme",
+          subtitle: m.year ? String(m.year) : "",
+          url: traktPosterUrl(m.images) || (m.traktId ? `media.trakt.tv/movies/${m.traktId}/medium/poster.webp` : ""),
+          icon: "🎬",
+          color: "#e63946"
+        });
+      });
+      (trakt.topShows || []).forEach((s) => {
+        out.series.push({
+          title: s.title || "Série",
+          subtitle: s.year ? String(s.year) : "",
+          url: traktPosterUrl(s.images) || (s.traktId ? `media.trakt.tv/shows/${s.traktId}/medium/poster.webp` : ""),
+          icon: "📺",
+          color: "#e63946"
+        });
+      });
+      (y.movies?.items || []).forEach((it) => {
+        const url = traktPosterUrl(it.images);
+        if (it.type === "Filme") out.movies.push({ title: it.title, subtitle: "", url, icon: "🎬", color: "#e63946" });
+        else out.series.push({ title: it.title, subtitle: "", url, icon: "📺", color: "#e63946" });
+      });
+
+      (y.anime?.items || []).forEach((a) => {
+        out.anime.push({
+          title: a.title || "Anime",
+          subtitle: a.studio || "",
+          url: a.cover || a.poster || a.image || "",
+          icon: "⚡",
+          color: "#9d4edd"
+        });
+      });
+
+      (y.manga?.items || []).forEach((m) => {
+        out.manga.push({
+          title: m.title || "Mangá",
+          subtitle: m.format || "",
+          url: m.cover || m.poster || m.image || "",
+          icon: "📖",
+          color: "#00b4d8"
+        });
+      });
+
+      (y.music?.topArtists || []).forEach((a) => {
+        out.music.push({
+          title: a.name || "Artista",
+          subtitle: a.plays ? `${a.plays} plays` : "",
+          url: a.cover || "",
+          icon: "🎤",
+          color: "#ff0033"
+        });
+      });
+      (y.music?.topSongs || []).forEach((s) => {
+        out.music.push({
+          title: s.title || "Música",
+          subtitle: s.artist || "",
+          url: s.cover || "",
+          icon: "🎵",
+          color: "#ff0033"
+        });
+      });
+
+      (y.steam?.items || []).forEach((g) => {
+        const url = g.appid ? steamCoverUrl(g.appid) : "";
+        out.steam.push({
+          title: g.title || "Jogo Steam",
+          subtitle: g.hours ? `${g.hours}h` : "",
+          url,
+          icon: "🖥",
+          color: "#66c0f4"
+        });
+      });
+
+      (y.xbox?.items || []).forEach((g) => {
+        out.xbox.push({
+          title: g.title || "Jogo Xbox",
+          subtitle: g.gs ? `${fmtNum(g.gs)} GS` : "",
+          url: g.cover || "",
+          icon: "🎮",
+          color: "#22c55e"
+        });
+      });
+
+      (y.photos?.items || []).forEach((p) => {
+        out.photos.push({
+          title: p.title || "Memória",
+          subtitle: p.location || "",
+          url: safeUrl(p.url),
+          icon: "📸",
+          color: "#34a853"
+        });
+      });
+
+      const buckets = [
+        out.books, out.series, out.movies, out.anime,
+        out.manga, out.music, out.steam, out.xbox, out.photos
+      ];
+      const maxLen = Math.max(...buckets.map((b) => b.length), 0);
+      for (let i = 0; i < maxLen; i++) {
+        buckets.forEach((b) => {
+          if (b[i]) out.all.push(b[i]);
+        });
+      }
+
+      return out;
+    }
+
+    function nxDrawProceduralCover(ctx, cover, x, y, w, h, radius = 10) {
+      const base = cover.color || "#7c3aed";
+      nxRoundRect(ctx, x, y, w, h, radius);
+      ctx.save();
+      ctx.clip();
+
+      const g = ctx.createLinearGradient(x, y, x + w, y + h);
+      g.addColorStop(0, base);
+      g.addColorStop(1, "#0b1220");
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.arc(x + w * 0.82, y + h * 0.18, w * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(x + w * 0.18, y + h * 0.84, w * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fill();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `${Math.round(h * 0.24)}px sans-serif`;
+      ctx.fillText(cover.icon || "🎮", x + w / 2, y + h * 0.36);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 ${Math.max(8, Math.round(w * 0.135))}px "Space Grotesk", sans-serif`;
+      nxDrawTextWrapped(ctx, cover.title || "", x + w / 2, y + h * 0.64, w * 0.84, Math.round(w * 0.16), 2);
+
+      if (cover.subtitle) {
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.font = `500 ${Math.max(7, Math.round(w * 0.10))}px "JetBrains Mono", monospace`;
+        ctx.fillText(String(cover.subtitle).slice(0, 16), x + w / 2, y + h * 0.84);
+      }
+
+      ctx.restore();
+    }
+
+    function nxDrawCoverCard(ctx, cover, x, y, w, h, opts = {}) {
+      const radius = opts.radius ?? 10;
+      const rot = opts.rotation ?? 0;
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 6;
+
+      const proxied = NX_COVER_PROXY(cover.url, 420, 600);
+      const img = proxied ? nxResolvedImgs.get(proxied) : null;
+
+      if (img && img.width && img.height) {
+        nxRoundRect(ctx, -w / 2, -h / 2, w, h, radius);
+        ctx.save();
+        ctx.clip();
+        const srcRatio = img.width / img.height;
+        const dstRatio = w / h;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (srcRatio > dstRatio) {
+          sw = img.height * dstRatio;
+          sx = (img.width - sw) / 2;
+        } else {
+          sh = img.width / dstRatio;
+          sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
+        ctx.restore();
+
+        ctx.shadowColor = "transparent";
+        nxRoundRect(ctx, -w / 2, -h / 2, w, h, radius);
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = Math.max(1, w * 0.018);
+        ctx.stroke();
+      } else {
+        ctx.shadowColor = "transparent";
+        nxDrawProceduralCover(ctx, cover, -w / 2, -h / 2, w, h, radius);
+      }
+      ctx.restore();
+    }
+
+    function nxDrawCoverCloud(ctx, covers, box, opts = {}) {
+      if (!covers || !covers.length) return;
+      const maxCards = opts.maxCards || 15;
+      const list = covers.slice(0, maxCards);
+      const n = list.length;
+      const cols = opts.cols || Math.min(6, Math.max(3, Math.ceil(Math.sqrt(n * 1.25))));
+      const rows = Math.ceil(n / cols);
+
+      const cardRatio = 0.68;
+      const overlapX = 0.12;
+      const overlapY = 0.16;
+
+      let cardW = (box.w / cols) * (1 + overlapX);
+      let cardH = cardW / cardRatio;
+      const maxH = (box.h / rows) * (1 + overlapY);
+      if (cardH > maxH) {
+        cardH = maxH;
+        cardW = cardH * cardRatio;
+      }
+
+      const stepX = cardW * (1 - overlapX);
+      const stepY = cardH * (1 - overlapY);
+
+      const totalW = stepX * (cols - 1) + cardW;
+      const totalH = stepY * (rows - 1) + cardH;
+      const startX = box.x + (box.w - totalW) / 2;
+      const startY = box.y + (box.h - totalH) / 2;
+
+      [...Array(n).keys()].forEach((i) => {
+        const row = Math.floor(i / cols);
+        const col = i % cols;
+        const stagger = (row % 2) * (stepX * 0.18);
+        const cardX = startX + col * stepX + stagger;
+        const cardY = startY + row * stepY + Math.sin(col * 1.4 + row) * 5;
+        const rotation = (col - (cols - 1) / 2) * 1.8 + (row % 2 ? -1.5 : 1.5);
+        nxDrawCoverCard(ctx, list[i], cardX, cardY, cardW, cardH, {
+          rotation,
+          radius: Math.max(6, cardW * 0.085)
+        });
+      });
+    }
+
+    function nxDrawRadarCanvas(ctx, scores, cx, cy, radius, colors) {
+      const n = scores.length || 8;
+      const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+
+      [0.25, 0.5, 0.75, 1].forEach((r) => {
+        ctx.beginPath();
+        scores.forEach((_, i) => {
+          const a = angle(i);
+          const px = cx + Math.cos(a) * radius * r;
+          const py = cy + Math.sin(a) * radius * r;
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      scores.forEach((_, i) => {
+        const a = angle(i);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+        ctx.strokeStyle = "rgba(255,255,255,0.12)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      const pts = scores.map((s, i) => {
+        const a = angle(i);
+        const r = (clamp(num(s.val), 0, 100) / 100) * radius;
+        return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+      });
+
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      ctx.fillStyle = nxHexToRgba(colors.accentMain, 0.32);
+      ctx.fill();
+      ctx.strokeStyle = colors.accentAlt;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      pts.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = colors.accentAlt;
+        ctx.fill();
+
+        const a = angle(i);
+        const lx = cx + Math.cos(a) * (radius + 22);
+        const ly = cy + Math.sin(a) * (radius + 22);
+        ctx.fillStyle = colors.textSecondary;
+        ctx.font = `600 15px "JetBrains Mono", monospace`;
+        ctx.textAlign = Math.cos(a) < -0.2 ? "right" : (Math.cos(a) > 0.2 ? "left" : "center");
+        ctx.textBaseline = "middle";
+        ctx.fillText(scores[i].label, lx, ly);
+      });
+    }
+
+    function nxPaintBackground(ctx, W, H, colors, badgeText = "NEXUS RETROSPECTIVA") {
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, colors.bgBase);
+      bg.addColorStop(1, colors.bgElevated);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow1 = ctx.createRadialGradient(W * 0.16, H * 0.18, 10, W * 0.16, H * 0.18, W * 0.48);
+      glow1.addColorStop(0, nxHexToRgba(colors.accentMain, 0.26));
+      glow1.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow2 = ctx.createRadialGradient(W * 0.86, H * 0.22, 10, W * 0.86, H * 0.22, W * 0.42);
+      glow2.addColorStop(0, nxHexToRgba(colors.accentAlt, 0.20));
+      glow2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.035)";
+      ctx.lineWidth = 1;
+      const step = Math.round(W / 48);
+      for (let x = 0; x < W; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.font = `600 ${Math.round(W * 0.011)}px "JetBrains Mono", monospace`;
+      ctx.textAlign = "right";
+      ctx.fillText(badgeText, W - 48, H - 28);
+    }
+
+    function nxDrawStatTile(ctx, x, y, w, h, label, value, sub, accent, colors) {
+      nxRoundRect(ctx, x, y, w, h, 16);
+      ctx.fillStyle = "rgba(255,255,255,0.045)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      nxRoundRect(ctx, x + 16, y + 14, 38, 4, 2);
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = colors.textMuted;
+      ctx.font = `600 ${Math.round(h * 0.14)}px "JetBrains Mono", monospace`;
+      ctx.fillText(String(label).toUpperCase(), x + 18, y + 42);
+
+      ctx.fillStyle = colors.textPrimary;
+      ctx.font = `700 ${Math.round(h * 0.30)}px "Space Grotesk", sans-serif`;
+      ctx.fillText(String(value), x + 18, y + h * 0.62);
+
+      if (sub) {
+        ctx.fillStyle = colors.textSecondary;
+        ctx.font = `500 ${Math.round(h * 0.13)}px "Inter", sans-serif`;
+        ctx.fillText(String(sub), x + 18, y + h - 16);
+      }
+    }
+
+    async function nxRenderPosterCanvas(canvas) {
+      const W = 2400, H = 1350;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      const y = getYearData();
+      const rpg = computeRpg(y);
+      const colors = nxGetThemeColors();
+      const covers = nxCollectCovers(y);
+
+      await nxPreloadCovers(covers.all.slice(0, 28));
+
+      nxPaintBackground(ctx, W, H, colors, `NEXUS ${appState.activeYear} // RETROSPECTIVA GEEK`);
+
+      const PAD = 64;
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = colors.textSecondary;
+      ctx.font = `600 20px "JetBrains Mono", monospace`;
+      ctx.fillText(`// RETROSPECTIVA GEEK • TEMPORADA ${appState.activeYear}`, PAD, 72);
+
+      ctx.fillStyle = colors.textPrimary;
+      ctx.font = `700 58px "Space Grotesk", sans-serif`;
+      ctx.fillText(`Arquivo Geek de ${y.profile?.name || "Explorador"}`, PAD, 138);
+
+      ctx.font = `600 22px "JetBrains Mono", monospace`;
+      const lvlTxt = `NÍVEL ${rpg.level} • ${fmtNum(rpg.xp)} XP • ${rpg.archetype.toUpperCase()}`;
+      const pillW = ctx.measureText(lvlTxt).width + 36;
+      nxRoundRect(ctx, PAD, 162, pillW, 40, 20);
+      ctx.fillStyle = nxHexToRgba(colors.accentMain, 0.28);
+      ctx.fill();
+      ctx.strokeStyle = nxHexToRgba(colors.accentAlt, 0.55);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(lvlTxt, PAD + 18, 189);
+
+      nxDrawRadarCanvas(ctx, rpg.scores, 2080, 230, 150, colors);
+
+      const kpiY = 246;
+      const kpiH = 122;
+      const kpiW = 348;
+      const kpis = [
+        { label: "Horas em telas & PC", value: fmtNum(num(y.steam?.hours) + num(y.movies?.hoursWatched)), sub: `${fmtNum(y.steam?.hours || 0)}h Steam • ${fmtNum(y.movies?.hoursWatched || 0)}h Trakt`, accent: colors.catSteam },
+        { label: "Livros & Páginas", value: `${fmtNum(y.books?.count || 0)} livros`, sub: `${fmtNum(y.books?.pages || 0)} páginas lidas`, accent: colors.catBooks },
+        { label: "Mídia (Trakt)", value: `${fmtNum(y.movies?.trakt?.totalEpisodes || 0)} eps`, sub: `${fmtNum(y.movies?.trakt?.totalMovies || 0)} filmes • ${fmtNum(y.movies?.seriesCount || 0)} séries`, accent: colors.catMovies },
+        { label: "Música", value: `${fmtNum(Math.round((y.music?.minutes || 0) / 60))}h`, sub: `${fmtNum(y.music?.ytmPlays || y.music?.songsCount || 0)} plays`, accent: colors.catMusic },
+        { label: "Xbox", value: `+${fmtNum(y.xbox?.gamerscoreYear || 0)} GS`, sub: `${fmtNum(y.xbox?.achievements || 0)} conquistas`, accent: colors.catXbox }
+      ];
+      kpis.forEach((k, i) => {
+        nxDrawStatTile(ctx, PAD + i * (kpiW + 18), kpiY, kpiW, kpiH, k.label, k.value, k.sub, k.accent, colors);
+      });
+
+      const mainY = 398;
+      const mainH = H - mainY - 64;
+
+      const cloudW = 1520;
+      nxRoundRect(ctx, PAD, mainY, cloudW, mainH, 24);
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.10)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = colors.accentAlt;
+      ctx.font = `700 24px "JetBrains Mono", monospace`;
+      ctx.textAlign = "left";
+      ctx.fillText("NUVEM DE CAPAS 2026", PAD + 28, mainY + 42);
+
+      ctx.fillStyle = colors.textMuted;
+      ctx.font = `500 18px "Inter", sans-serif`;
+      ctx.fillText("Livros • Filmes & Séries • Animes • Mangás • Música • Steam • Xbox • Fotos", PAD + 28, mainY + 72);
+
+      nxDrawCoverCloud(ctx, covers.all, {
+        x: PAD + 30,
+        y: mainY + 96,
+        w: cloudW - 60,
+        h: mainH - 124
+      }, { maxCards: 24, cols: 8 });
+
+      const rightX = PAD + cloudW + 26;
+      const rightW = W - rightX - PAD;
+      const cellGap = 16;
+      const cellW = (rightW - cellGap) / 2;
+      const cellH = (mainH - cellGap * 2) / 3;
+
+      const blocks = [
+        { title: "📚 Livros", list: covers.books, sub: `${fmtNum(y.books?.count || 0)} livros`, color: colors.catBooks },
+        { title: "🎬 Filmes & Séries", list: [...covers.movies, ...covers.series], sub: `${fmtNum(y.movies?.moviesCount || 0)} filmes • ${fmtNum(y.movies?.seriesCount || 0)} séries`, color: colors.catMovies },
+        { title: "⚡ Animes & Mangás", list: [...covers.anime, ...covers.manga], sub: `${fmtNum(y.anime?.count || 0)} animes • ${fmtNum(y.manga?.count || 0)} mangás`, color: colors.catAnime },
+        { title: "🖥 Steam & 🎮 Xbox", list: [...covers.steam, ...covers.xbox], sub: `${fmtNum(y.steam?.gamesPlayed || 0)} jogos Steam • ${fmtNum(y.xbox?.gamesPlayed || 0)} Xbox`, color: colors.catSteam },
+        { title: "🎵 Música", list: covers.music, sub: `${esc(y.music?.topArtist || "—")}`, color: colors.catMusic },
+        { title: "📸 Memórias", list: covers.photos, sub: `${fmtNum(y.photos?.total || 0)} fotos`, color: colors.catPhotos }
+      ];
+
+      blocks.forEach((b, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const bx = rightX + col * (cellW + cellGap);
+        const by = mainY + row * (cellH + cellGap);
+
+        nxRoundRect(ctx, bx, by, cellW, cellH, 16);
+        ctx.fillStyle = "rgba(0,0,0,0.24)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.10)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = b.color;
+        ctx.font = `700 17px "JetBrains Mono", monospace`;
+        ctx.textAlign = "left";
+        ctx.fillText(b.title.toUpperCase(), bx + 16, by + 30);
+
+        ctx.fillStyle = colors.textSecondary;
+        ctx.font = `500 13px "Inter", sans-serif`;
+        ctx.fillText(b.sub, bx + 16, by + 50);
+
+        nxDrawCoverCloud(ctx, b.list, {
+          x: bx + 12,
+          y: by + 60,
+          w: cellW - 24,
+          h: cellH - 70
+        }, { maxCards: 6, cols: 3 });
+      });
+    }
+
+    function nxGetStorySlides(y) {
+      const rpg = computeRpg(y);
+      const covers = nxCollectCovers(y);
+      return [
+        { id: "profile", badge: "PERFIL RPG", title: `Arquivo Geek de ${y.profile?.name || "Explorador"}`, subtitle: `Nível ${rpg.level} • ${fmtNum(rpg.xp)} XP • ${rpg.archetype}`, type: "profile", rpg, covers },
+        { id: "all-cloud", badge: "NUVEM DE CAPAS", title: "Universo Visual 2026", subtitle: "Livros, Filmes, Séries, Animes, Mangás, Música, Games e Memórias", type: "all-cloud", covers },
+        { id: "books-manga", badge: "LEITURA", title: "Livros & Mangás", subtitle: `${fmtNum(y.books?.count || 0)} livros • ${fmtNum(y.books?.pages || 0)} págs • ${fmtNum(y.manga?.chapters || 0)} capítulos`, type: "category", primary: covers.books, secondary: covers.manga, primaryLabel: "📚 Livros", secondaryLabel: "📖 Mangás & Webtoons", color: "#e09f3e" },
+        { id: "trakt", badge: "TELA QUENTE", title: "Filmes, Séries & Animes", subtitle: `${fmtNum(y.movies?.hoursWatched || 0)}h no Trakt • ${fmtNum(y.movies?.trakt?.totalEpisodes || 0)} eps • ${fmtNum(y.movies?.trakt?.totalMovies || 0)} filmes`, type: "category", primary: [...covers.movies, ...covers.series], secondary: covers.anime, primaryLabel: "🎬 Filmes & Séries", secondaryLabel: "⚡ Animes", color: "#e63946", topLabel: `Top: ${y.movies?.topTitle || "—"}` },
+        { id: "games", badge: "GAMES", title: "Steam & Xbox", subtitle: `${fmtNum(y.steam?.hours || 0)}h Steam • ${fmtNum(y.xbox?.gamerscoreYear || 0)} GS no ano`, type: "category", primary: covers.steam, secondary: covers.xbox, primaryLabel: "🖥 Steam", secondaryLabel: "🎮 Xbox", color: "#66c0f4", topLabel: `Mais jogado: ${y.steam?.topGame || y.xbox?.topGame || "—"}` },
+        { id: "music-photos", badge: "TRILHA & MEMÓRIAS", title: "Música & Fotos", subtitle: `${fmtNum(Math.round((y.music?.minutes || 0) / 60))}h de música • ${fmtNum(y.photos?.total || 0)} fotos`, type: "category", primary: covers.music, secondary: covers.photos, primaryLabel: "🎵 Música & Álbuns", secondaryLabel: "📸 Memórias", color: "#ff0033", topLabel: `Artista top: ${y.music?.topArtist || "—"}` },
+        { id: "summary", badge: "RESUMÃO", title: "Destaques do Ano", subtitle: "Tudo o que marcou 2026 em um só lugar", type: "summary", covers, rpg }
+      ];
+    }
+
+    function nxBuildStoryDom(slide, y) {
+      if (!slide) return "";
+      const coversHtml = (list, max = 9) => {
+        const arr = (list || []).slice(0, max);
+        if (!arr.length) return `<div class="help-txt">Sem itens</div>`;
+        return `<div class="story-cover-cloud">${arr.map((c) => {
+          const url = NX_COVER_PROXY(c.url, 180, 260);
+          const tag = c.icon || "";
+          if (c.url && url) {
+            return `<div class="story-cover-item"><img src="${esc(url)}" alt="${esc(c.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.classList.add('proc');this.parentElement.innerHTML='<span>${tag}</span>${esc((c.title||'').slice(0,18))}';" /><span class="sc-tag">${tag}</span></div>`;
+          }
+          return `<div class="story-cover-item proc" style="background:linear-gradient(135deg,${esc(c.color||'#333')},#0b1220)"><span>${tag}</span>${esc((c.title || "").slice(0, 16))}</div>`;
+        }).join("")}</div>`;
+      };
+
+      if (slide.type === "profile") {
+        const rpg = slide.rpg;
+        return `
+          <div class="mono" style="font-size:11px;color:var(--accent-alt);letter-spacing:0.08em;margin-bottom:4px;">${esc(slide.badge)}</div>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:24px;line-height:1.15;">${esc(slide.title)}</h2>
+          <div style="font-size:12px;color:var(--text-secondary);">${esc(slide.subtitle)}</div>
+          <div class="story-cover-cloud" style="margin-top:6px;gap:10px;">
+            <div class="steam-detail-tile" style="min-width:110px;"><small>Nível</small><strong>${rpg.level}</strong></div>
+            <div class="steam-detail-tile" style="min-width:110px;"><small>XP</small><strong>${fmtNum(rpg.xp)}</strong></div>
+            <div class="steam-detail-tile" style="min-width:110px;"><small>Arquétipo</small><strong style="font-size:12px;">${esc(rpg.archetype)}</strong></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">Veja no PNG exportado o radar RPG completo em alta resolução.</div>
+        `;
+      }
+
+      if (slide.type === "all-cloud") {
+        return `
+          <div class="mono" style="font-size:11px;color:var(--accent-alt);letter-spacing:0.08em;">${esc(slide.badge)}</div>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:24px;">${esc(slide.title)}</h2>
+          <div style="font-size:11.5px;color:var(--text-secondary);">${esc(slide.subtitle)}</div>
+          ${coversHtml(slide.covers.all, 18)}
+        `;
+      }
+
+      if (slide.type === "category") {
+        return `
+          <div class="mono" style="font-size:11px;color:var(--accent-alt);letter-spacing:0.08em;">${esc(slide.badge)}</div>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:24px;">${esc(slide.title)}</h2>
+          <div style="font-size:11.5px;color:var(--text-secondary);">${esc(slide.subtitle)}</div>
+          ${slide.topLabel ? `<div style="font-size:12px;color:var(--text-primary);font-weight:600;">${esc(slide.topLabel)}</div>` : ""}
+          <div style="width:100%;text-align:left;font-size:11px;font-family:var(--font-mono);color:var(--text-muted);margin-top:6px;">${esc(slide.primaryLabel || "")}</div>
+          ${coversHtml(slide.primary, 9)}
+          <div style="width:100%;text-align:left;font-size:11px;font-family:var(--font-mono);color:var(--text-muted);margin-top:6px;">${esc(slide.secondaryLabel || "")}</div>
+          ${coversHtml(slide.secondary, 6)}
+        `;
+      }
+
+      return `
+        <div class="mono" style="font-size:11px;color:var(--accent-alt);letter-spacing:0.08em;">${esc(slide.badge)}</div>
+        <h2 style="margin:0;font-family:var(--font-display);font-size:24px;">${esc(slide.title)}</h2>
+        ${coversHtml(slide.covers.all, 15)}
+      `;
+    }
+
+    async function nxRenderStoryCanvas(slideIndex) {
+      const y = getYearData();
+      const colors = nxGetThemeColors();
+      const slides = nxGetStorySlides(y);
+      const idx = Math.max(0, Math.min(slides.length - 1, slideIndex));
+      const slide = slides[idx];
+
+      const canvas = document.createElement("canvas");
+      const W = 1080, H = 1920;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      const coversToPreload = [
+        ...(slide.covers?.all || []),
+        ...(slide.primary || []),
+        ...(slide.secondary || [])
+      ].slice(0, 26);
+      await nxPreloadCovers(coversToPreload);
+
+      nxPaintBackground(ctx, W, H, colors, `NEXUS ${appState.activeYear} • ${idx + 1}/${slides.length}`);
+
+      const PAD = 56;
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = colors.accentAlt;
+      ctx.font = `700 22px "JetBrains Mono", monospace`;
+      ctx.fillText(`// ${slide.badge}`, PAD, 100);
+
+      ctx.fillStyle = colors.textPrimary;
+      ctx.font = `700 54px "Space Grotesk", sans-serif`;
+      nxDrawTextWrapped(ctx, slide.title, PAD, 170, W - PAD * 2, 60, 2);
+
+      ctx.fillStyle = colors.textSecondary;
+      ctx.font = `500 24px "Inter", sans-serif`;
+      nxDrawTextWrapped(ctx, slide.subtitle, PAD, 286, W - PAD * 2, 32, 2);
+
+      const contentY = 360;
+
+      if (slide.type === "profile") {
+        const rpg = slide.rpg;
+        const tiles = [
+          { label: "Nível", val: String(rpg.level), sub: `${fmtNum(rpg.xp)} XP`, c: colors.accentMain },
+          { label: "Arquétipo", val: rpg.archetype, sub: "Perfil RPG 2026", c: colors.accentAlt },
+          { label: "Horas totais", val: fmtNum(num(y.steam?.hours) + num(y.movies?.hoursWatched)), sub: "Steam + Trakt", c: colors.catSteam },
+          { label: "Conquistas", val: fmtNum(y.steam?.achievements || 0), sub: "Steam 2026", c: colors.catXbox }
+        ];
+        const tw = (W - PAD * 2 - 20) / 2;
+        tiles.forEach((t, i) => {
+          const tx = PAD + (i % 2) * (tw + 20);
+          const ty = contentY + Math.floor(i / 2) * 160;
+          nxDrawStatTile(ctx, tx, ty, tw, 140, t.label, t.val, t.sub, t.c, colors);
+        });
+
+        nxDrawRadarCanvas(ctx, rpg.scores, W / 2, contentY + 520, 230, colors);
+
+        nxDrawCoverCloud(ctx, slide.covers.all, {
+          x: PAD, y: contentY + 840, w: W - PAD * 2, h: 520
+        }, { maxCards: 12, cols: 5 });
+      } else if (slide.type === "all-cloud") {
+        nxDrawCoverCloud(ctx, slide.covers.all, {
+          x: PAD, y: contentY, w: W - PAD * 2, h: 1380
+        }, { maxCards: 20, cols: 5 });
+      } else if (slide.type === "category") {
+        ctx.fillStyle = colors.textMuted;
+        ctx.font = `700 20px "JetBrains Mono", monospace`;
+        ctx.fillText((slide.primaryLabel || "").toUpperCase(), PAD, contentY + 20);
+
+        nxDrawCoverCloud(ctx, slide.primary, {
+          x: PAD, y: contentY + 40, w: W - PAD * 2, h: 680
+        }, { maxCards: 9, cols: 4 });
+
+        if (slide.secondary && slide.secondary.length) {
+          ctx.fillStyle = colors.textMuted;
+          ctx.font = `700 20px "JetBrains Mono", monospace`;
+          ctx.fillText((slide.secondaryLabel || "").toUpperCase(), PAD, contentY + 780);
+          nxDrawCoverCloud(ctx, slide.secondary, {
+            x: PAD, y: contentY + 800, w: W - PAD * 2, h: 560
+          }, { maxCards: 6, cols: 3 });
+        }
+
+        if (slide.topLabel) {
+          ctx.fillStyle = colors.textPrimary;
+          ctx.font = `700 24px "Space Grotesk", sans-serif`;
+          ctx.fillText(slide.topLabel, PAD, H - 110);
+        }
+      } else {
+        nxDrawCoverCloud(ctx, slide.covers.all, {
+          x: PAD, y: contentY, w: W - PAD * 2, h: 720
+        }, { maxCards: 15, cols: 5 });
+
+        const lines = [
+          `📚 Top livro: ${y.books?.topTitle || "—"}`,
+          `🎬 Top filme/série: ${y.movies?.topTitle || "—"}`,
+          `⚡ Top anime: ${y.anime?.topTitle || "—"}`,
+          `📖 Top mangá: ${y.manga?.topTitle || "—"}`,
+          `🎵 Top artista: ${y.music?.topArtist || "—"}`,
+          `🖥 Mais jogado: ${y.steam?.topGame || "—"}`
+        ];
+        ctx.font = `500 24px "Inter", sans-serif`;
+        lines.forEach((l, i) => {
+          ctx.fillStyle = colors.textSecondary;
+          ctx.fillText(l, PAD, contentY + 780 + i * 46);
+        });
+      }
+
+      return canvas;
+    }
+
+    function nxDownloadCanvas(canvas, filename) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error("Falha ao gerar PNG (canvas vazio)"));
+          const a = document.createElement("a");
+          const url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2500);
+          resolve();
+        }, "image/png");
+      });
+    }
+
+    let nxPosterCanvasEl = null;
+
+    async function nxOpenPosterModal() {
+      const modal = document.getElementById("posterModal");
+      const sheet = document.getElementById("posterSheet");
+      const yearTitle = document.getElementById("posterYearTitle");
+      if (yearTitle) yearTitle.textContent = appState.activeYear;
+
+      modal.classList.add("open");
+      if (!sheet) return;
+
+      sheet.innerHTML = `
+        <div class="nx-export-loading" id="nxPosterLoading">
+          <div class="nx-spinner"></div>
+          <div>Gerando pôster horizontal 2400×1350 em alta resolução…</div>
+          <div class="help-txt">Carregando nuvens de capas com segurança (CORS).</div>
+        </div>
+        <canvas id="posterHighResCanvas" class="hidden"></canvas>
+      `;
+
+      const canvas = document.getElementById("posterHighResCanvas");
+      nxPosterCanvasEl = canvas;
+
+      try {
+        await nxRenderPosterCanvas(canvas);
+        const loading = document.getElementById("nxPosterLoading");
+        if (loading) loading.remove();
+        canvas.classList.remove("hidden");
+      } catch (err) {
+        console.error("Erro ao gerar pôster:", err);
+        const loading = document.getElementById("nxPosterLoading");
+        if (loading) loading.innerHTML = `<div>Erro ao gerar pôster: ${esc(err.message)}</div>`;
+      }
+    }
+
+    let nxStoryState = { index: 0, timer: null, paused: false, slides: [], progressStart: 0 };
+
+    function nxStopStoryAutoplay() {
+      if (nxStoryState.timer) {
+        clearInterval(nxStoryState.timer);
+        nxStoryState.timer = null;
+      }
+    }
+
+    function nxRenderStoryCurrentDom() {
+      const y = getYearData();
+      nxStoryState.slides = nxGetStorySlides(y);
+      const total = nxStoryState.slides.length;
+      const idx = Math.max(0, Math.min(total - 1, nxStoryState.index));
+      nxStoryState.index = idx;
+      const slide = nxStoryState.slides[idx];
+
+      const barsEl = document.getElementById("storyBars");
+      if (barsEl) {
+        barsEl.innerHTML = nxStoryState.slides.map((_, i) => `
+          <div class="story-bar">
+            <div class="story-bar-fill" id="nxStoryBarFill_${i}" style="width:${i < idx ? 100 : (i === idx ? 0 : 0)}%;"></div>
+          </div>
+        `).join("");
+      }
+
+      const contentEl = document.getElementById("storyContent");
+      if (contentEl) contentEl.innerHTML = nxBuildStoryDom(slide, y);
+
+      const counter = document.getElementById("storyCounter");
+      if (counter) counter.textContent = `${idx + 1} / ${total}`;
+
+      const badge = document.getElementById("storyBadge");
+      if (badge) badge.textContent = `NEXUS ${appState.activeYear} // ${slide.badge}`;
+    }
+
+    function nxStartStoryAutoplay() {
+      nxStopStoryAutoplay();
+      const total = nxStoryState.slides.length || 1;
+      const DURATION = 7000;
+      nxStoryState.progressStart = Date.now();
+
+      nxStoryState.timer = setInterval(() => {
+        if (nxStoryState.paused) {
+          nxStoryState.progressStart += 120;
+          return;
+        }
+        const elapsed = Date.now() - nxStoryState.progressStart;
+        const pct = Math.min(100, (elapsed / DURATION) * 100);
+        const fill = document.getElementById(`nxStoryBarFill_${nxStoryState.index}`);
+        if (fill) fill.style.width = pct + "%";
+
+        if (pct >= 100) {
+          if (nxStoryState.index >= total - 1) {
+            nxStopStoryAutoplay();
+          } else {
+            nxStoryState.index++;
+            nxRenderStoryCurrentDom();
+            nxStoryState.progressStart = Date.now();
+          }
+        }
+      }, 120);
+    }
+
+    function nxOpenStoriesOverlay(startIndex = 0) {
+      const overlay = document.getElementById("storiesOverlay");
+      overlay.classList.add("open");
+
+      nxStoryState.index = startIndex;
+      nxStoryState.paused = false;
+      nxRenderStoryCurrentDom();
+
+      let exportBar = document.getElementById("nxStoryExportBar");
+      const phone = document.getElementById("storyPhone");
+      if (!exportBar && phone) {
+        exportBar = document.createElement("div");
+        exportBar.id = "nxStoryExportBar";
+        exportBar.className = "story-export-bar";
+        exportBar.innerHTML = `
+          <button type="button" class="btn btn-primary" id="nxBtnStoryPng">⬇ Story atual (PNG 1080×1920)</button>
+          <button type="button" class="btn" id="nxBtnStoryAll">⬇ Todos os Stories</button>
+        `;
+        phone.appendChild(exportBar);
+      }
+
+      const btnPng = document.getElementById("nxBtnStoryPng");
+      if (btnPng) {
+        btnPng.onclick = async () => {
+          showToast("Gerando Story em alta resolução…");
+          try {
+            const canvas = await nxRenderStoryCanvas(nxStoryState.index);
+            await nxDownloadCanvas(canvas, `nexus_story_${appState.activeYear}_${String(nxStoryState.index + 1).padStart(2, "0")}.png`);
+            showToast("✅ Story baixado!");
+          } catch (err) {
+            console.error(err);
+            showToast("Erro ao gerar Story: " + err.message);
+          }
+        };
+      }
+
+      const btnAll = document.getElementById("nxBtnStoryAll");
+      if (btnAll) {
+        btnAll.onclick = async () => {
+          const total = nxStoryState.slides.length;
+          showToast(`Gerando ${total} Stories em alta resolução…`);
+          try {
+            for (let i = 0; i < total; i++) {
+              const canvas = await nxRenderStoryCanvas(i);
+              await nxDownloadCanvas(canvas, `nexus_story_${appState.activeYear}_${String(i + 1).padStart(2, "0")}.png`);
+              showToast(`Baixando Story ${i + 1}/${total}…`, 1500);
+              await new Promise((r) => setTimeout(r, 450));
+            }
+            showToast(`✅ Todos os ${total} Stories baixados!`);
+          } catch (err) {
+            console.error(err);
+            showToast("Erro ao gerar Stories: " + err.message);
+          }
+        };
+      }
+
+      nxStartStoryAutoplay();
+    }
+
+    function nxBindExportButtons() {
+      const btnPoster = document.getElementById("btnPoster");
+      if (btnPoster) {
+        const clone = btnPoster.cloneNode(true);
+        btnPoster.replaceWith(clone);
+        clone.addEventListener("click", () => nxOpenPosterModal());
+      }
+
+      const btnStories = document.getElementById("btnStories");
+      if (btnStories) {
+        const clone = btnStories.cloneNode(true);
+        btnStories.replaceWith(clone);
+        clone.addEventListener("click", () => nxOpenStoriesOverlay(0));
+      }
+
+      const posterFoot = document.querySelector("#posterModal .modal-foot");
+      if (posterFoot && !document.getElementById("nxBtnDownloadPosterPng")) {
+        const btn = document.createElement("button");
+        btn.id = "nxBtnDownloadPosterPng";
+        btn.className = "btn btn-primary";
+        btn.textContent = "⬇ Baixar PNG (2400×1350)";
+        btn.onclick = async () => {
+          if (!nxPosterCanvasEl) return;
+          try {
+            await nxDownloadCanvas(nxPosterCanvasEl, `nexus_retrospectiva_${appState.activeYear}_poster_horizontal.png`);
+            showToast("✅ Pôster baixado em alta resolução!");
+          } catch (err) {
+            showToast("Erro ao baixar pôster: " + err.message);
+          }
+        };
+        posterFoot.insertBefore(btn, posterFoot.firstChild);
+      }
+
+      const printBtn = document.getElementById("printPosterBtn");
+      if (printBtn) {
+        const clone = printBtn.cloneNode(true);
+        printBtn.replaceWith(clone);
+        clone.addEventListener("click", () => window.print());
+      }
+
+      const closeStory = document.getElementById("storyCloseBtn");
+      if (closeStory) {
+        const clone = closeStory.cloneNode(true);
+        closeStory.replaceWith(clone);
+        clone.addEventListener("click", () => {
+          nxStopStoryAutoplay();
+          document.getElementById("storiesOverlay").classList.remove("open");
+        });
+      }
+
+      const pauseBtn = document.getElementById("storyPauseBtn");
+      if (pauseBtn) {
+        const clone = pauseBtn.cloneNode(true);
+        pauseBtn.replaceWith(clone);
+        clone.addEventListener("click", () => {
+          nxStoryState.paused = !nxStoryState.paused;
+          clone.textContent = nxStoryState.paused ? "▶" : "⏸";
+        });
+      }
+
+      const prevZone = document.getElementById("storyPrevZone");
+      if (prevZone) {
+        prevZone.onclick = () => {
+          if (nxStoryState.index > 0) {
+            nxStoryState.index--;
+            nxRenderStoryCurrentDom();
+            nxStoryState.progressStart = Date.now();
+          }
+        };
+      }
+
+      const nextZone = document.getElementById("storyNextZone");
+      if (nextZone) {
+        nextZone.onclick = () => {
+          if (nxStoryState.index < nxStoryState.slides.length - 1) {
+            nxStoryState.index++;
+            nxRenderStoryCurrentDom();
+            nxStoryState.progressStart = Date.now();
+          } else {
+            nxStopStoryAutoplay();
+          }
+        };
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", nxBindExportButtons);
+    } else {
+      nxBindExportButtons();
+    }
+
     /* =====================================================================
        INICIALIZAÇÃO
        ===================================================================== */
