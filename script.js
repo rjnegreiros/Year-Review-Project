@@ -3571,29 +3571,127 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
        CÁLCULO DE RPG (NÍVEL, XP, ARQUÉTIPO & RADAR DE 8 EIXOS)
        ===================================================================== */
     function computeRpg(y) {
-      const scores = [
-        { label: "Livros", key: "books", val: clamp((num(y.books.count) / Math.max(1, num(y.books.goal, 20))) * 100, 10, 100) },
-        { label: "Filmes", key: "movies", val: clamp(((num(y.movies.moviesCount) + num(y.movies.seriesCount) * 2.5) / 80) * 100, 10, 100) },
-        { label: "Animes", key: "anime", val: clamp((num(y.anime.episodes) / 300) * 100, 10, 100) },
-        { label: "Mangás", key: "manga", val: clamp((num(y.manga.chapters) / 600) * 100, 10, 100) },
-        { label: "Steam", key: "steam", val: clamp((num(y.steam.hours) / 650) * 100, 10, 100) },
-        { label: "Xbox", key: "xbox", val: clamp((num(y.xbox.gamerscoreYear) / Math.max(1, num(y.xbox.gamerscoreGoal, 10000))) * 100, 10, 100) },
-        { label: "Música", key: "music", val: clamp((num(y.music.minutes) / 36000) * 100, 10, 100) },
-        { label: "Fotos", key: "photos", val: clamp((num(y.photos.total) / 3200) * 100, 10, 100) }
+      y = y || {};
+      const mal = y.mal || {};
+      const malAnime = Array.isArray(mal.anime) ? mal.anime : [];
+      const malManga = Array.isArray(mal.manga) ? mal.manga : [];
+
+      const animeEpisodes = malAnime.length
+        ? malAnime.reduce((acc, it) => acc + (Number(it.progress) || 0), 0)
+        : num(y.anime?.episodes);
+
+      const mangaChapters = malManga.length
+        ? malManga.reduce((acc, it) => acc + (Number(it.progress) || 0), 0)
+        : num(y.manga?.chapters);
+
+      const booksPages = num(y.books?.pages) || (num(y.books?.count) * 350);
+      const booksCount = num(y.books?.count);
+
+      const trakt = y.movies?.trakt || {};
+      const moviesCount = num(trakt.totalMovies ?? y.movies?.moviesCount);
+      const seriesCount = num(trakt.seriesCount ?? y.movies?.seriesCount);
+      const traktEpisodes = num(trakt.totalEpisodes);
+      const traktHours = num(trakt.hoursWatched ?? y.movies?.hoursWatched);
+
+      const steamHours = num(y.steam?.hours);
+      const steamGames = num(y.steam?.gamesPlayed ?? (Array.isArray(y.steam?.items) ? y.steam.items.length : 0));
+
+      const xboxGs = num(y.xbox?.gamerscoreYear);
+      const xboxAch = num(y.xbox?.achievements);
+
+      const musicMinutes = num(y.music?.minutes);
+      const musicPlays = num(y.music?.ytmPlays) || num(y.music?.songsCount);
+
+      const photosCount = num(y.photos?.total) || (Array.isArray(y.photos?.items) ? y.photos.items.length : 0);
+
+      // "Pontos brutos" de engajamento por eixo, lendo dados reais
+      const axes = [
+        {
+          key: "books",
+          label: "Livros",
+          raw: booksPages * 1.0,
+          display: `${fmtNum(booksPages)} págs`,
+          sub: `${fmtNum(booksCount)} livros`
+        },
+        {
+          key: "movies",
+          label: "Filmes",
+          raw: traktEpisodes * 2 + moviesCount * 5 + traktHours * 2,
+          display: `${fmtNum(traktHours)}h`,
+          sub: `${fmtNum(moviesCount)} filmes • ${fmtNum(traktEpisodes)} eps`
+        },
+        {
+          key: "anime",
+          label: "Animes",
+          raw: animeEpisodes * 4,
+          display: `${fmtNum(animeEpisodes)} eps`,
+          sub: malAnime.length ? `${fmtNum(malAnime.length)} títulos` : `${fmtNum(y.anime?.count || 0)} títulos`
+        },
+        {
+          key: "manga",
+          label: "Mangás",
+          raw: mangaChapters * 1.8,
+          display: `${fmtNum(mangaChapters)} caps`,
+          sub: malManga.length ? `${fmtNum(malManga.length)} obras` : `${fmtNum(y.manga?.count || 0)} obras`
+        },
+        {
+          key: "steam",
+          label: "Steam",
+          raw: steamHours * 2 + steamGames * 10,
+          display: `${fmtNum(steamHours)}h`,
+          sub: `${fmtNum(steamGames)} jogos`
+        },
+        {
+          key: "xbox",
+          label: "Xbox",
+          raw: xboxGs / 6 + xboxAch * 3,
+          display: `${fmtNum(xboxGs)} GS`,
+          sub: `${fmtNum(xboxAch)} conquistas`
+        },
+        {
+          key: "music",
+          label: "Música",
+          raw: musicMinutes * 0.25 + musicPlays * 0.2,
+          display: `${fmtNum(musicMinutes)}m`,
+          sub: `${fmtNum(musicPlays)} plays`
+        },
+        {
+          key: "photos",
+          label: "Fotos",
+          raw: photosCount * 1.2,
+          display: `${fmtNum(photosCount)} fotos`,
+          sub: "Google Photos"
+        }
       ];
-      const xp = Math.round(
-        num(y.books.pages) * 0.6 +
-        num(y.movies.hoursWatched) * 12 +
-        num(y.anime.episodes) * 14 +
-        num(y.manga.chapters) * 6 +
-        num(y.steam.hours) * 11 +
-        num(y.xbox.gamerscoreYear) * 0.7 +
-        num(y.music.minutes) * 0.28 +
-        num(y.photos.total) * 1.1
-      );
-      const level = Math.max(1, Math.floor(xp / 1800) + 1);
-      const pct = Math.round(((xp % 1800) / 1800) * 100);
-      const sorted = [...scores].sort((a, b) => b.val - a.val);
+
+      // Normalização por raiz quadrada + relativa ao maior eixo,
+      // evitando que vários eixos fiquem "travados" em 100%.
+      const sqrtVals = axes.map((a) => Math.sqrt(Math.max(0, a.raw)));
+      const maxSqrt = Math.max(...sqrtVals, 1);
+
+      const scores = axes.map((a, i) => {
+        const hasValue = a.raw > 0;
+        const val = hasValue
+          ? Math.max(4, Math.min(100, Math.round((sqrtVals[i] / maxSqrt) * 100)))
+          : 0;
+        return {
+          ...a,
+          val
+        };
+      });
+
+      // XP e nível a partir dos pontos brutos (mais equilibrado entre categorias)
+      const xp = Math.round(axes.reduce((acc, a) => acc + a.raw, 0));
+      const levelStep = 2400;
+      const level = Math.max(1, Math.floor(xp / levelStep) + 1);
+      const pct = Math.round(((xp % levelStep) / levelStep) * 100);
+
+      // Arquétipo: ordena por pontos brutos; se os dois maiores forem próximos, perfil equilibrado
+      const sortedByRaw = [...axes].sort((a, b) => b.raw - a.raw);
+      const top1 = sortedByRaw[0] || { key: "books", raw: 0 };
+      const top2 = sortedByRaw[1] || { key: "movies", raw: 0 };
+      const balanced = top1.raw > 0 && top2.raw > 0 && (top1.raw / top2.raw) < 1.15;
+
       const archetypes = {
         books: "Sábio das Páginas",
         movies: "Cinéfilo Interdimensional",
@@ -3601,65 +3699,150 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         manga: "Guardador de Painéis",
         steam: "Mestre do Backlog",
         xbox: "Caçador de Gamerscore",
-        music: "Bardo Synthwave",
+        music: "Bardo Sonoro",
         photos: "Guardião das Memórias"
       };
+
+      const archetype = balanced
+        ? "Arquiteto Multiversal"
+        : (archetypes[top1.key] || "Arquiteto Multiversal");
+
+      // Índice de equilíbrio (média dos eixos em relação ao maior)
+      const avgVal = scores.reduce((acc, s) => acc + s.val, 0) / scores.length;
+      const maxVal = Math.max(...scores.map((s) => s.val), 1);
+      const balancePct = Math.round((avgVal / maxVal) * 100);
+
       return {
         scores,
         xp,
         level,
         pct,
-        archetype: archetypes[sorted[0].key] || "Arquiteto Multiversal"
+        archetype,
+        balancePct,
+        topKey: top1.key
       };
     }
 
     function renderRadarSvg(scores) {
       const svg = document.getElementById("radarSvg");
       if (!svg || !Array.isArray(scores) || !scores.length) return;
-      const cx = 160, cy = 150, maxR = 92;
+
+      const W = 360, H = 340;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const cx = W / 2;
+      const cy = H / 2 + 4;
+      const maxR = 96;
       const n = scores.length;
       const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
 
+      const maxRawScore = Math.max(...scores.map((s) => Number(s.raw) || 0), 0);
+      const topIndex = scores.findIndex((s) => (Number(s.raw) || 0) === maxRawScore && maxRawScore > 0);
+
+      let defs = `<defs>
+        <linearGradient id="radarFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="var(--accent-main)" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="var(--accent-alt)" stop-opacity="0.22"/>
+        </linearGradient>
+        <filter id="radarGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.2" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>`;
+
+      // Anéis + marcações de escala no topo
       const rings = [0.25, 0.5, 0.75, 1].map((r) => {
         const pts = scores.map((_, i) => {
           const a = angle(i);
           return `${(cx + Math.cos(a) * maxR * r).toFixed(1)},${(cy + Math.sin(a) * maxR * r).toFixed(1)}`;
         }).join(" ");
-        return `<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+        const tickVal = Math.round(r * 100);
+        const ty = (cy - maxR * r + 3).toFixed(1);
+        return `
+          <polygon points="${pts}" fill="none"
+                   stroke="rgba(255,255,255,${r === 1 ? 0.16 : 0.09})"
+                   stroke-width="${r === 1 ? 1.3 : 1}"
+                   stroke-dasharray="${r === 1 ? "0" : "3 3"}"/>
+          <text x="${(cx + 4).toFixed(1)}" y="${ty}"
+                fill="rgba(255,255,255,0.34)" font-size="8.5"
+                font-family="JetBrains Mono, monospace">${tickVal}</text>
+        `;
       }).join("");
 
-      const axes = scores.map((_, i) => {
+      // Eixos
+      const axesLines = scores.map((_, i) => {
         const a = angle(i);
-        return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * maxR).toFixed(1)}" y2="${(cy + Math.sin(a) * maxR).toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+        return `<line x1="${cx}" y1="${cy}"
+                      x2="${(cx + Math.cos(a) * maxR).toFixed(1)}"
+                      y2="${(cy + Math.sin(a) * maxR).toFixed(1)}"
+                      stroke="rgba(255,255,255,0.11)" stroke-width="1"/>`;
       }).join("");
 
+      // Polígono de dados
       const coords = scores.map((s, i) => {
         const a = angle(i);
-        const r = (clamp(num(s.val), 0, 100) / 100) * maxR;
-        return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, s };
+        const v = clamp(num(s.val), 0, 100);
+        const r = Math.max(4, (v / 100) * maxR);
+        return {
+          x: cx + Math.cos(a) * r,
+          y: cy + Math.sin(a) * r,
+          s
+        };
       });
+
       const dataPts = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
-      const dots = coords.map((p) =>
-        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="var(--accent-alt)" stroke="#07090f" stroke-width="1.2">` +
-        `<title>${esc(p.s.label)}: ${Math.round(clamp(num(p.s.val), 0, 100))}%</title></circle>`
-      ).join("");
+      const polygon = `
+        <polygon points="${dataPts}"
+                 fill="url(#radarFillGrad)"
+                 stroke="var(--accent-alt)"
+                 stroke-width="2.2"
+                 stroke-linejoin="round"
+                 filter="url(#radarGlow)"/>
+      `;
 
+      // Pontos + tooltips
+      const dots = coords.map((p, i) => {
+        const isTop = i === topIndex;
+        const tooltip = `${p.s.label}: ${p.s.display || Math.round(p.s.val) + "%"}${p.s.sub ? " (" + p.s.sub + ")" : ""} — ${p.s.val}%`;
+        return `
+          ${isTop ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7.5"
+                             fill="none" stroke="var(--accent-main)" stroke-opacity="0.55" stroke-width="2"/>` : ""}
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isTop ? 4.4 : 3.6}"
+                  fill="${isTop ? "var(--accent-main)" : "var(--accent-alt)"}"
+                  stroke="#07090f" stroke-width="1.4">
+            <title>${esc(tooltip)}</title>
+          </circle>
+        `;
+      }).join("");
+
+      // Labels em 2 linhas: nome do eixo + número real
       const labels = scores.map((s, i) => {
         const a = angle(i);
         const cosA = Math.cos(a);
-        const lx = cx + cosA * (maxR + 18);
-        const ly = cy + Math.sin(a) * (maxR + 18);
-        const anchor = Math.abs(cosA) < 0.2 ? "middle" : (cosA > 0 ? "start" : "end");
-        return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="central" fill="var(--text-secondary)" font-size="10.5" font-family="JetBrains Mono, monospace">${esc(s.label)}</text>`;
+        const sinA = Math.sin(a);
+        const dist = maxR + 26;
+        const lx = cx + cosA * dist;
+        const ly = cy + sinA * dist;
+        const anchor = Math.abs(cosA) < 0.22 ? "middle" : (cosA > 0 ? "start" : "end");
+        const dy = sinA < -0.3 ? -4 : (sinA > 0.3 ? 8 : 0);
+
+        return `
+          <text x="${lx.toFixed(1)}" y="${(ly + dy).toFixed(1)}"
+                text-anchor="${anchor}" fill="var(--text-primary)"
+                font-size="10.5" font-weight="700"
+                font-family="JetBrains Mono, monospace">
+            <tspan x="${lx.toFixed(1)}">${esc(s.label)}</tspan>
+            <tspan x="${lx.toFixed(1)}" dy="11.5" fill="var(--text-muted)"
+                    font-size="9" font-weight="500">${esc(s.display || (s.val + "%"))}</tspan>
+          </text>
+        `;
       }).join("");
 
-      svg.innerHTML =
-        rings +
-        axes +
-        `<polygon points="${dataPts}" fill="var(--accent-main)" fill-opacity="0.28" stroke="var(--accent-alt)" stroke-width="2"/>` +
-        dots +
-        labels;
+      svg.innerHTML = defs + rings + axesLines + polygon + dots + labels;
     }
 
     function renderCoverCloud(y) {
@@ -4234,25 +4417,66 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
     function renderHero() {
       const y = getYearData();
       const rpg = computeRpg(y);
-      document.getElementById("heroYearPill").textContent = y.profile.tagline || ("TEMPORADA " + appState.activeYear);
-      document.getElementById("heroHandle").textContent = y.profile.handle || "@geek";
-      document.getElementById("heroName").textContent = y.profile.name || "Explorador";
-      document.getElementById("heroBio").textContent = y.profile.bio || "";
+
+      document.getElementById("heroYearPill").textContent = y.profile?.tagline || ("TEMPORADA " + appState.activeYear);
+      document.getElementById("heroHandle").textContent = y.profile?.handle || "@geek";
+      document.getElementById("heroName").textContent = y.profile?.name || "Explorador";
+      document.getElementById("heroBio").textContent = y.profile?.bio || "";
+
       document.getElementById("xpLevelText").textContent = "Nível " + rpg.level;
       document.getElementById("xpValueText").textContent = fmtNum(rpg.xp) + " XP";
-      document.getElementById("xpArchetype").textContent = rpg.archetype;
+      document.getElementById("xpArchetype").textContent =
+        rpg.archetype + (rpg.balancePct ? ` • Equilíbrio ${rpg.balancePct}%` : "");
       document.getElementById("xpFill").style.width = rpg.pct + "%";
       document.getElementById("heroKonamiBadge").style.display = prefs.konamiUnlocked ? "inline-flex" : "none";
 
+      const steamHours = num(y.steam?.hours);
+      const traktHours = num(y.movies?.trakt?.hoursWatched ?? y.movies?.hoursWatched);
+      const totalScreenHours = steamHours + traktHours;
+
+      const musicMinutes = num(y.music?.minutes);
+      const musicPlays = num(y.music?.ytmPlays) || num(y.music?.songsCount);
+
+      const booksCount = num(y.books?.count);
+      const booksPages = num(y.books?.pages);
+
+      const photosCount = num(y.photos?.total) || (Array.isArray(y.photos?.items) ? y.photos.items.length : 0);
+
+      const malAnimeCount = Array.isArray(y.mal?.anime) ? y.mal.anime.length : 0;
+      const malMangaCount = Array.isArray(y.mal?.manga) ? y.mal.manga.length : 0;
+
       const kpis = [
-        { val: fmtNum(num(y.steam.hours) + num(y.movies.hoursWatched)), lbl: "Horas em telas & PC" },
-        { val: fmtNum(y.music.minutes) + "m", lbl: "YouTube Music" },
-        { val: fmtNum(y.books.count) + " livros", lbl: fmtNum(y.books.pages) + " págs" },
-        { val: fmtNum(y.photos.total), lbl: "Fotos salvas" }
+        {
+          val: fmtNum(totalScreenHours) + "h",
+          lbl: "Horas em telas & PC",
+          sub: `${fmtNum(steamHours)}h Steam • ${fmtNum(traktHours)}h Trakt`
+        },
+        {
+          val: fmtYtMinutes ? fmtYtMinutes(musicMinutes) : (fmtNum(musicMinutes) + "m"),
+          lbl: "YouTube Music",
+          sub: musicPlays ? `${fmtNum(musicPlays)} plays` : "histórico importado"
+        },
+        {
+          val: fmtNum(booksCount) + " livros",
+          lbl: `${fmtNum(booksPages)} págs`,
+          sub: (malAnimeCount || malMangaCount)
+            ? `MAL: ${fmtNum(malAnimeCount)} animes • ${fmtNum(malMangaCount)} mangás`
+            : "Skoob / leitura"
+        },
+        {
+          val: fmtNum(photosCount),
+          lbl: "Fotos salvas",
+          sub: "Google Photos"
+        }
       ];
-      document.getElementById("heroKpis").innerHTML = kpis.map((k) =>
-        `<div class="kpi"><div class="kpi-val">${esc(k.val)}</div><div class="kpi-lbl">${esc(k.lbl)}</div></div>`
-      ).join("");
+
+      document.getElementById("heroKpis").innerHTML = kpis.map((k) => `
+        <div class="kpi" title="${esc(k.val + " — " + k.lbl + (k.sub ? " • " + k.sub : ""))}">
+          <div class="kpi-val">${esc(k.val)}</div>
+          <div class="kpi-lbl">${esc(k.lbl)}</div>
+          ${k.sub ? `<div class="kpi-sub">${esc(k.sub)}</div>` : ""}
+        </div>
+      `).join("");
 
       renderRadarSvg(rpg.scores);
     }

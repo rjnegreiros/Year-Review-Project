@@ -2395,3 +2395,13 @@ body.privacy-page::after { content: none; }
   font-size: 11.5px;
   padding: 0 9px;
 }
+
+.kpi-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
