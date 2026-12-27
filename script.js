@@ -3615,7 +3615,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         },
         {
           key: "movies",
-          label: "Filmes",
+          label: "Filmes e Séries",
           raw: traktEpisodes * 2 + moviesCount * 5 + traktHours * 2,
           display: `${fmtNum(traktHours)}h`,
           sub: `${fmtNum(moviesCount)} filmes • ${fmtNum(traktEpisodes)} eps`
@@ -3694,7 +3694,7 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
 
       const archetypes = {
         books: "Sábio das Páginas",
-        movies: "Cinéfilo Interdimensional",
+        movies: "Cinéfilo & Seriófilo",
         anime: "Estrategista Shonen",
         manga: "Guardador de Painéis",
         steam: "Mestre do Backlog",
@@ -3830,10 +3830,13 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         const anchor = Math.abs(cosA) < 0.22 ? "middle" : (cosA > 0 ? "start" : "end");
         const dy = sinA < -0.3 ? -4 : (sinA > 0.3 ? 8 : 0);
 
+        const labelText = String(s.label || "");
+        const labelFontSize = labelText.length > 11 ? 9 : 10.5;
+
         return `
           <text x="${lx.toFixed(1)}" y="${(ly + dy).toFixed(1)}"
                 text-anchor="${anchor}" fill="var(--text-primary)"
-                font-size="10.5" font-weight="700"
+                font-size="${labelFontSize}" font-weight="700"
                 font-family="JetBrains Mono, monospace">
             <tspan x="${lx.toFixed(1)}">${esc(s.label)}</tspan>
             <tspan x="${lx.toFixed(1)}" dy="11.5" fill="var(--text-muted)"
