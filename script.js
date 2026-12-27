@@ -511,6 +511,101 @@
     }
     window.traktToggleFeatured = traktToggleFeatured;
 
+        const TRAKT_MAX_FEATURED_MOVIES = 8;
+
+    function getTraktAvailableMovieCoverItems(movies) {
+      const t = (movies && movies.trakt) || {};
+      const mvList = Array.isArray(t.moviesList) ? t.moviesList : [];
+      const map = new Map();
+
+      mvList.forEach((mv) => {
+        const poster = traktPosterUrl(mv.images);
+        const key = traktCoverKey("movie", mv);
+        if (!key || !poster || map.has(key)) return;
+        map.set(key, {
+          key,
+          id: traktItemId(mv),
+          title: mv.title || "",
+          poster,
+          year: mv.year || null,
+          watches: num(mv.watches)
+        });
+      });
+
+      return map;
+    }
+
+    function getTraktFeaturedMovieKeys(movies) {
+      const available = getTraktAvailableMovieCoverItems(movies);
+      const saved = Array.isArray(movies?.featuredMovieCovers)
+        ? movies.featuredMovieCovers.map(String).filter((k) => available.has(k))
+        : [];
+      if (saved.length) return saved.slice(0, TRAKT_MAX_FEATURED_MOVIES);
+      return [...available.keys()].slice(0, TRAKT_MAX_FEATURED_MOVIES);
+    }
+
+    function getTraktFeaturedMovieItems(movies) {
+      const available = getTraktAvailableMovieCoverItems(movies);
+      return getTraktFeaturedMovieKeys(movies).map((k) => available.get(k)).filter(Boolean);
+    }
+
+    function traktToggleFeaturedMovie(rawId) {
+      const id = String(rawId || "").trim();
+      if (!id) return;
+
+      const y = getYearData();
+      y.movies = y.movies || {};
+      const available = getTraktAvailableMovieCoverItems(y.movies);
+      const key = `movie:${id}`;
+
+      if (!available.has(key)) {
+        showToast("Este filme não possui capa disponível para fixar.");
+        return;
+      }
+
+      const current = getTraktFeaturedMovieKeys(y.movies).slice();
+      const idx = current.indexOf(key);
+
+      if (idx >= 0) {
+        current.splice(idx, 1);
+      } else {
+        if (current.length >= TRAKT_MAX_FEATURED_MOVIES) {
+          showToast(`Você já escolheu ${TRAKT_MAX_FEATURED_MOVIES} capas de filmes. Desafixe uma antes de adicionar outra.`);
+          return;
+        }
+        current.push(key);
+      }
+
+      y.movies.featuredMovieCovers = current;
+      persistLocalState();
+      renderGrid();
+
+      if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+        const body = document.getElementById("detailBody");
+        if (body) {
+          const modalScroll = body.scrollTop;
+          const moviesScroll = body.querySelector(".trakt-movies-list")?.scrollTop || 0;
+          body.innerHTML = buildTraktDetailHtml(getYearData().movies);
+          body.scrollTop = modalScroll;
+          const nextMovies = body.querySelector(".trakt-movies-list");
+          if (nextMovies) nextMovies.scrollTop = moviesScroll;
+        }
+      }
+    }
+    window.traktToggleFeaturedMovie = traktToggleFeaturedMovie;
+
+    function traktResetFeaturedMovies() {
+      const y = getYearData();
+      if (y.movies) delete y.movies.featuredMovieCovers;
+      persistLocalState();
+      renderGrid();
+      if (currentDetailCat === "movies" && document.getElementById("detailModal")?.classList.contains("open")) {
+        document.getElementById("detailBody").innerHTML = buildTraktDetailHtml(getYearData().movies);
+      }
+      showToast("Linha de filmes do card restaurada para a seleção automática.");
+    }
+    window.traktResetFeaturedMovies = traktResetFeaturedMovies;
+
     function traktResetFeatured() {
       const y = getYearData();
       if (y.movies) delete y.movies.featuredCovers;
@@ -3848,6 +3943,40 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       svg.innerHTML = defs + rings + axesLines + polygon + dots + labels;
     }
 
+    function layoutBookCoverCloud(host, count) {
+      if (!host || !count) return;
+      const gap = 6;
+      const maxH = 220; // altura máxima da nuvem de capas
+      const w = Math.max(220, host.clientWidth || 420);
+
+      let best = { rows: 1, cols: count, width: 48, height: 70, hoverScale: 1.55 };
+      const maxRows = count <= 2 ? 1 : 2;
+
+      for (let rows = 1; rows <= maxRows; rows++) {
+        const cols = Math.ceil(count / rows);
+        const availW = (w - 8 - gap * (cols - 1)) / cols;
+        const availH = (maxH - gap * (rows - 1)) / rows;
+        const height = Math.min(availH, availW / 0.68);
+        const width = height * 0.68;
+        if (width > best.width) {
+          best = {
+            rows,
+            cols,
+            width,
+            height,
+            hoverScale: width >= 90 ? 1.25 : (width >= 70 ? 1.4 : 1.55)
+          };
+        }
+      }
+
+      best.width = clamp(best.width, 44, 150);
+      best.height = best.width / 0.68;
+
+      host.style.setProperty("--book-cover-w", best.width.toFixed(1) + "px");
+      host.style.setProperty("--book-cover-h", best.height.toFixed(1) + "px");
+      host.style.setProperty("--book-hover-scale", String(best.hoverScale));
+    }
+
     function renderCoverCloud(y) {
       const host = document.getElementById("booksCoverCloud");
       if (!host) return;
@@ -3858,10 +3987,11 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
         return;
       }
 
-      const rotations = [-6, 4, -3, 6, -5, 3, -4, 5];
-      const offsets = [3, -4, 5, -3, 4, -5, 2, -3];
+      const shown = books.slice(0, 12);
+      const rotations = [-6, 4, -3, 6, -5, 3, -4, 5, -3, 4, -5, 3];
+      const offsets = [3, -4, 5, -3, 4, -5, 2, -3, 4, -2, 3, -4];
 
-      host.innerHTML = books.slice(0, 12).map((b, i) => {
+      host.innerHTML = shown.map((b, i) => {
         const src = resolveBookCover(b);
         const fallback = svgDataUri(b.title || "Livro", b.author || "Skoob", b.color || "#7c3f1d", "#1e293b", "📚");
         const rot = rotations[i % rotations.length];
@@ -3877,7 +4007,17 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
           </button>
         `;
       }).join("");
+
+      layoutBookCoverCloud(host, shown.length);
+      requestAnimationFrame(() => layoutBookCoverCloud(host, shown.length));
     }
+
+    window.addEventListener("resize", () => {
+    const host = document.getElementById("booksCoverCloud");
+      if (host && host.children.length) {
+        layoutBookCoverCloud(host, host.children.length);
+      }
+    });
 
     /* =====================================================================
        STEAM — helpers de exibição + modal de detalhes
@@ -4211,6 +4351,8 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
       }).join("");
 
       const cinemaIds = m.cinemaIds || {};
+      const movieFeaturedKeys = getTraktFeaturedMovieKeys(m);
+
       const moviesSorted = [...moviesList].sort((a, b) => {
         const aC = cinemaIds[String(a.traktId)] ? 1 : 0;
         const bC = cinemaIds[String(b.traktId)] ? 1 : 0;
@@ -4220,15 +4362,16 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
 
       const moviesRows = moviesSorted.map((mv) => {
         const poster = traktPosterUrl(mv.images);
-        const id = traktItemId(mv);
-        const key = traktCoverKey("movie", mv);
-        const isPinned = Boolean(key && featuredSet.has(key));
         const inCinema = Boolean(cinemaIds[String(mv.traktId)]);
+        const mvId = traktItemId(mv);
+        const isMovieFeat = movieFeaturedKeys.includes(`movie:${mvId}`);
+
         const badge = inCinema
           ? `<span class="cinema-badge" title="Assistido no cinema">🎟️ Cinema</span>`
           : "";
+
         return `
-          <div class="trakt-movie-row${inCinema ? " cinema-watched" : ""}${isPinned ? " featured-cover" : ""}">
+          <div class="trakt-movie-row${inCinema ? " cinema-watched" : ""}">
             ${poster
               ? `<img class="trakt-movie-poster" src="${esc(poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'"/>`
               : `<div class="trakt-movie-poster trakt-movie-poster-empty">🎬</div>`}
@@ -4236,13 +4379,10 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
               <strong>${esc(mv.title || "")}${mv.year ? " (" + esc(mv.year) + ")" : ""} ${badge}</strong>
               <span>${fmtNum(mv.watches)} visualizaç${mv.watches === 1 ? "ão" : "ões"}${mv.runtime ? " • " + mv.runtime + " min" : ""}</span>
             </div>
-            <div class="trakt-row-actions">
-              ${poster && id ? `
-                <button type="button" class="trakt-pin-btn${isPinned ? " active" : ""}"
-                        data-kind="movie" data-id="${esc(id)}"
-                        title="${isPinned ? "Remover capa do card" : "Fixar capa no card"}"
-                        onclick="event.stopPropagation(); traktToggleFeatured(this.dataset.kind, this.dataset.id)">📌</button>
-              ` : ""}
+            <div class="trakt-movie-actions">
+              <button type="button" class="movie-feature-toggle${isMovieFeat ? " active" : ""}"
+                      title="${isMovieFeat ? "Remover da linha de filmes do card" : "Fixar na linha de filmes do card"}"
+                      onclick="event.stopPropagation(); traktToggleFeaturedMovie('${esc(mvId)}')">🎬</button>
               <button type="button" class="cinema-toggle${inCinema ? " active" : ""}"
                       title="${inCinema ? "Remover marcação de cinema" : "Marcar como assistido no cinema"}"
                       onclick="event.stopPropagation(); traktToggleCinema('${esc(mv.traktId)}')">🎟️</button>
@@ -4329,9 +4469,13 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
           <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <div class="card-tag">🎬 Filmes assistidos</div>
-              <span class="help-txt">
-                ${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações${Object.keys(m.cinemaIds || {}).length ? " • " + fmtNum(Object.keys(m.cinemaIds || {}).length) + " no cinema 🎟️" : ""}
-              </span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="help-txt">
+                  ${fmtNum(moviesList.length)} títulos • ${fmtNum(moviesList.reduce((acc, m) => acc + (m.watches || 0), 0))} visualizações${Object.keys(m.cinemaIds || {}).length ? " • " + fmtNum(Object.keys(m.cinemaIds || {}).length) + " no cinema 🎟️" : ""}
+                </span>
+                <span class="help-txt" title="Filmes fixados na nova linha do card">🎬 ${getTraktFeaturedMovieKeys(m).length}/8 na linha</span>
+                <button type="button" class="btn btn-sm" onclick="traktResetFeaturedMovies()" title="Restaurar seleção automática">↺</button>
+              </div>
             </div>
             <div class="trakt-movies-list" style="max-height:420px;overflow-y:auto;padding-right:4px;width:100%;">
               ${moviesRows}
@@ -4597,6 +4741,29 @@ const YTM_UPLOADS_MAP_KEY = "nexus_ytm_uploads_map_v1";
                   </div>
                 </div>
               </div>
+
+                ${(() => {
+                const movieCovers = getTraktFeaturedMovieItems(y.movies || {});
+                if (!movieCovers.length) return "";
+                return `
+                  <div class="trakt-movie-covers-block">
+                    <div class="trakt-movie-covers-head">
+                      <span class="card-tag" style="color:var(--cat-movies);">🎬 Capas de filmes</span>
+                      <span class="help-txt">${movieCovers.length}/8 fixados</span>
+                    </div>
+                    <div class="steam-top-covers trakt-movie-covers-row">
+                      ${movieCovers.map((mv) => `
+                        <img class="steam-top-cover trakt-movie-cover"
+                             src="${esc(mv.poster)}"
+                             alt="${esc(mv.title)}"
+                             title="${esc(mv.title)}${mv.year ? " (" + esc(mv.year) + ")" : ""} • ${fmtNum(mv.watches)}x"
+                             loading="lazy" referrerpolicy="no-referrer"
+                             onerror="this.style.display='none'" />
+                      `).join("")}
+                    </div>
+                  </div>
+                `;
+              })()}
 
               <div style="display:flex;gap:6px;margin-top:4px;" onclick="event.stopPropagation()">
                 <input type="text" id="traktUserInputCard" class="input"

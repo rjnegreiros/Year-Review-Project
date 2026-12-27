@@ -2405,3 +2405,72 @@ body.privacy-page::after { content: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+    .trakt-movie-covers-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .trakt-movie-covers-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .trakt-movie-covers-row {
+      gap: 6px;
+    }
+    .trakt-movie-cover {
+      width: 44px;
+      height: 66px;
+    }
+
+/* Capas de livros com tamanho dinâmico */
+.cover-cloud-card {
+  align-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+}
+.cover-cloud-card .cloud-cover-item {
+  width: var(--book-cover-w, 48px);
+  height: var(--book-cover-h, 70px);
+  flex: 0 0 auto;
+}
+.cover-cloud-card .cloud-cover-item:hover,
+.cover-cloud-card .cloud-cover-item:focus-visible {
+  transform: rotate(0deg) translateY(-6px) scale(var(--book-hover-scale, 1.55)) !important;
+}
+
+/* Ações na linha de filme (🎬 pin + 🎟️ cinema) */
+.trakt-movie-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.movie-feature-toggle {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.45;
+  transition: all 0.15s ease;
+}
+.movie-feature-toggle:hover {
+  opacity: 1;
+  border-color: rgba(102, 192, 244, 0.55);
+}
+.movie-feature-toggle.active {
+  opacity: 1;
+  background: rgba(102, 192, 244, 0.18);
+  border-color: rgba(102, 192, 244, 0.65);
+  color: #66c0f4;
+}
